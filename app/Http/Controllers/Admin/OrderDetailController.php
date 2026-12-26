@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\MagicLinkType;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
+use App\Models\InvitationLink;
 use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\PaymentRecord;
@@ -83,6 +85,8 @@ class OrderDetailController extends Controller
                 'edit_url' => route('admin.invitations.edit', $order->invitation),
                 'public_url' => url('/'.$order->invitation->slug),
             ],
+
+            'links' => $this->links($order),
         ];
     }
 
@@ -98,6 +102,43 @@ class OrderDetailController extends Controller
                 'note' => $event->note,
                 'at' => $event->created_at?->toIso8601String(),
             ])
+            ->all();
+    }
+
+    /**
+     * Magic link yang masih hidup, per keperluan.
+     *
+     * Hanya satu per jenis yang ditampilkan: menerbitkan tautan baru mencabut
+     * yang lama, jadi daftar panjang tautan mati hanya membingungkan.
+     *
+     * @return array<string, array<string, mixed>|null>
+     */
+    private function links(Order $order): array
+    {
+        $invitation = $order->invitation;
+
+        if ($invitation === null) {
+            return ['data_intake' => null, 'review' => null];
+        }
+
+        $links = $invitation->links()->usable()->latest('id')->get()->keyBy(
+            fn (InvitationLink $link) => $link->type->value,
+        );
+
+        return collect(MagicLinkType::cases())
+            ->mapWithKeys(function (MagicLinkType $type) use ($order, $links): array {
+                $link = $links->get($type->value);
+
+                return [$type->value => $link === null ? null : [
+                    'id' => $link->id,
+                    'label' => $type->label(),
+                    'url' => $link->url(),
+                    'expires_at' => $link->expires_at->translatedFormat('j F Y'),
+                    'open_count' => $link->open_count,
+                    'used_at' => $link->used_at?->translatedFormat('j M Y, H.i'),
+                    'revoke_url' => route('admin.orders.links.destroy', [$order, $link]),
+                ]];
+            })
             ->all();
     }
 

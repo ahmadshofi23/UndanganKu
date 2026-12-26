@@ -1,0 +1,363 @@
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import StepEvents from '../../Components/Portal/StepEvents.vue';
+import StepGift from '../../Components/Portal/StepGift.vue';
+import StepPersons from '../../Components/Portal/StepPersons.vue';
+import StepStory from '../../Components/Portal/StepStory.vue';
+import UiButton from '../../Components/Ui/UiButton.vue';
+import UiCard from '../../Components/Ui/UiCard.vue';
+import UiInput from '../../Components/Ui/UiInput.vue';
+import UiSelect from '../../Components/Ui/UiSelect.vue';
+import UiTextarea from '../../Components/Ui/UiTextarea.vue';
+import UiToast from '../../Components/Ui/UiToast.vue';
+
+const props = defineProps({
+    order: { type: Object, required: true },
+    steps: { type: Array, required: true },
+    data: { type: Object, required: true },
+    completeness: { type: Object, required: true },
+    blockers: { type: Array, required: true },
+    locked: { type: Boolean, required: true },
+    urls: { type: Object, required: true },
+});
+
+const current = ref(props.steps[0].key);
+const saving = ref(false);
+const savedAt = ref(null);
+const saveError = ref(null);
+
+/*
+ * Satu salinan lokal yang diedit bebas, lalu dikirim per langkah. Mengikat
+ * langsung ke props akan membuat form ter-render ulang setiap autosave
+ * selesai — kursor customer melompat di tengah mengetik.
+ */
+const draft = reactive({
+    persons: props.data.persons.map((p) => ({ ...p })),
+    events: props.data.events.map((e) => ({ ...e })),
+    stories: props.data.stories.map((s) => ({ ...s })),
+    gifts: props.data.gifts.map((g) => ({ ...g })),
+    settings: {
+        locale: props.data.settings.locale ?? 'id',
+        rsvp_enabled: props.data.settings.rsvp_enabled ?? true,
+        moderate_wishes: props.data.settings.moderate_wishes ?? false,
+        show_name_disclaimer: props.data.settings.show_name_disclaimer ?? true,
+        quote: props.data.settings.quote ?? '',
+        quote_source: props.data.settings.quote_source ?? '',
+    },
+});
+
+const PAYLOAD = {
+    persons: () => ({ persons: draft.persons }),
+    events: () => ({ events: draft.events }),
+    story: () => ({ stories: draft.stories }),
+    gift: () => ({ gifts: draft.gifts }),
+    settings: () => ({ ...draft.settings }),
+};
+
+let timer = null;
+
+async function save(step) {
+    if (props.locked || !PAYLOAD[step]) {
+        return;
+    }
+
+    saving.value = true;
+    saveError.value = null;
+
+    try {
+        const response = await fetch(props.urls.save, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+            },
+            body: JSON.stringify({ step, payload: PAYLOAD[step]() }),
+        });
+
+        if (!response.ok) {
+            throw new Error(String(response.status));
+        }
+
+        savedAt.value = new Date();
+    } catch {
+        // Jangan diam: customer yang mengira datanya tersimpan lalu menutup
+        // tab akan kehilangan isian satu langkah penuh.
+        saveError.value = 'Gagal menyimpan. Periksa koneksi Anda — jangan tutup halaman ini dulu.';
+    } finally {
+        saving.value = false;
+    }
+}
+
+function scheduleSave(step) {
+    clearTimeout(timer);
+    timer = setTimeout(() => save(step), 800);
+}
+
+watch(() => draft.persons, () => scheduleSave('persons'), { deep: true });
+watch(() => draft.events, () => scheduleSave('events'), { deep: true });
+watch(() => draft.stories, () => scheduleSave('story'), { deep: true });
+watch(() => draft.gifts, () => scheduleSave('gift'), { deep: true });
+watch(() => draft.settings, () => scheduleSave('settings'), { deep: true });
+
+const doneCount = computed(() => Object.values(props.completeness).filter(Boolean).length);
+
+function go(key) {
+    // Simpan langkah yang ditinggalkan sebelum pindah, tanpa menunggu debounce.
+    clearTimeout(timer);
+    save(current.value);
+    current.value = key;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const index = computed(() => props.steps.findIndex((s) => s.key === current.value));
+const prev = computed(() => props.steps[index.value - 1] ?? null);
+const next = computed(() => props.steps[index.value + 1] ?? null);
+
+/* --- foto --- */
+const uploadForm = useForm({ collection: 'gallery', files: [] });
+
+function upload(collection, event) {
+    uploadForm.collection = collection;
+    uploadForm.files = [...event.target.files];
+    uploadForm.post(props.urls.media, {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => uploadForm.reset('files'),
+    });
+    event.target.value = '';
+}
+
+const cover = computed(() => props.data.media.find((m) => m.collection === 'cover') ?? null);
+const gallery = computed(() => props.data.media.filter((m) => m.collection === 'gallery'));
+
+/* --- tamu --- */
+const guestForm = useForm({ raw: '' });
+
+/* --- kirim --- */
+const submitForm = useForm({});
+
+function submit() {
+    if (!confirm('Kirim data ke admin? Setelah dikirim, isian tidak bisa diubah lagi.')) {
+        return;
+    }
+
+    clearTimeout(timer);
+    submitForm.post(props.urls.submit, { preserveScroll: true });
+}
+</script>
+
+<template>
+    <Head title="Lengkapi Data Undangan" />
+
+    <div class="min-h-dvh bg-neutral-50">
+        <header class="border-b border-neutral-200 bg-white">
+            <div class="mx-auto flex max-w-[1100px] flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                    <p class="font-display text-h3 text-sage-900">Undangan<span class="text-gold-700">Ku</span></p>
+                    <p class="text-sm text-neutral-600">
+                        {{ order.couple || 'Undangan Anda' }}
+                        <span v-if="order.code" class="font-mono"> · {{ order.code }}</span>
+                    </p>
+                </div>
+
+                <p v-if="!locked" class="text-sm" :class="saveError ? 'text-danger' : 'text-neutral-600'" aria-live="polite">
+                    <span v-if="saveError">{{ saveError }}</span>
+                    <span v-else-if="saving">Menyimpan…</span>
+                    <span v-else-if="savedAt">Tersimpan otomatis</span>
+                    <span v-else>Perubahan tersimpan otomatis</span>
+                </p>
+            </div>
+        </header>
+
+        <div v-if="locked" class="bg-success/10 px-5 py-3 text-center text-sm text-success" role="status">
+            Data Anda sudah kami terima dan sedang dikerjakan. Halaman ini jadi
+            hanya-baca. Hubungi kami lewat WhatsApp bila ada yang perlu diubah.
+        </div>
+
+        <main class="mx-auto grid max-w-[1100px] gap-6 px-5 py-8 lg:grid-cols-[240px_1fr]">
+            <!-- Daftar langkah -->
+            <nav aria-label="Langkah pengisian" class="min-w-0">
+                <p class="text-sm text-neutral-600">{{ doneCount }} dari {{ steps.length }} langkah siap</p>
+
+                <ol class="mt-3 flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
+                    <li v-for="(step, i) in steps" :key="step.key" class="shrink-0">
+                        <button
+                            type="button"
+                            class="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm transition-colors"
+                            :class="current === step.key
+                                ? 'bg-sage-500 text-white'
+                                : 'text-neutral-800 hover:bg-sage-50'"
+                            @click="go(step.key)"
+                        >
+                            <span
+                                class="flex size-5 shrink-0 items-center justify-center rounded-full text-xs"
+                                :class="completeness[step.key]
+                                    ? 'bg-success text-white'
+                                    : current === step.key ? 'bg-white/25' : 'bg-neutral-200'"
+                                aria-hidden="true"
+                            >{{ completeness[step.key] ? '✓' : i + 1 }}</span>
+                            {{ step.label }}
+                            <span v-if="step.optional" class="ml-auto text-xs opacity-70">opsional</span>
+                            <span class="sr-only">{{ completeness[step.key] ? 'sudah lengkap' : 'belum lengkap' }}</span>
+                        </button>
+                    </li>
+                </ol>
+            </nav>
+
+            <!-- Isi langkah -->
+            <section class="min-w-0">
+                <h1 class="text-h1">{{ steps[index].label }}</h1>
+                <p class="mt-1 text-neutral-600">{{ steps[index].hint }}</p>
+
+                <div class="mt-6">
+                    <StepPersons v-if="current === 'persons'" v-model="draft.persons" :disabled="locked" />
+                    <StepEvents v-else-if="current === 'events'" v-model="draft.events" :disabled="locked" />
+                    <StepStory v-else-if="current === 'story'" v-model="draft.stories" :disabled="locked" />
+                    <StepGift v-else-if="current === 'gift'" v-model="draft.gifts" :disabled="locked" />
+
+                    <!-- Foto -->
+                    <div v-else-if="current === 'gallery'" class="flex flex-col gap-5">
+                        <UiCard class="flex flex-col gap-4 p-5">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-h3">Foto sampul</h3>
+                                    <p class="text-sm text-neutral-600">Satu foto, tampil paling pertama.</p>
+                                </div>
+                                <label v-if="!locked" class="min-h-11 cursor-pointer rounded-md px-3 py-2.5 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50">
+                                    {{ cover ? 'Ganti' : 'Unggah' }}
+                                    <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
+                                           @change="upload('cover', $event)">
+                                </label>
+                            </div>
+
+                            <img v-if="cover" :src="cover.url" alt="Foto sampul"
+                                 class="aspect-[3/4] w-40 rounded-md object-cover ring-1 ring-neutral-200">
+                            <p v-else class="text-sm text-neutral-600">Belum ada foto sampul.</p>
+                        </UiCard>
+
+                        <UiCard class="flex flex-col gap-4 p-5">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-h3">Galeri</h3>
+                                    <p class="text-sm text-neutral-600">
+                                        {{ gallery.length }} dari {{ order.max_photos }} foto terpakai.
+                                    </p>
+                                </div>
+                                <label v-if="!locked" class="min-h-11 cursor-pointer rounded-md px-3 py-2.5 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50">
+                                    Unggah
+                                    <input type="file" class="sr-only" multiple accept="image/jpeg,image/png,image/webp"
+                                           @change="upload('gallery', $event)">
+                                </label>
+                            </div>
+
+                            <div v-if="gallery.length" class="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                                <figure v-for="item in gallery" :key="item.id" class="relative">
+                                    <img :src="item.url" alt="" class="aspect-square w-full rounded-md object-cover ring-1 ring-neutral-200">
+                                    <figcaption v-if="!item.processed"
+                                                class="absolute inset-x-1 bottom-1 rounded bg-warning/90 px-1 text-center text-[10px] text-white">
+                                        Diproses…
+                                    </figcaption>
+                                </figure>
+                            </div>
+                            <p v-else class="text-sm text-neutral-600">Belum ada foto galeri.</p>
+
+                            <p v-if="uploadForm.errors.files" class="text-sm text-danger">{{ uploadForm.errors.files }}</p>
+                            <p class="text-xs text-neutral-600">
+                                JPG, PNG, atau WebP. Maksimal 10 MB per foto, sisi terpendek minimal 800 piksel.
+                            </p>
+                        </UiCard>
+                    </div>
+
+                    <!-- Musik -->
+                    <UiCard v-else-if="current === 'music'" class="flex flex-col gap-4 p-5">
+                        <p class="text-neutral-600">
+                            Boleh dilewati. Kirimkan judul lagu lewat WhatsApp dan kami yang
+                            memasangkannya — berkas audio berhak cipta tidak kami minta Anda unggah sendiri.
+                        </p>
+                        <label class="flex items-center gap-3 text-sm text-neutral-800">
+                            <input v-model="draft.settings.music_autoplay" type="checkbox"
+                                   class="size-4 rounded accent-sage-500" :disabled="locked">
+                            Musik mulai begitu tamu menekan "Buka Undangan"
+                        </label>
+                    </UiCard>
+
+                    <!-- Tamu -->
+                    <UiCard v-else-if="current === 'guests'" class="flex flex-col gap-4 p-5">
+                        <p class="text-neutral-600">
+                            Boleh dilewati dan dikirim belakangan. Sudah ada
+                            <strong>{{ data.guests_count }}</strong> tamu tersimpan.
+                        </p>
+
+                        <form class="flex flex-col gap-4" @submit.prevent="guestForm.post(urls.guests, { preserveScroll: true, onSuccess: () => guestForm.reset() })">
+                            <UiTextarea
+                                v-model="guestForm.raw"
+                                label="Tempel daftar tamu"
+                                :rows="8"
+                                hint="Satu nama per baris. Kolom opsional dipisah koma: Nama, Nomor HP, Jumlah orang"
+                                :error="guestForm.errors.raw"
+                            />
+                            <div>
+                                <UiButton type="submit" :disabled="locked" :loading="guestForm.processing">
+                                    Tambahkan ke Daftar
+                                </UiButton>
+                            </div>
+                        </form>
+
+                        <p class="text-xs text-neutral-600">
+                            Nama yang sudah ada akan dilewati, jadi aman kalau Anda menempel ulang.
+                        </p>
+                    </UiCard>
+
+                    <!-- Pengaturan -->
+                    <UiCard v-else-if="current === 'settings'" class="flex flex-col gap-5 p-5">
+                        <UiSelect v-model="draft.settings.locale" label="Bahasa undangan"
+                                  :options="[{ value: 'id', label: 'Indonesia' }, { value: 'en', label: 'English' }]" />
+
+                        <UiTextarea v-model="draft.settings.quote" label="Kutipan pembuka (opsional)"
+                                    :rows="3" :maxlength="600"
+                                    hint="Ayat, doa, atau kalimat yang ingin ditampilkan di awal undangan" />
+                        <UiInput v-model="draft.settings.quote_source" label="Sumber kutipan (opsional)" />
+
+                        <label class="flex items-center gap-3 text-sm text-neutral-800">
+                            <input v-model="draft.settings.rsvp_enabled" type="checkbox"
+                                   class="size-4 rounded accent-sage-500" :disabled="locked">
+                            Tamu boleh mengonfirmasi kehadiran
+                        </label>
+                        <label class="flex items-center gap-3 text-sm text-neutral-800">
+                            <input v-model="draft.settings.moderate_wishes" type="checkbox"
+                                   class="size-4 rounded accent-sage-500" :disabled="locked">
+                            Ucapan saya setujui dulu sebelum tampil
+                        </label>
+                        <label class="flex items-center gap-3 text-sm text-neutral-800">
+                            <input v-model="draft.settings.show_name_disclaimer" type="checkbox"
+                                   class="size-4 rounded accent-sage-500" :disabled="locked">
+                            Tampilkan permintaan maaf bila ada salah tulis nama atau gelar
+                        </label>
+                    </UiCard>
+                </div>
+
+                <!-- Navigasi -->
+                <div class="mt-8 flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-6">
+                    <UiButton v-if="prev" variant="ghost" @click="go(prev.key)">← {{ prev.label }}</UiButton>
+                    <UiButton v-if="next" @click="go(next.key)">{{ next.label }} →</UiButton>
+
+                    <div v-if="!next" class="flex-1">
+                        <p v-if="blockers.length" class="mb-3 rounded-md bg-warning/10 px-4 py-3 text-sm text-warning ring-1 ring-inset ring-warning/25">
+                            Sebelum dikirim: {{ blockers.join(' ') }}
+                        </p>
+                        <p v-if="submitForm.errors.submit" class="mb-3 text-sm text-danger">
+                            {{ submitForm.errors.submit }}
+                        </p>
+                        <UiButton size="lg" :disabled="locked || blockers.length > 0"
+                                  :loading="submitForm.processing" @click="submit">
+                            Kirim ke Admin
+                        </UiButton>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <UiToast />
+    </div>
+</template>

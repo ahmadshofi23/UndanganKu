@@ -40,6 +40,17 @@ class AppServiceProvider extends ServiceProvider
         // pelanggan dan pesanan, jadi batasnya ketat.
         RateLimiter::for('order', fn (Request $request) => Limit::perHour(5)->by('order:'.$request->ip()));
 
+        /*
+         * Portal dibatasi per token, bukan per IP: satu keluarga sering
+         * mengisi bergantian dari jaringan yang sama, dan batas per IP akan
+         * mengunci mereka semua karena ulah satu orang (dokumen 12 §3).
+         */
+        RateLimiter::for('intake-save', fn (Request $request) => Limit::perHour(240)
+            ->by('intake-save:'.$request->route('token')));
+
+        RateLimiter::for('intake-media', fn (Request $request) => Limit::perHour(60)
+            ->by('intake-media:'.$request->route('token')));
+
         RateLimiter::for('rsvp', fn (Request $request) => [
             Limit::perMinute(5)->by('rsvp:m:'.$request->ip().':'.$request->route('slug')),
             Limit::perHour(20)->by('rsvp:h:'.$request->ip().':'.$request->route('slug')),

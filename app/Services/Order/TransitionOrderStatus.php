@@ -22,7 +22,12 @@ use RuntimeException;
  */
 class TransitionOrderStatus
 {
-    public function handle(Order $order, OrderStatus $target, User $actor, ?string $note = null): Order
+    /**
+     * @param  User|null  $actor  Null berarti customer sendiri yang memicunya
+     *                            lewat portal; jejaknya dicatat sebagai Client,
+     *                            bukan sebagai admin yang tidak melakukan apa-apa.
+     */
+    public function handle(Order $order, OrderStatus $target, ?User $actor = null, ?string $note = null): Order
     {
         $from = $order->status;
 
@@ -48,8 +53,8 @@ class TransitionOrderStatus
             $order->events()->create([
                 'from_status' => $from,
                 'to_status' => $target,
-                'actor_type' => ActorType::Admin,
-                'actor_id' => $actor->id,
+                'actor_type' => $actor === null ? ActorType::Client : ActorType::Admin,
+                'actor_id' => $actor?->id,
                 'note' => $note,
             ]);
 

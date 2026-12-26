@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\InvitationMediaController;
 use App\Http\Controllers\Admin\InvitationPreviewController;
 use App\Http\Controllers\Admin\InvitationSettingsController;
 use App\Http\Controllers\Admin\InvitationStatusController;
+use App\Http\Controllers\Admin\MagicLinkController;
 use App\Http\Controllers\Admin\OrderBoardController;
 use App\Http\Controllers\Admin\OrderDetailController;
 use App\Http\Controllers\Admin\OrderNotesController;
@@ -25,6 +26,9 @@ use App\Http\Controllers\Invitation\ShowDemoController;
 use App\Http\Controllers\Invitation\ShowInvitationController;
 use App\Http\Controllers\Invitation\StoreRsvpController;
 use App\Http\Controllers\Invitation\WishesController;
+use App\Http\Controllers\Portal\IntakeController;
+use App\Http\Controllers\Portal\IntakeGuestController;
+use App\Http\Controllers\Portal\IntakeMediaController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\OrderFormController;
 use App\Http\Controllers\Public\PackageController;
@@ -101,6 +105,27 @@ Route::prefix('u/{slug}')
     ->where('slug', '[A-Za-z0-9][A-Za-z0-9\-]{1,139}');
 
 /*
+ * Portal pengisian data. Tanpa akun dan tanpa kata sandi: customer sudah
+ * diverifikasi lewat WhatsApp, dan memaksa mereka membuat akun hanya untuk
+ * mengisi formulir sekali seumur hidup adalah hambatan tanpa manfaat
+ * (dokumen 08 §3, dokumen 12 §1).
+ */
+Route::middleware('magic:data_intake')->prefix('isi/{token}')->group(function (): void {
+    Route::get('/', [IntakeController::class, 'show'])->name('intake.show');
+
+    Route::middleware('throttle:intake-save')
+        ->patch('/', [IntakeController::class, 'save'])->name('intake.save');
+
+    Route::middleware('throttle:intake-media')->group(function (): void {
+        Route::post('media', [IntakeMediaController::class, 'store'])->name('intake.media.store');
+        Route::delete('media/{media}', [IntakeMediaController::class, 'destroy'])->name('intake.media.destroy');
+    });
+
+    Route::post('tamu', [IntakeGuestController::class, 'store'])->name('intake.guests.import');
+    Route::post('kirim', [IntakeController::class, 'submit'])->name('intake.submit');
+});
+
+/*
  * Auth admin. Tidak ada pendaftaran mandiri: akun dibuat lewat seeder atau
  * oleh admin lain (dokumen 09 §12).
  */
@@ -122,6 +147,8 @@ Route::middleware(['auth', 'active'])
         Route::post('pesanan/{order}/status', OrderStatusController::class)->name('orders.status');
         Route::post('pesanan/{order}/pembayaran', PaymentRecordController::class)->name('orders.payment');
         Route::patch('pesanan/{order}/catatan', OrderNotesController::class)->name('orders.notes');
+        Route::post('pesanan/{order}/tautan', [MagicLinkController::class, 'store'])->name('orders.links.store');
+        Route::delete('pesanan/{order}/tautan/{link}', [MagicLinkController::class, 'destroy'])->name('orders.links.destroy');
 
         Route::prefix('undangan/{invitation}')->group(function (): void {
             Route::get('edit', InvitationEditorController::class)->name('invitations.edit');

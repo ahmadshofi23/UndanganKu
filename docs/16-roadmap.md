@@ -88,20 +88,52 @@ menyentuh database secara manual.
 
 ## Fase 2 — Hapus kerja manual (12 hari)
 
-| # | Pekerjaan | Hari |
-|---|---|---|
-| 2.1 | Magic link + middleware + pencabutan | 0,5 |
-| 2.2 | Wizard portal 8 langkah + autosave + checklist | 3 |
-| 2.3 | Unggah foto di portal (crop, kompresi, batas paket) | 1,5 |
-| 2.4 | Impor tamu di portal (paste/CSV/XLSX + job) | 1 |
-| 2.5 | Halaman review + catatan revisi per section + kuota | 1,5 |
-| 2.6 | Notifikasi email + template WhatsApp (dokumen 13) | 1,5 |
-| 2.7 | Pengingat terjadwal (H+3/7/14, H−7, perpanjangan) | 0,5 |
-| 2.8 | Section Fase 2: story, dresscode, turut mengundang, livestream, video, filter IG, particles | 2 |
-| 2.9 | 2FA admin, Horizon, backup terjadwal | 0,5 |
+| # | Pekerjaan | Hari | Status |
+|---|---|---|---|
+| 2.1 | Magic link + middleware + pencabutan | 0,5 | ✅ |
+| 2.2 | Wizard portal 8 langkah + autosave + checklist | 3 | ✅ |
+| 2.3 | Unggah foto di portal (crop, kompresi, batas paket) | 1,5 | ✅ |
+| 2.4 | Impor tamu di portal (paste/CSV/XLSX + job) | 1 | ✅ |
+| 2.5 | Halaman review + catatan revisi per section + kuota | 1,5 | — |
+| 2.6 | Notifikasi email + template WhatsApp (dokumen 13) | 1,5 | — |
+| 2.7 | Pengingat terjadwal (H+3/7/14, H−7, perpanjangan) | 0,5 | — |
+| 2.8 | Section Fase 2: story, dresscode, turut mengundang, livestream, video, filter IG, particles | 2 | — |
+| 2.9 | 2FA admin, Horizon, backup terjadwal | 0,5 | — |
 
 **Selesai bila:** satu pesanan bisa berjalan dari bayar sampai terbit tanpa Anda
 mengetik ulang data apa pun dari WhatsApp.
+
+### 2.1–2.4 — SELESAI (27 Desember 2026)
+
+Portal pengisian data berjalan tanpa akun: magic link per undangan, wizard
+delapan langkah dengan autosave, unggah foto berbatas kuota paket, dan impor
+tamu dari tempelan teks atau CSV.
+
+Keputusan yang diambil sepanjang pengerjaan:
+
+- **Validasi longgar saat autosave, ketat saat kirim.** Isian setengah jadi
+  tersimpan apa adanya; yang wajib baru ditagih di tombol Kirim. Tanpa ini
+  customer terblokir di tengah jalan dan kembali menyetor data lewat WhatsApp.
+- **Satu endpoint untuk kedua jenis tautan**, dengan `type` di body, bukan
+  endpoint `link-data` tersendiri seperti rancangan awal dokumen 04.
+  Menerbitkan tautan baru mencabut yang lama dengan jenis sama.
+- **Portal terkunci hanya setelah data diterima**, bukan untuk setiap status
+  selain `waiting_data`. Customer yang membuka tautannya lebih awal belum
+  mengisi apa pun.
+- **Transisi status bisa dipicu customer.** `TransitionOrderStatus` menerima
+  aktor null dan mencatatnya sebagai `client`, bukan mengatasnamakan admin
+  yang tidak melakukan apa-apa.
+- **Relasi pesanan–undangan diselaraskan otomatis** di kedua kolom, plus
+  migrasi penyelaras untuk baris lama yang sudah terlanjur timpang.
+
+Dua perbaikan atas pekerjaan Fase 1 yang ditemukan di sini: `child_order`
+divalidasi sebagai angka padahal kolomnya teks bebas ("Putri pertama dari dua
+bersaudara"), dan gelar depan/belakang tidak pernah ikut tersimpan dari editor
+admin.
+
+Belum dikerjakan dari rancangan 2.3/2.4: pemotongan foto (crop) di sisi
+customer, impor XLSX, dan antrean job untuk impor di atas 100 baris — impor
+saat ini berjalan sinkron.
 
 ---
 

@@ -336,8 +336,8 @@ masa berlaku. Halaman Inertia, bundle `app`.
 | PATCH | `/isi/{token}` | `intake.save` | Autosave per langkah |
 | POST | `/isi/{token}/media` | `intake.media.store` | Unggah foto |
 | DELETE | `/isi/{token}/media/{media}` | `intake.media.destroy` | |
-| POST | `/isi/{token}/guests/import` | `intake.guests.import` | CSV/XLSX/paste |
-| POST | `/isi/{token}/submit` | `intake.submit` | Kunci & kirim ke admin |
+| POST | `/isi/{token}/tamu` | `intake.guests.import` | CSV/paste |
+| POST | `/isi/{token}/kirim` | `intake.submit` | Kunci & kirim ke admin |
 | GET | `/review/{token}` | `review.show` | Preview + panel revisi |
 | POST | `/review/{token}/revision` | `review.revision` | Catatan revisi |
 | POST | `/review/{token}/approve` | `review.approve` | Setujui |
@@ -379,7 +379,7 @@ Response 201 berisi `id`, `url` sementara (asli), `processed: false`.
 Varian WebP dibuat lewat job; klien boleh polling `GET /isi/{token}` atau
 menampilkan asli dulu.
 
-### `POST /isi/{token}/guests/import`
+### `POST /isi/{token}/tamu`
 
 ```json
 { "mode": "paste", "raw": "Ahmad Shofi\nBudi Santoso, 08123, Keluarga" }
@@ -447,7 +447,13 @@ Prefix `/admin`, middleware `auth` + `EnsureActive`.
 | GET | `/admin/pesanan/{order}` | `admin.orders.show` |
 | POST | `/admin/pesanan/{order}/status` | `admin.orders.status` |
 | POST | `/admin/pesanan/{order}/pembayaran` | `admin.orders.payment` |
-| POST | `/admin/pesanan/{order}/link-data` | `admin.orders.intakeLink` |
+| POST | `/admin/pesanan/{order}/tautan` | `admin.orders.links.store` |
+| DELETE | `/admin/pesanan/{order}/tautan/{link}` | `admin.orders.links.destroy` |
+
+Satu endpoint melayani kedua jenis tautan; jenisnya dikirim di body sebagai
+`type` (`data_intake` atau `review`). Menerbitkan tautan baru otomatis
+mencabut tautan lama dengan jenis yang sama, supaya tautan yang terlanjur
+diteruskan customer tidak tetap hidup berdampingan dengan yang baru.
 | GET | `/admin/undangan/{invitation}/edit` | `admin.invitations.edit` |
 | PATCH | `/admin/undangan/{invitation}` | `admin.invitations.update` |
 | POST | `/admin/undangan/{invitation}/terbitkan` | `admin.invitations.publish` |

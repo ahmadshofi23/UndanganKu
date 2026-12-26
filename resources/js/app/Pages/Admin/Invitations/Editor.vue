@@ -206,9 +206,15 @@ function changeStatus(status) {
                                 <UiSelect v-model="person.role" label="Peran" :options="ROLES" />
                                 <UiInput v-model="person.nickname" label="Nama panggilan" required />
                                 <UiInput v-model="person.full_name" label="Nama lengkap" required class="sm:col-span-2" />
+                                <UiInput v-model="person.title_prefix" label="Gelar depan" hint="mis. dr., H." />
+                                <UiInput v-model="person.title_suffix" label="Gelar belakang" hint="mis. S.Kom., M.M." />
                                 <UiInput v-model="person.father_name" label="Nama ayah" />
                                 <UiInput v-model="person.mother_name" label="Nama ibu" />
-                                <UiInput v-model="person.child_order" label="Anak ke-" type="number" />
+                                <UiInput
+                                    v-model="person.child_order"
+                                    label="Urutan anak"
+                                    hint="Teks bebas, mis. &quot;Putri pertama dari dua bersaudara&quot;"
+                                />
                                 <UiInput v-model="person.instagram" label="Instagram" />
                             </div>
                             <p v-if="dataForm.errors.persons" class="text-sm text-danger">{{ dataForm.errors.persons }}</p>

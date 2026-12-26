@@ -148,6 +148,35 @@ class Invitation extends Model
     // ---------------------------------------------------------------- relasi
 
     /** @return BelongsTo<Order, $this> */
+    /**
+     * Jaga agar orders.invitation_id dan invitations.order_id selalu sejalan.
+     *
+     * Skema menyimpan relasi 1:1 ini di dua kolom (dokumen 03), sehingga
+     * keduanya bisa berbeda. Akibatnya nyata: portal customer membaca
+     * invitation->order untuk tahu status dan batas foto paket, sementara
+     * dashboard membaca order->invitation. Kalau hanya satu sisi terisi,
+     * separuh aplikasi tidak melihat apa-apa tanpa satu pun pesan error.
+     *
+     * Disinkronkan lewat query builder, bukan save(), supaya tidak memicu
+     * event ini lagi dari sisi seberang.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (self $invitation): void {
+            if ($invitation->order_id === null
+                || (! $invitation->wasRecentlyCreated && ! $invitation->wasChanged('order_id'))) {
+                return;
+            }
+
+            Order::query()
+                ->whereKey($invitation->order_id)
+                ->where(fn ($query) => $query->whereNull('invitation_id')
+                    ->orWhere('invitation_id', '!=', $invitation->id))
+                ->update(['invitation_id' => $invitation->id]);
+        });
+    }
+
+    /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

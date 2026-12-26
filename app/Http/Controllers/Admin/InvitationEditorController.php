@@ -39,6 +39,8 @@ class InvitationEditorController extends Controller
                     'id' => $p->id,
                     'role' => $p->role->value,
                     'full_name' => $p->full_name,
+                    'title_prefix' => $p->title_prefix,
+                    'title_suffix' => $p->title_suffix,
                     'nickname' => $p->nickname,
                     'father_name' => $p->father_name,
                     'mother_name' => $p->mother_name,

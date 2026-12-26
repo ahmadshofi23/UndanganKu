@@ -24,6 +24,8 @@ createInertiaApp({
          */
         if (name.startsWith('Public/')) page.default.layout ??= PublicLayout;
         if (name.startsWith('Admin/')) page.default.layout ??= AdminLayout;
+        // Portal sengaja tanpa layout: customer tidak boleh melihat navigasi
+        // etalase atau admin di tengah mengisi formulir.
 
         return page;
     },

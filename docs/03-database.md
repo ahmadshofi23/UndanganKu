@@ -189,6 +189,13 @@ UNIQUE `(section_key, variant_key)`.
 | package_id | bigint | FK → packages, restrict |
 | theme_id | bigint | FK → themes, nullable (tema pilihan awal) |
 | invitation_id | bigint | FK → invitations, nullable |
+
+> Relasi pesanan–undangan tersimpan di dua kolom: `orders.invitation_id` dan
+> `invitations.order_id`. Keduanya wajib menunjuk satu sama lain. Model
+> `Order` dan `Invitation` menyelaraskannya otomatis saat disimpan, karena
+> portal customer membaca `invitation->order` sementara dashboard membaca
+> `order->invitation` — kalau hanya satu sisi terisi, separuh aplikasi tidak
+> melihat apa-apa tanpa satu pun pesan error.
 | promo_code_id | bigint | FK, nullable |
 | requested_slug | varchar(140) | Slug yang diminta saat pemesanan |
 | slug_reserved_until | timestamptz | nullable |

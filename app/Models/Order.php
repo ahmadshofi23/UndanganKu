@@ -135,6 +135,24 @@ class Order extends Model
     }
 
     /** @return BelongsTo<Invitation, $this> */
+    /** Sisi seberang dari sinkronisasi di Invitation::booted(). */
+    protected static function booted(): void
+    {
+        static::saved(function (self $order): void {
+            if ($order->invitation_id === null
+                || (! $order->wasRecentlyCreated && ! $order->wasChanged('invitation_id'))) {
+                return;
+            }
+
+            Invitation::query()
+                ->whereKey($order->invitation_id)
+                ->where(fn ($query) => $query->whereNull('order_id')
+                    ->orWhere('order_id', '!=', $order->id))
+                ->update(['order_id' => $order->id]);
+        });
+    }
+
+    /** @return BelongsTo<Invitation, $this> */
     public function invitation(): BelongsTo
     {
         return $this->belongsTo(Invitation::class);

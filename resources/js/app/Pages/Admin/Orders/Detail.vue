@@ -91,6 +91,31 @@ watch(notes, (value) => {
     }, 800);
 });
 
+/* --- magic link --- */
+const linkForm = useForm({ type: '' });
+
+function issueLink(type) {
+    const existing = props.order.links[type];
+
+    if (existing && !confirm('Tautan yang sekarang akan dinonaktifkan dan diganti yang baru. Lanjutkan?')) {
+        return;
+    }
+
+    linkForm.type = type;
+    linkForm.post(route('admin.orders.links.store', props.order.code), { preserveScroll: true });
+}
+
+function revokeLink(link) {
+    if (confirm('Nonaktifkan tautan ini? Customer tidak akan bisa membukanya lagi.')) {
+        router.delete(link.revoke_url, { preserveScroll: true });
+    }
+}
+
+const LINK_TYPES = [
+    { key: 'data_intake', label: 'Pengisian Data', hint: 'Dikirim setelah pembayaran diterima.' },
+    { key: 'review', label: 'Review', hint: 'Dikirim saat undangan siap ditinjau customer.' },
+];
+
 const METHODS = [
     { value: 'transfer', label: 'Transfer bank' },
     { value: 'qris', label: 'QRIS' },
@@ -229,6 +254,41 @@ const METHODS = [
                     <h2 class="text-h3">Undangan</h2>
                     <p class="text-sm text-neutral-600">{{ order.invitation.status }}</p>
                     <UiCopyField :value="order.invitation.public_url" label="Alamat publik" />
+                </UiCard>
+
+                <UiCard v-if="order.invitation" class="flex flex-col gap-4 p-5">
+                    <h2 class="text-h3">Tautan Customer</h2>
+
+                    <div v-for="type in LINK_TYPES" :key="type.key" class="border-t border-neutral-200 pt-4 first:border-0 first:pt-0">
+                        <p class="text-sm font-medium text-neutral-800">{{ type.label }}</p>
+
+                        <template v-if="order.links[type.key]">
+                            <UiCopyField class="mt-2" :value="order.links[type.key].url" label="Tautan" />
+                            <p class="mt-1.5 text-xs text-neutral-600">
+                                Berlaku sampai {{ order.links[type.key].expires_at }} ·
+                                dibuka {{ order.links[type.key].open_count }}×
+                                <span v-if="order.links[type.key].used_at">
+                                    (terakhir {{ order.links[type.key].used_at }})
+                                </span>
+                                <span v-else>(belum pernah dibuka)</span>
+                            </p>
+                            <div class="mt-2 flex gap-3 text-sm">
+                                <button type="button" class="text-sage-700 hover:underline" @click="issueLink(type.key)">
+                                    Buat ulang
+                                </button>
+                                <button type="button" class="text-danger hover:underline" @click="revokeLink(order.links[type.key])">
+                                    Nonaktifkan
+                                </button>
+                            </div>
+                        </template>
+
+                        <template v-else>
+                            <p class="mt-1 text-xs text-neutral-600">{{ type.hint }}</p>
+                            <UiButton class="mt-2" size="sm" variant="ghost" @click="issueLink(type.key)">
+                                Buat Tautan
+                            </UiButton>
+                        </template>
+                    </div>
                 </UiCard>
 
                 <UiCard class="p-5">
