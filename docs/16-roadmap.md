@@ -95,8 +95,8 @@ menyentuh database secara manual.
 | 2.3 | Unggah foto di portal (crop, kompresi, batas paket) | 1,5 | ✅ |
 | 2.4 | Impor tamu di portal (paste/CSV/XLSX + job) | 1 | ✅ |
 | 2.5 | Halaman review + catatan revisi per section + kuota | 1,5 | ✅ |
-| 2.6 | Notifikasi email + template WhatsApp (dokumen 13) | 1,5 | — |
-| 2.7 | Pengingat terjadwal (H+3/7/14, H−7, perpanjangan) | 0,5 | — |
+| 2.6 | Notifikasi email + template WhatsApp (dokumen 13) | 1,5 | ✅ |
+| 2.7 | Pengingat terjadwal (H+3/7/14, H−7, perpanjangan) | 0,5 | ✅ |
 | 2.8 | Section Fase 2: story, dresscode, turut mengundang, livestream, video, filter IG, particles | 2 | — |
 | 2.9 | 2FA admin, Horizon, backup terjadwal | 0,5 | — |
 
@@ -152,6 +152,42 @@ menitipkan catatan revisi per bagian.
   "Menunggu persetujuan", bukan menunggu tombol terpisah yang mudah terlupa.
 - Catatan muncul di linimasa dashboard sebagai checklist kerja, lewat kolom
   `order_events.meta` yang baru.
+
+### 2.6–2.7 — SELESAI (27 Desember 2026)
+
+Teks notifikasi hidup di `lang/id/notifications.php`, bukan di dalam kode,
+sehingga perubahan kata tidak butuh deploy ulang.
+
+- **WhatsApp disiapkan, tidak dikirim.** Sistem menyusun teks lengkap dengan
+  tautannya dan admin yang menekan kirim. Tanpa WhatsApp Business API tidak
+  ada pengiriman otomatis, dan mengaku sebaliknya membuat admin mengira pesan
+  sudah sampai padahal belum.
+- **Tautan mengarah ke nomor customer**, bukan nomor admin seperti pesan
+  pemesanan di etalase; "08…" dinormalkan jadi "628…" agar wa.me mengenalinya.
+- **Hanya pesan yang sesuai tahap pesanan yang ditawarkan.** Daftar penuh
+  berisi pesan untuk tahap yang sudah lewat hanya mengundang salah kirim.
+- **Surat ke admin hanya untuk perpindahan yang menuntut tindakannya**
+  (data masuk, minta revisi, disetujui). Mengirim surat untuk setiap
+  perpindahan akan menenggelamkan yang penting di bawah pemberitahuan atas
+  tindakan admin sendiri.
+- **Alamat admin kosong berarti sistem diam**, bukan gagal diam-diam ke
+  alamat yang salah.
+- **Pengingat dicatat di tabel `order_reminders`.** Perintah harian tanpa
+  catatan akan mengirim pesan yang sama setiap hari sampai customer
+  memblokir nomornya.
+- **Tonggak terbesar yang terlewati yang dipakai**, bukan yang persis sama:
+  perintah yang tidak berjalan sehari tidak boleh membuat pengingat hilang.
+- **Setelah H+14 sistem berhenti** dan menyerahkannya ke admin. Pesanan yang
+  diam dua minggu tidak akan dihidupkan oleh pengingat otomatis kelima.
+- Pengingat H−7 acara dan perpanjangan masa aktif ikut di perintah yang sama.
+
+Email memakai tata letak tabel tanpa gambar latar dan tanpa pixel pelacak,
+dijalankan lewat antrean. Perintahnya `php artisan undanganku:kirim-pengingat`
+(ada `--dry-run`), dijadwalkan harian pukul 08.00 WIB.
+
+Belum dikerjakan dari rancangan dokumen 13: surat langsung ke alamat email
+customer (`clients.email` masih opsional dan kanal utamanya WhatsApp), serta
+rekap H+1 setelah acara.
 
 ---
 

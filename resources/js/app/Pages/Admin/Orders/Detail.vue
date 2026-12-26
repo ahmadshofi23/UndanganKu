@@ -92,6 +92,14 @@ watch(notes, (value) => {
 });
 
 /* --- magic link --- */
+const tersalin = ref(null);
+
+async function salinPesan(message) {
+    await navigator.clipboard.writeText(message.text);
+    tersalin.value = message.key;
+    setTimeout(() => (tersalin.value = null), 2000);
+}
+
 const linkForm = useForm({ type: '' });
 
 function issueLink(type) {
@@ -263,6 +271,40 @@ const METHODS = [
                     <h2 class="text-h3">Undangan</h2>
                     <p class="text-sm text-neutral-600">{{ order.invitation.status }}</p>
                     <UiCopyField :value="order.invitation.public_url" label="Alamat publik" />
+                </UiCard>
+
+                <!--
+                    Pesan siap kirim. Sistem hanya menyiapkan teksnya; admin
+                    yang menekan kirim, karena tanpa WhatsApp Business API
+                    tidak ada pengiriman otomatis dan mengaku sebaliknya
+                    membuat admin mengira pesan sudah sampai.
+                -->
+                <UiCard v-if="order.messages?.length" class="flex flex-col gap-4 p-5">
+                    <div>
+                        <h2 class="text-h3">Pesan Siap Kirim</h2>
+                        <p class="text-sm text-neutral-600">
+                            Teksnya sudah disusun lengkap dengan tautan. Periksa dulu,
+                            lalu kirim lewat WhatsApp.
+                        </p>
+                    </div>
+
+                    <div v-for="message in order.messages" :key="message.key"
+                         class="rounded-md ring-1 ring-inset ring-neutral-200">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-2.5">
+                            <p class="text-sm font-medium text-sage-900">{{ message.label }}</p>
+                            <div class="flex items-center gap-2">
+                                <button type="button" class="min-h-11 text-sm text-sage-700 hover:underline"
+                                        @click="salinPesan(message)">
+                                    {{ tersalin === message.key ? 'Tersalin' : 'Salin teks' }}
+                                </button>
+                                <a :href="message.url" target="_blank" rel="noopener"
+                                   class="min-h-11 rounded-md bg-sage-500 px-3 py-2 text-sm text-white hover:bg-sage-600">
+                                    Kirim WhatsApp
+                                </a>
+                            </div>
+                        </div>
+                        <pre class="max-h-44 overflow-auto px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap text-neutral-800">{{ message.text }}</pre>
+                    </div>
                 </UiCard>
 
                 <UiCard v-if="order.invitation" class="flex flex-col gap-4 p-5">

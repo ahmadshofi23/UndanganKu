@@ -134,6 +134,12 @@ class Order extends Model
         return $this->belongsTo(Theme::class);
     }
 
+    /** @return HasMany<OrderReminder, $this> */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(OrderReminder::class);
+    }
+
     /** @return BelongsTo<Invitation, $this> */
     /** Sisi seberang dari sinkronisasi di Invitation::booted(). */
     protected static function booted(): void

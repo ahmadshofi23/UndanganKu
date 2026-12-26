@@ -7,6 +7,7 @@ namespace App\Services\Order;
 use App\Enums\ActorType;
 use App\Enums\InvitationStatus;
 use App\Enums\OrderStatus;
+use App\Events\OrderStatusChanged;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ class TransitionOrderStatus
         return DB::transaction(function () use ($order, $from, $target, $actor, $note, $meta): Order {
             $order->forceFill(['status' => $target])->save();
 
-            $order->events()->create([
+            $record = $order->events()->create([
                 'from_status' => $from,
                 'to_status' => $target,
                 'actor_type' => $actor === null ? ActorType::Client : ActorType::Admin,
@@ -62,7 +63,11 @@ class TransitionOrderStatus
 
             $this->syncInvitation($order, $target);
 
-            return $order->refresh();
+            $order->refresh();
+
+            OrderStatusChanged::dispatch($order, $from, $target, $record);
+
+            return $order;
         });
     }
 

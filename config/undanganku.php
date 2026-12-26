@@ -11,6 +11,13 @@ return [
     'whatsapp_admin' => env('WHATSAPP_ADMIN', ''),
 
     /*
+     * Tujuan pemberitahuan internal. Dibiarkan kosong berarti sistem tidak
+     * mengirim surat sama sekali — lebih baik diam daripada gagal diam-diam
+     * ke alamat yang salah.
+     */
+    'admin_email' => env('ADMIN_EMAIL', ''),
+
+    /*
     |---------------------------------------------------------------------
     | Undangan
     |---------------------------------------------------------------------

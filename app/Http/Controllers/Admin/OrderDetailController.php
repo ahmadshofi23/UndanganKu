@@ -11,6 +11,7 @@ use App\Models\InvitationLink;
 use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\PaymentRecord;
+use App\Services\Notification\CustomerMessages;
 use App\Services\Order\PhoneNormalizer;
 use App\Services\Order\WhatsAppMessage;
 use Inertia\Inertia;
@@ -18,14 +19,17 @@ use Inertia\Response;
 
 class OrderDetailController extends Controller
 {
-    public function __invoke(Order $order, WhatsAppMessage $whatsapp): Response
-    {
+    public function __invoke(
+        Order $order,
+        WhatsAppMessage $whatsapp,
+        CustomerMessages $messages,
+    ): Response {
         $this->authorize('view', $order);
 
         $order->load(['client', 'package', 'theme', 'promoCode', 'invitation', 'payments.recorder', 'events.actor']);
 
         return Inertia::render('Admin/Orders/Detail', [
-            'order' => $this->summary($order, $whatsapp),
+            'order' => $this->summary($order, $whatsapp, $messages),
             'timeline' => $this->timeline($order),
             'payments' => $this->payments($order),
             'warnings' => $this->warnings($order),
@@ -38,7 +42,7 @@ class OrderDetailController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function summary(Order $order, WhatsAppMessage $whatsapp): array
+    private function summary(Order $order, WhatsAppMessage $whatsapp, CustomerMessages $messages): array
     {
         $paid = (int) $order->payments->sum('amount');
 
@@ -87,6 +91,7 @@ class OrderDetailController extends Controller
             ],
 
             'links' => $this->links($order),
+            'messages' => $messages->for($order),
         ];
     }
 
