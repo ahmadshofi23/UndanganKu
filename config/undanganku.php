@@ -18,6 +18,24 @@ return [
     'admin_email' => env('ADMIN_EMAIL', ''),
 
     /*
+     * Cadangan basis data (dokumen 15 §7). Disknya sengaja bisa diarahkan
+     * ke penyimpanan luar: cadangan yang berada di mesin yang sama dengan
+     * basis datanya tidak menolong saat mesin itulah yang hilang.
+     */
+    'backup' => [
+        'disk' => env('BACKUP_DISK', 'backup'),
+        'keep_days' => (int) env('BACKUP_KEEP_DAYS', 30),
+
+        /*
+         * pg_dump menolak bekerja kalau versinya lebih tua dari servernya,
+         * dan yang ada di PATH belum tentu versi yang sama dengan basis
+         * data yang dipakai. Jalurnya dibuat eksplisit supaya kegagalan itu
+         * tidak baru ketahuan saat cadangan dibutuhkan.
+         */
+        'pg_dump' => env('BACKUP_PG_DUMP', 'pg_dump'),
+    ],
+
+    /*
     |---------------------------------------------------------------------
     | Undangan
     |---------------------------------------------------------------------

@@ -30,6 +30,17 @@ return [
 
     'disks' => [
 
+        /*
+         * Cadangan basis data. Di produksi arahkan BACKUP_DISK ke S3/R2;
+         * nilai bawaan ini hanya supaya pengembangan lokal bisa jalan.
+         */
+        'backup' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backup'),
+            'throw' => true,
+            'report' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

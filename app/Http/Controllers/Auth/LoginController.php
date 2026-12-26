@@ -58,6 +58,13 @@ class LoginController extends Controller
         RateLimiter::clear($this->throttleKey($request));
         $request->session()->regenerate();
 
+        /*
+         * Faktor kedua harus dibuktikan lagi tiap kali masuk. regenerate()
+         * hanya mengganti id sesi dan membawa isinya ikut, jadi tanpa baris
+         * ini bendera dari sesi sebelumnya akan meloloskan login berikutnya.
+         */
+        $request->session()->forget('two_factor_passed');
+
         $request->user()->forceFill(['last_login_at' => now()])->saveQuietly();
 
         return redirect()->intended(route('admin.dashboard'));

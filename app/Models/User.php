@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property UserRole $role
  * @property bool $is_active
+ * @property string|null $two_factor_secret
+ * @property array<int, string>|null $two_factor_recovery_codes
+ * @property Carbon|null $two_factor_confirmed_at
  * @property Carbon|null $last_login_at
  * @property-read DatabaseNotificationCollection<int, DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
@@ -52,7 +55,7 @@ use Illuminate\Support\Carbon;
  * @mixin \Eloquent
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -71,6 +74,14 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
+            /*
+             * Terenkripsi di basis data: siapa pun yang bisa membaca tabel
+             * ini tanpa enkripsi bisa membangkitkan kode TOTP yang sah
+             * selamanya, sehingga faktor keduanya tidak menambah apa-apa.
+             */
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 

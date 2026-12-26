@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\OrderStatusController;
 use App\Http\Controllers\Admin\PaymentRecordController;
 use App\Http\Controllers\Api\SlugCheckController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Invitation\CalendarController;
 use App\Http\Controllers\Invitation\GiftsController;
 use App\Http\Controllers\Invitation\ShowDemoController;
@@ -148,7 +149,25 @@ Route::middleware('guest')->group(function (): void {
 
 Route::post('/keluar', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
+/*
+ * Dua langkah: halaman pemasangan dan verifikasinya sendiri tidak boleh
+ * memakai middleware `2fa`, karena itu akan mengarahkan ke dirinya sendiri
+ * tanpa henti.
+ */
 Route::middleware(['auth', 'active'])
+    ->prefix('dua-langkah')
+    ->name('two-factor.')
+    ->group(function (): void {
+        Route::get('pasang', [TwoFactorController::class, 'setup'])->name('setup');
+        Route::post('pasang', [TwoFactorController::class, 'confirm'])->name('confirm');
+        Route::get('verifikasi', [TwoFactorController::class, 'challenge'])->name('challenge');
+        Route::post('verifikasi', [TwoFactorController::class, 'verify'])->name('verify');
+        Route::get('kelola', [TwoFactorController::class, 'manage'])->name('manage');
+        Route::post('kode-pemulihan', [TwoFactorController::class, 'regenerate'])->name('regenerate');
+        Route::delete('/', [TwoFactorController::class, 'destroy'])->name('destroy');
+    });
+
+Route::middleware(['auth', 'active', '2fa'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function (): void {

@@ -543,3 +543,56 @@ peninggalan scaffold yang hanya menutup dua berkas, dan keduanya bersih.
 
 Konsekuensi: level 7 hanya seteliti docblock modelnya, jadi `composer annotate`
 (ide-helper) jadi makin penting setelah tiap perubahan skema.
+
+
+### 2.9 — SELESAI (27 Desember 2026)
+
+**Verifikasi dua langkah (TOTP).** Wajib untuk peran `admin`. Rahasia dan
+kode pemulihan disimpan terenkripsi lewat cast model dan tidak ikut
+serialisasi: siapa pun yang bisa membaca tabel `users` tanpa enkripsi bisa
+membangkitkan kode yang sah selamanya, sehingga faktor keduanya tidak
+menambah apa-apa. Kode pemulihan habis sekali pakai, dihabiskan di dalam
+transaksi dengan `lockForUpdate` supaya dua permintaan bersamaan tidak
+dua-duanya lolos. Percobaan dibatasi lima kali per lima menit — kode TOTP
+hanya enam digit.
+
+Admin yang belum memasang diarahkan ke halaman pemasangan, bukan ditolak;
+mewajibkan sesuatu yang tidak bisa dipasang hanya akan mengunci admin dari
+dashboardnya sendiri. `undanganku:reset-dua-langkah {email}` adalah jalan
+keluar untuk admin yang kehilangan ponsel sekaligus kode pemulihannya.
+
+Satu jebakan yang ditutup: `session()->regenerate()` hanya mengganti id sesi
+dan membawa isinya ikut, jadi bendera `two_factor_passed` harus dibuang
+eksplisit saat masuk — tanpa itu sesi lama meloloskan login berikutnya.
+
+**Horizon.** Antrean dipindah dari `database` ke `redis`. Papannya memakai
+pintu yang sama dengan dashboard (`auth`, `active`, `2fa`), karena di
+lingkungan `local` Horizon melewati gerbangnya sendiri dan papan itu
+memperlihatkan muatan job yang memuat data pelanggan. Gerbang `viewHorizon`
+ditentukan dari peran, bukan daftar email yang ditulis tangan: daftar itu
+harus diubah tiap ada admin baru, dan yang terjadi adalah ia dibiarkan
+kosong sehingga tidak ada yang bisa masuk di produksi.
+
+Klien Redis-nya `predis` karena ekstensi `phpredis` tidak ada di mesin
+pengembangan. Di produksi `phpredis` lebih cepat; setel `REDIS_CLIENT`.
+
+**Cadangan terjadwal.** `undanganku:cadangkan` tiap enam jam sesuai dokumen
+15 §7, dump terkompresi ke disk `backup` dengan masa simpan 30 hari. Disknya
+sengaja bisa diarahkan ke S3/R2: cadangan yang berada di mesin yang sama
+dengan basis datanya tidak menolong saat mesin itulah yang hilang.
+
+Jalur `pg_dump` dibuat eksplisit lewat `BACKUP_PG_DUMP`. `pg_dump` menolak
+bekerja kalau versinya lebih tua dari servernya, dan yang ada di PATH belum
+tentu versi yang sama — kegagalan itu muncul di mesin ini dan akan muncul
+diam-diam di produksi.
+
+#### Belum dikerjakan
+
+Pengujian pemulihan cadangan ke staging sebulan sekali (dokumen 15 §7) masih
+manual. Isi dump sudah diperiksa memuat skema dan data, tapi memulihkannya
+betulan ke basis data kosong belum pernah dilakukan — dan dokumen itu sendiri
+bilang cadangan yang belum pernah dipulihkan bukan cadangan.
+
+Monitoring luar (Sentry, uptime, notifikasi WhatsApp/Telegram untuk ambang di
+dokumen 15 §8) adalah urusan infrastruktur, bukan kode aplikasi, jadi
+ditunda sampai ada server sungguhan.

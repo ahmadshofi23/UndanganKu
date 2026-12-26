@@ -34,8 +34,9 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
-        <env name="SESSION_DRIVER" value="array"/>
+        <!-- Test tidak menyentuh Redis: antreannya sync, bukan redis. -->
+        <env name="REDIS_CLIENT" value="predis"/>
+        <env name="HORIZON_PREFIX" value="undanganku_testing_horizon:"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

@@ -16,3 +16,13 @@ Schedule::command('undanganku:kirim-pengingat')
     ->dailyAt('08:00')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
+
+/*
+ * Tiap enam jam sesuai dokumen 15 §7. withoutOverlapping karena dump basis
+ * data yang besar bisa berjalan lebih lama dari jeda jadwalnya.
+ */
+Schedule::command('undanganku:cadangkan')
+    ->everySixHours()
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping()
+    ->runInBackground();
