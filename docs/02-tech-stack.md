@@ -51,6 +51,9 @@ diketahui Tailwind saat build.
 |---|---|---|
 | `inertiajs/inertia-laravel` | Jembatan Inertia | 1 |
 | `tightenco/ziggy` | Route Laravel tersedia di JS | 1 |
+
+Sisi JS-nya butuh paket npm terpisah `ziggy-js`; `ZiggyVue` diimpor dari
+entry utamanya (`import { ZiggyVue } from 'ziggy-js'`), bukan `ziggy-js/vue`.
 | `intervention/image` ^4 | Resize & konversi WebP | 1 |
 | `spatie/laravel-sluggable` | Slug otomatis + unik | 1 |
 | `spatie/laravel-activitylog` | Audit trail perubahan undangan & pesanan | 1 |
@@ -60,7 +63,7 @@ diketahui Tailwind saat build.
 | `spatie/laravel-backup` | Backup terjadwal DB + media | 2 |
 | `laravel/horizon` | Pemantauan queue (butuh Redis) | 2 |
 | `pestphp/pest` ^4 | Testing (memutakhirkan PHPUnit ke ^13) | 1 |
-| `larastan/larastan` | Analisis statis level 6 | 1 |
+| `larastan/larastan` | Analisis statis level 7 | 1 |
 | `laravel/pint` | Formatter | 1 |
 | `barryvdh/laravel-ide-helper` | Anotasi `@property` model — **wajib**, tanpa ini Larastan menganggap semua atribut bertipe string | 1 |
 
@@ -194,10 +197,36 @@ php artisan ide-helper:models -W -n
 ```
 
 Tanpa anotasi `@property`, Larastan menganggap setiap atribut model bertipe
-`string` dan level 6 akan gagal dengan puluhan `method.nonObject`.
+`string` dan level 7 akan gagal dengan puluhan `method.nonObject`.
+
+Level 7 dipilih karena level 6 **tidak memeriksa akses properti pada nilai
+nullable**. Bug `$invitation->client->name` pada undangan demo (yang memang
+tidak punya client) lolos seluruh pemeriksaan di level 6 dan baru ketahuan
+saat halamannya dibuka di peramban. Anotasi `@property` yang akurat jadi
+makin penting: level 7 hanya seteliti docblock modelnya.
+
+`phpstan.neon` tidak lagi mengecualikan `app/Http/Middleware/*`. Pengecualian
+itu peninggalan scaffold dan hanya menutup dua berkas yang ternyata bersih.
+
+`ide-helper` menulis docblock dengan gaya yang tidak lolos Pint, jadi Pint
+**harus** dijalankan sesudahnya. Keduanya sudah dibungkus jadi satu:
+
+```bash
+composer annotate   # ide-helper:models lalu pint
+composer lint       # pint --test lalu phpstan
+composer check      # lint lalu php artisan test
+```
 
 **Zona waktu.** `InvitationEvent` punya mutator yang memaksa `starts_at` dan
 `ends_at` disimpan UTC. Ini wajib karena Laravel memformat datetime sebagai
 `Y-m-d H:i:s` tanpa offset, sehingga Carbon bersona Asia/Jakarta akan
 ditafsirkan PostgreSQL sebagai UTC dan tergeser 7 jam. Model baru yang
 menyimpan waktu acara harus mengikuti pola yang sama.
+
+## Font untuk gambar server
+
+Halaman undangan memakai Fontsource (woff2) lewat Vite. Gambar Open Graph
+digambar di server dengan GD/FreeType, yang **tidak bisa membaca woff2**,
+jadi ada dua TTF terpisah di `resources/fonts/` khusus untuk itu. Cara
+membuatnya ulang ada di `resources/fonts/README.md`. Keduanya SIL OFL 1.1 dan
+lisensinya ikut disimpan di folder yang sama.

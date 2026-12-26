@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\OrderStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Models\OrderEvent;
+use App\Models\PaymentRecord;
+use App\Services\Order\PhoneNormalizer;
+use App\Services\Order\WhatsAppMessage;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OrderDetailController extends Controller
+{
+    public function __invoke(Order $order, WhatsAppMessage $whatsapp): Response
+    {
+        $this->authorize('view', $order);
+
+        $order->load(['client', 'package', 'theme', 'promoCode', 'invitation', 'payments.recorder', 'events.actor']);
+
+        return Inertia::render('Admin/Orders/Detail', [
+            'order' => $this->summary($order, $whatsapp),
+            'timeline' => $this->timeline($order),
+            'payments' => $this->payments($order),
+            'warnings' => $this->warnings($order),
+            'can' => [
+                'transition' => request()->user()?->can('transition', $order),
+                'recordPayment' => request()->user()?->can('recordPayment', $order),
+                'cancel' => request()->user()?->can('cancel', $order),
+            ],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function summary(Order $order, WhatsAppMessage $whatsapp): array
+    {
+        $paid = (int) $order->payments->sum('amount');
+
+        return [
+            'id' => $order->id,
+            'code' => $order->code,
+            'status' => $order->status->value,
+            'status_label' => $order->status->label(),
+            'status_color' => $order->status->color(),
+
+            // Hanya transisi yang sah ditampilkan; sisanya tidak muncul
+            // sama sekali, bukan muncul nonaktif (dokumen 09 §3).
+            'allowed' => collect($order->status->allowedTransitions())
+                ->map(fn (OrderStatus $s) => ['value' => $s->value, 'label' => $s->label()])->all(),
+
+            'client' => [
+                'name' => $order->client->name,
+                'phone' => $order->client->phone,
+                'phone_display' => PhoneNormalizer::display($order->client->phone),
+                'whatsapp_url' => $whatsapp->link("Halo {$order->client->name}, mengenai pesanan {$order->code}."),
+                'email' => $order->client->email,
+                'instagram' => $order->client->instagram,
+            ],
+
+            'package' => $order->package->name,
+            'theme' => $order->theme?->name,
+            'promo' => $order->promoCode?->code,
+            'amount' => $order->amount,
+            'discount' => $order->discount,
+            'total' => $order->total,
+            'paid' => $paid,
+            'outstanding' => max(0, $order->total - $paid),
+
+            'event_date' => $order->event_date?->toDateString(),
+            'days_left' => $order->daysToEvent(),
+            'requested_slug' => $order->requested_slug,
+            'revisions_used' => $order->revisions_used,
+            'revisions_left' => $order->revisionsLeft(),
+            'admin_notes' => $order->admin_notes,
+
+            'invitation' => $order->invitation === null ? null : [
+                'slug' => $order->invitation->slug,
+                'status' => $order->invitation->status->label(),
+                'edit_url' => route('admin.invitations.edit', $order->invitation),
+                'public_url' => url('/'.$order->invitation->slug),
+            ],
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function timeline(Order $order): array
+    {
+        return $order->events->sortByDesc('created_at')->values()
+            ->map(fn (OrderEvent $event) => [
+                'id' => $event->id,
+                'from' => $event->from_status?->label(),
+                'to' => $event->to_status->label(),
+                'actor' => $event->actor->name ?? $event->actor_type->label(),
+                'note' => $event->note,
+                'at' => $event->created_at?->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function payments(Order $order): array
+    {
+        return $order->payments->sortByDesc('paid_at')->values()
+            ->map(fn (PaymentRecord $payment) => [
+                'id' => $payment->id,
+                'amount' => $payment->amount,
+                'method' => $payment->method,
+                'paid_at' => $payment->paid_at->toDateString(),
+                'note' => $payment->note,
+                'recorded_by' => $payment->recorder?->name,
+            ])
+            ->all();
+    }
+
+    /**
+     * Peringatan yang harus terlihat sebelum admin menggulir (dokumen 09 §3).
+     *
+     * @return array<int, array{tone: string, text: string}>
+     */
+    private function warnings(Order $order): array
+    {
+        $warnings = [];
+        $days = $order->daysToEvent();
+
+        if ($days !== null && $days < 7 && $order->status !== OrderStatus::Published) {
+            $warnings[] = [
+                'tone' => 'danger',
+                'text' => "Acara tinggal {$days} hari lagi dan undangan belum terbit.",
+            ];
+        }
+
+        if (! $order->hasRevisionsLeft() && $order->revisions_used > 0) {
+            $warnings[] = [
+                'tone' => 'warning',
+                'text' => "Jatah revisi paket {$order->package->name} sudah terpakai habis.",
+            ];
+        }
+
+        if ($order->status === OrderStatus::WaitingData
+            && $order->updated_at?->lt(now()->subDays(7))) {
+            $warnings[] = [
+                'tone' => 'warning',
+                'text' => 'Sudah lebih dari 7 hari menunggu data dari customer.',
+            ];
+        }
+
+        return $warnings;
+    }
+}

@@ -199,7 +199,9 @@ class Order extends Model
     {
         return $this->event_date === null
             ? null
-            : (int) $this->event_date->startOfDay()->diffInDays(now()->startOfDay(), absolute: false);
+            // now() lebih dulu: selisih dihitung dari hari ini MENUJU acara,
+            // sehingga acara mendatang bernilai positif.
+            : (int) now()->startOfDay()->diffInDays($this->event_date->startOfDay(), absolute: false);
     }
 
     /**

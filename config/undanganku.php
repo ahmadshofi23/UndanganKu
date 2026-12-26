@@ -32,9 +32,45 @@ return [
     |---------------------------------------------------------------------
     */
     'media_disk' => env('MEDIA_DISK', 'public'),
+    /*
+     * GD cukup untuk semua yang kita lakukan dan tersedia di mana saja.
+     * Imagick lebih cepat dan hasilnya sedikit lebih halus; pakai bila ada
+     * di server produksi.
+     */
+    'image_driver' => env('IMAGE_DRIVER', 'gd'),
+
     'image_variants' => [400, 800, 1200],
     'image_quality' => 82,
+    /*
+     * Gambar OG dibuat JPEG, bukan WebP: perayap WhatsApp, Telegram, dan
+     * beberapa klien email masih belum andal membaca WebP di og:image.
+     */
     'og_image_size' => [1200, 630],
+    'og_image_quality' => env('OG_IMAGE_QUALITY', 86),
+
+    /*
+     * Peta lokasi. Gambar diambil di server lalu disimpan, TIDAK ditautkan
+     * langsung dari HTML: menautkan URL Static Maps akan membocorkan kunci
+     * API ke setiap tamu yang membuka undangan, dan menagih satu permintaan
+     * per kunjungan alih-alih satu kali saja.
+     *
+     * Tanpa kunci, peta tidak dibuat dan section acara jatuh ke tombol
+     * "Buka di Google Maps" yang sudah jalan. Admin juga boleh mengunggah
+     * gambar petanya sendiri ke `static_map_path`.
+     */
+    'maps' => [
+        'key' => env('STATIC_MAPS_KEY'),
+        'size' => [640, 320],
+        'zoom' => env('STATIC_MAPS_ZOOM', 16),
+        'scale' => 2,
+        'marker_color' => env('STATIC_MAPS_MARKER', '0x8A9A5B'),
+        'quality' => 80,
+    ],
+
+    // FreeType tidak bisa membaca woff2, jadi gambar OG memakai TTF sendiri.
+    // Lihat resources/fonts/README.md.
+    'og_font_display' => resource_path('fonts/CormorantGaramond-SemiBold.ttf'),
+    'og_font_body' => resource_path('fonts/Inter-Regular.ttf'),
     'max_image_bytes' => 10 * 1024 * 1024,
     'max_audio_bytes' => 8 * 1024 * 1024,
 
@@ -50,7 +86,7 @@ return [
         'cek-pesanan', 'isi', 'review', 'scan', 'demo', 'login', 'logout',
         'register', 'password', 'email', 'storage', 'assets', 'build', 'images',
         'img', 'css', 'js', 'favicon.ico', 'robots.txt', 'sitemap.xml',
-        'well-known', 'uk', 'undanganku', 'blog', 'kontak', 'tentang',
+        'well-known', 'u', 'uk', 'undanganku', 'blog', 'kontak', 'tentang',
         'privasi', 'syarat',
     ],
 

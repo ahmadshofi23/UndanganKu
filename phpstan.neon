@@ -2,13 +2,10 @@ includes:
     - vendor/larastan/larastan/extension.neon
 
 parameters:
-    level: 6
+    level: 7
 
     paths:
         - app
         - database
         - config
-
-    excludePaths:
-        - app/Http/Middleware/*
 

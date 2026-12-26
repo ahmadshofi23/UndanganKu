@@ -1,0 +1,284 @@
+<script setup>
+import { ref, watch } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import UiBadge from '../../../Components/Ui/UiBadge.vue';
+import UiButton from '../../../Components/Ui/UiButton.vue';
+import UiCard from '../../../Components/Ui/UiCard.vue';
+import UiCopyField from '../../../Components/Ui/UiCopyField.vue';
+import UiDialog from '../../../Components/Ui/UiDialog.vue';
+import UiInput from '../../../Components/Ui/UiInput.vue';
+import UiSelect from '../../../Components/Ui/UiSelect.vue';
+import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
+
+const props = defineProps({
+    order: { type: Object, required: true },
+    timeline: { type: Array, required: true },
+    payments: { type: Array, required: true },
+    warnings: { type: Array, required: true },
+    can: { type: Object, required: true },
+});
+
+const TONE = {
+    info: 'info', success: 'success', warning: 'warning', sage: 'sage',
+    'sage-dark': 'sage', gold: 'gold', 'sage-darkest': 'sage', neutral: 'neutral', danger: 'danger',
+};
+
+function rupiah(value) {
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+}
+
+function tanggal(value) {
+    return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function waktu(value) {
+    return new Date(value).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/* --- transisi status --- */
+const statusForm = useForm({ status: '', note: '' });
+const cancelOpen = ref(false);
+
+function moveTo(status) {
+    if (status === 'cancelled') {
+        statusForm.status = status;
+        cancelOpen.value = true;
+
+        return;
+    }
+
+    statusForm.status = status;
+    statusForm.post(route('admin.orders.status', props.order.code), { preserveScroll: true });
+}
+
+function confirmCancel() {
+    statusForm.post(route('admin.orders.status', props.order.code), {
+        preserveScroll: true,
+        onSuccess: () => { cancelOpen.value = false; statusForm.reset(); },
+    });
+}
+
+/* --- pembayaran --- */
+const paymentOpen = ref(false);
+const paymentForm = useForm({
+    amount: props.order.outstanding || '',
+    method: 'transfer',
+    paid_at: new Date().toISOString().slice(0, 10),
+    note: '',
+    proof: null,
+});
+
+function savePayment() {
+    paymentForm.post(route('admin.orders.payment', props.order.code), {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => { paymentOpen.value = false; paymentForm.reset(); },
+    });
+}
+
+/* --- catatan internal, autosave --- */
+const notes = ref(props.order.admin_notes ?? '');
+let notesTimer = null;
+
+watch(notes, (value) => {
+    clearTimeout(notesTimer);
+    notesTimer = setTimeout(() => {
+        router.patch(route('admin.orders.notes', props.order.code), { admin_notes: value }, {
+            preserveScroll: true,
+            preserveState: true,
+            only: [],
+        });
+    }, 800);
+});
+
+const METHODS = [
+    { value: 'transfer', label: 'Transfer bank' },
+    { value: 'qris', label: 'QRIS' },
+    { value: 'tunai', label: 'Tunai' },
+    { value: 'lainnya', label: 'Lainnya' },
+];
+</script>
+
+<template>
+    <Head :title="`Pesanan ${order.code}`" />
+
+    <div class="mx-auto max-w-[1200px] px-5 py-8">
+        <Link :href="route('admin.orders.index')" class="text-sm text-sage-700 hover:underline">← Semua pesanan</Link>
+
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+            <h1 class="tabular font-mono text-h2">{{ order.code }}</h1>
+            <UiBadge :tone="TONE[order.status_color] ?? 'neutral'">{{ order.status_label }}</UiBadge>
+        </div>
+
+        <!-- Peringatan harus terlihat sebelum admin menggulir. -->
+        <div v-if="warnings.length" class="mt-4 flex flex-col gap-2">
+            <p
+                v-for="(warning, i) in warnings"
+                :key="i"
+                class="rounded-md px-4 py-3 text-sm ring-1 ring-inset"
+                :class="warning.tone === 'danger'
+                    ? 'bg-danger/10 text-danger ring-danger/25'
+                    : 'bg-warning/10 text-warning ring-warning/25'"
+                role="alert"
+            >{{ warning.text }}</p>
+        </div>
+
+        <div class="mt-6 grid gap-5 lg:grid-cols-[320px_1fr_300px]">
+            <!-- Identitas -->
+            <div class="flex flex-col gap-5">
+                <UiCard class="flex flex-col gap-4 p-5">
+                    <UiCopyField :value="order.code" label="Kode Pesanan" />
+
+                    <div>
+                        <p class="text-sm text-neutral-600">Client</p>
+                        <p class="font-medium text-neutral-900">{{ order.client.name }}</p>
+                        <p class="tabular text-sm text-neutral-600">{{ order.client.phone_display }}</p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <a
+                                :href="order.client.whatsapp_url"
+                                target="_blank"
+                                rel="noopener"
+                                class="inline-flex min-h-11 items-center rounded-md bg-sage-50 px-3 text-sm text-sage-700 ring-1 ring-inset ring-sage-100 hover:bg-sage-100"
+                            >Buka WhatsApp</a>
+                        </div>
+                        <p v-if="order.client.email" class="mt-2 text-sm text-neutral-600">{{ order.client.email }}</p>
+                    </div>
+
+                    <dl class="grid grid-cols-2 gap-3 border-t border-neutral-200 pt-4 text-sm">
+                        <div><dt class="text-neutral-600">Paket</dt><dd>{{ order.package }}</dd></div>
+                        <div v-if="order.theme"><dt class="text-neutral-600">Tema</dt><dd>{{ order.theme }}</dd></div>
+                        <div v-if="order.promo"><dt class="text-neutral-600">Promo</dt><dd>{{ order.promo }}</dd></div>
+                        <div><dt class="text-neutral-600">Total</dt><dd class="tabular">{{ rupiah(order.total) }}</dd></div>
+                        <div><dt class="text-neutral-600">Dibayar</dt><dd class="tabular text-success">{{ rupiah(order.paid) }}</dd></div>
+                        <div v-if="order.outstanding > 0">
+                            <dt class="text-neutral-600">Sisa</dt>
+                            <dd class="tabular text-danger">{{ rupiah(order.outstanding) }}</dd>
+                        </div>
+                        <div v-if="order.event_date">
+                            <dt class="text-neutral-600">Tanggal acara</dt>
+                            <dd>{{ tanggal(order.event_date) }}</dd>
+                        </div>
+                        <div v-if="order.requested_slug">
+                            <dt class="text-neutral-600">Alamat diminta</dt>
+                            <dd class="break-all">{{ order.requested_slug }}</dd>
+                        </div>
+                    </dl>
+                </UiCard>
+
+                <UiCard v-if="payments.length" class="p-5">
+                    <h2 class="text-h3">Pembayaran</h2>
+                    <ul class="mt-3 flex flex-col gap-3 text-sm">
+                        <li v-for="payment in payments" :key="payment.id" class="border-b border-neutral-200 pb-3 last:border-0 last:pb-0">
+                            <p class="tabular font-medium">{{ rupiah(payment.amount) }}</p>
+                            <p class="text-neutral-600">{{ payment.method }} · {{ payment.paid_at }}</p>
+                            <p v-if="payment.recorded_by" class="text-xs text-neutral-400">Dicatat {{ payment.recorded_by }}</p>
+                        </li>
+                    </ul>
+                </UiCard>
+            </div>
+
+            <!-- Linimasa -->
+            <UiCard class="p-5">
+                <h2 class="text-h3">Linimasa</h2>
+                <ol v-if="timeline.length" class="mt-4 flex flex-col gap-4">
+                    <li v-for="event in timeline" :key="event.id" class="flex gap-3">
+                        <span class="mt-1.5 size-2 shrink-0 rounded-full bg-sage-300" aria-hidden="true" />
+                        <div>
+                            <p class="text-sm">
+                                <span v-if="event.from" class="text-neutral-600">{{ event.from }} → </span>
+                                <span class="font-medium text-neutral-900">{{ event.to }}</span>
+                            </p>
+                            <p class="text-xs text-neutral-600">{{ event.actor }} · {{ waktu(event.at) }}</p>
+                            <p v-if="event.note" class="mt-1 text-sm whitespace-pre-line text-neutral-800">{{ event.note }}</p>
+                        </div>
+                    </li>
+                </ol>
+                <p v-else class="mt-3 text-sm text-neutral-600">Belum ada data di sini.</p>
+            </UiCard>
+
+            <!-- Tindakan -->
+            <div class="flex flex-col gap-5">
+                <UiCard class="flex flex-col gap-3 p-5">
+                    <h2 class="text-h3">Tindakan</h2>
+
+                    <!-- Hanya transisi yang sah yang muncul. -->
+                    <UiButton
+                        v-for="next in order.allowed.filter((s) => s.value !== 'cancelled')"
+                        :key="next.value"
+                        variant="ghost"
+                        :disabled="!can.transition"
+                        @click="moveTo(next.value)"
+                    >Pindah ke {{ next.label }}</UiButton>
+
+                    <UiButton v-if="can.recordPayment" @click="paymentOpen = true">Catat Pembayaran</UiButton>
+
+                    <UiButton
+                        v-if="order.invitation"
+                        variant="ghost"
+                        :href="order.invitation.edit_url"
+                    >Buka Editor Undangan</UiButton>
+
+                    <UiButton
+                        v-if="can.cancel && order.allowed.some((s) => s.value === 'cancelled')"
+                        variant="danger"
+                        @click="moveTo('cancelled')"
+                    >Batalkan Pesanan</UiButton>
+                </UiCard>
+
+                <UiCard v-if="order.invitation" class="flex flex-col gap-2 p-5">
+                    <h2 class="text-h3">Undangan</h2>
+                    <p class="text-sm text-neutral-600">{{ order.invitation.status }}</p>
+                    <UiCopyField :value="order.invitation.public_url" label="Alamat publik" />
+                </UiCard>
+
+                <UiCard class="p-5">
+                    <UiTextarea v-model="notes" label="Catatan internal" :rows="5" hint="Tersimpan otomatis" />
+                </UiCard>
+            </div>
+        </div>
+    </div>
+
+    <UiDialog v-model:open="paymentOpen" title="Catat Pembayaran">
+        <form id="payment-form" class="flex flex-col gap-4" @submit.prevent="savePayment">
+            <UiInput v-model="paymentForm.amount" label="Nominal" type="number" required :error="paymentForm.errors.amount" />
+            <UiSelect v-model="paymentForm.method" label="Metode" :options="METHODS" :error="paymentForm.errors.method" />
+            <UiInput v-model="paymentForm.paid_at" label="Tanggal bayar" type="date" required :error="paymentForm.errors.paid_at" />
+            <div class="flex flex-col gap-1.5">
+                <label for="proof" class="text-sm font-medium text-neutral-800">Bukti transfer (opsional)</label>
+                <input
+                    id="proof"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    class="text-sm"
+                    @input="paymentForm.proof = $event.target.files[0]"
+                >
+                <p class="text-xs text-neutral-600">Disimpan di penyimpanan privat, tidak bisa diakses publik.</p>
+                <p v-if="paymentForm.errors.proof" class="text-sm text-danger">{{ paymentForm.errors.proof }}</p>
+            </div>
+            <UiTextarea v-model="paymentForm.note" label="Catatan" :rows="2" :maxlength="500" />
+        </form>
+
+        <template #footer>
+            <UiButton variant="ghost" @click="paymentOpen = false">Batal</UiButton>
+            <UiButton type="submit" form="payment-form" :loading="paymentForm.processing">Simpan</UiButton>
+        </template>
+    </UiDialog>
+
+    <UiDialog v-model:open="cancelOpen" title="Batalkan Pesanan" size="sm">
+        <form id="cancel-form" @submit.prevent="confirmCancel">
+            <UiTextarea
+                v-model="statusForm.note"
+                label="Alasan pembatalan"
+                hint="Wajib diisi dan tercatat di linimasa."
+                :rows="3"
+                :maxlength="1000"
+                :error="statusForm.errors.note"
+            />
+        </form>
+
+        <template #footer>
+            <UiButton variant="ghost" @click="cancelOpen = false">Kembali</UiButton>
+            <UiButton type="submit" form="cancel-form" variant="danger" :loading="statusForm.processing">Batalkan</UiButton>
+        </template>
+    </UiDialog>
+</template>

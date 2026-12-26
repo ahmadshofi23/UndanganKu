@@ -3,7 +3,10 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.3",
@@ -75,6 +78,18 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "annotate": [
+            "@php artisan ide-helper:models -W -n",
+            "vendor/bin/pint -q"
+        ],
+        "lint": [
+            "vendor/bin/pint --test",
+            "vendor/bin/phpstan analyse --memory-limit=1G"
+        ],
+        "check": [
+            "@lint",
+            "@php artisan test"
         ]
     },
     "extra": {

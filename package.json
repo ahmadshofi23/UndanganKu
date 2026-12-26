@@ -21,12 +21,17 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@fontsource/cormorant-garamond": "^6.0.0",
+        "@fontsource/great-vibes": "^6.0.0",
+        "@fontsource/inter": "^6.0.0",
+        "@fontsource/playfair-display": "^6.0.0",
         "@inertiajs/vue3": "^3.12.0",
         "@vueuse/core": "^15.1.0",
         "alpinejs": "^3.17.6",
         "dayjs": "^1.11.23",
         "embla-carousel": "^8.6.0",
         "lucide-vue-next": "^1.0.0",
-        "vue": "^3.5.48"
+        "vue": "^3.5.48",
+        "ziggy-js": "^2.7.0"
     }
 }

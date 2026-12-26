@@ -15,7 +15,9 @@ class ThemeFactory extends Factory
 {
     public function definition(): array
     {
-        $name = fake()->unique()->words(2, true);
+        // words() bertipe array|string di stub-nya; word() selalu string.
+        // unique() pada kata pertama sudah membuat nama lengkapnya unik.
+        $name = fake()->unique()->word().' '.fake()->word();
         $slug = str($name)->slug()->value();
 
         return [

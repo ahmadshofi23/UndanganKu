@@ -366,4 +366,20 @@ class Invitation extends Model
             ->where('type', MagicLinkType::DataIntake)
             ->first(fn (InvitationLink $link) => $link->isUsable());
     }
+
+    /**
+     * Menyegarkan penghitung ucapan yang didenormalisasi. Dipanggil setelah
+     * RSVP masuk atau moderasi berubah — bukan dihitung ulang tiap render
+     * (dokumen 11 §7).
+     */
+    public function refreshRsvpCounters(): void
+    {
+        $count = $this->rsvps()->approved()->withMessage()->count();
+
+        if ($count === $this->wishes_count) {
+            return;
+        }
+
+        $this->forceFill(['wishes_count' => $count])->saveQuietly();
+    }
 }

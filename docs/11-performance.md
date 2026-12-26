@@ -125,3 +125,81 @@ Test Playwright `tests/Browser/performance.spec.ts` memeriksa, pada keadaan
 
 **PR yang melanggar anggaran ini ditolak CI**, bukan sekadar diberi peringatan.
 Tanpa gerbang otomatis, anggaran performa selalu bocor pelan-pelan.
+
+## Hasil pengukuran Fase 1
+
+Diukur pada `/sage-arch?to=...` dengan aset hasil `npm run build`
+(27 Desember 2026):
+
+| | Pesaing (gloirdesign.id) | Target kita | Terukur |
+|---|---|---|---|
+| Transfer | 5.900 KB | < 1.500 KB | **332 KB** |
+| Permintaan | 147 | < 40 | **10** |
+| Berkas CSS | 9 (1.750 KB) | 1 | **1 (24,7 KB)** |
+| Berkas JS | 61 | ≤ 5 | **1 (10,0 KB)** |
+| Audio di muatan awal | 3.000 KB | 0 | **0** |
+
+Yang membuat angkanya sekecil ini:
+
+- Halaman undangan **tidak memakai Tailwind maupun Vue**. CSS-nya ditulis
+  tangan dan JS-nya vanilla, dalam bundle terpisah dari dashboard.
+- Audio tidak punya atribut `src` sampai tamu menekan "Buka Undangan".
+- Galeri memakai `loading="lazy"`; hanya foto sampul yang di-preload.
+- Slider dan carousel memakai `scroll-snap` CSS, bukan pustaka.
+- Ornamen digambar dengan CSS (`::after`), bukan berkas gambar.
+- Font di-host sendiri (Fontsource, subset latin). Keempat keluarga
+  dideklarasikan, tapi peramban hanya mengunduh yang dipakai token tema.
+
+Pengukuran ulang:
+
+```bash
+php artisan serve --port=8123
+# lalu bandingkan dengan tabel di atas
+```
+
+## Hasil pengukuran setelah pipeline gambar (27 Desember 2026)
+
+Diukur di peramban pada viewport 375x812, `/sage-arch?to=Ahmad%20Shofi`,
+setelah digulir sampai habis sehingga semua gambar lazy ikut terhitung.
+
+| Jenis | Berkas | Ukuran |
+| --- | --- | --- |
+| HTML | 1 | 27,7 KB |
+| CSS | 1 | 25,3 KB |
+| JS | 1 | 10,0 KB |
+| Font (woff2) | 6 | 149,4 KB |
+| Gambar (WebP) | 7 | 15,1 KB |
+| **Total** | **15 permintaan** | **~228 KB** |
+
+Anggaran dokumen ini (< 1500 KB, < 40 permintaan, 1 CSS, <= 5 JS): **lolos**.
+
+### Yang perlu diperhatikan
+
+**Angka gambar belum mewakili keadaan sebenarnya.** 15,1 KB itu untuk
+placeholder gradien buatan `demo:media`, bukan foto kamera. Diukur dengan
+sumber JPEG 2400x3000 seberat 5 MB, satu varian jadi:
+
+| Varian | Ukuran |
+| --- | --- |
+| 400w | 26 KB |
+| 800w | 174 KB |
+| 1200w | 599 KB |
+
+Halaman mengambil 800w untuk sampul dan 400w untuk tiap foto galeri. Jadi
+undangan dengan 1 sampul + 6 foto galeri berisi foto sungguhan kira-kira
+174 + (6 x 26) = ~330 KB gambar, total ~545 KB. Masih di bawah anggaran,
+tapi tidak lagi longgar.
+
+**Font kini jadi beban terbesar: 149 KB dari ~228 KB.** Great Vibes sendiri
+41 KB. Empat keluarga dideklarasikan di `invitation.css`, tapi peramban hanya
+mengambil yang benar-benar dirujuk token `--uk-font-*` tema — Playfair tidak
+diunduh pada tema sage-arch. Langkah penghematan berikutnya ada di font, bukan
+di gambar: memecah per tema, atau men-subset ke glif yang betul-betul dipakai.
+
+### Cara mengukur ulang
+
+```bash
+php artisan serve --port=8123
+# lalu di peramban, setelah digulir sampai bawah:
+performance.getEntriesByType('resource')
+```

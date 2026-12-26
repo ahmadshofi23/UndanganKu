@@ -388,3 +388,21 @@ turut_mengundang · instagram_filter · closing · footer
 
 Engine menyaring section yang tidak didukung jenis acara, meski tema
 mengaktifkannya.
+
+## Alasan sebuah section dilewati
+
+Engine **tidak pernah** menggagalkan render karena satu section bermasalah.
+Section yang tidak bisa ditampilkan dilewati diam-diam bagi tamu, dan muncul
+sebagai peringatan di editor admin. Alasannya (`SkippedSection::$reason`):
+
+| Alasan | Artinya |
+|---|---|
+| `variant_not_found` | Tema menunjuk varian yang tidak ada di registry |
+| `variant_inactive` | Varian terdaftar tapi `is_active = false` |
+| `event_type_unsupported` | Varian tidak mendukung jenis acara undangan ini |
+| `missing_data` | Data yang disebut `supports.requires` belum lengkap |
+| `view_missing` | Varian aktif tapi partial Blade-nya belum dibuat |
+
+`view_missing` adalah kesalahan kami, bukan pelanggan, jadi ikut tercatat di
+log aplikasi. Test `ThemeEngineTest` punya penjaga yang gagal bila ada varian
+aktif tanpa partial, supaya keadaan itu tidak pernah sampai produksi.

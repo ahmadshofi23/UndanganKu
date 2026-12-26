@@ -1,7 +1,160 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\GuestController;
+use App\Http\Controllers\Admin\GuestImportController;
+use App\Http\Controllers\Admin\GuestMessageController;
+use App\Http\Controllers\Admin\InvitationDataController;
+use App\Http\Controllers\Admin\InvitationEditorController;
+use App\Http\Controllers\Admin\InvitationMediaController;
+use App\Http\Controllers\Admin\InvitationPreviewController;
+use App\Http\Controllers\Admin\InvitationSettingsController;
+use App\Http\Controllers\Admin\InvitationStatusController;
+use App\Http\Controllers\Admin\OrderBoardController;
+use App\Http\Controllers\Admin\OrderDetailController;
+use App\Http\Controllers\Admin\OrderNotesController;
+use App\Http\Controllers\Admin\OrderStatusController;
+use App\Http\Controllers\Admin\PaymentRecordController;
+use App\Http\Controllers\Api\SlugCheckController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Invitation\CalendarController;
+use App\Http\Controllers\Invitation\GiftsController;
+use App\Http\Controllers\Invitation\ShowDemoController;
+use App\Http\Controllers\Invitation\ShowInvitationController;
+use App\Http\Controllers\Invitation\StoreRsvpController;
+use App\Http\Controllers\Invitation\WishesController;
+use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\OrderFormController;
+use App\Http\Controllers\Public\PackageController;
+use App\Http\Controllers\Public\StoreOrderController;
+use App\Http\Controllers\Public\ThemeCatalogController;
+use App\Http\Controllers\Public\ThemeDetailController;
+use App\Http\Controllers\Public\TrackOrderController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+/*
+|--------------------------------------------------------------------------
+| Etalase
+|--------------------------------------------------------------------------
+*/
+
+/*
+ * Etalase publik (Inertia). Harus berada di ATAS route undangan `/{slug}`,
+ * karena slug catch-all itu akan menelan path apa pun yang tidak cocok
+ * lebih dulu. Semua path di sini juga ada di `reserved_slugs`, jadi tidak
+ * ada undangan yang bisa memakainya.
+ */
+Route::get('/', HomeController::class)->name('home');
+Route::get('/tema', ThemeCatalogController::class)->name('themes.index');
+Route::get('/tema/{theme:slug}', ThemeDetailController::class)->name('themes.show');
+Route::get('/paket', PackageController::class)->name('packages.index');
+
+Route::get('/pesan', OrderFormController::class)->name('order.create');
+Route::post('/pesan', StoreOrderController::class)
+    ->middleware('throttle:order')
+    ->name('order.store');
+
+Route::get('/cek-pesanan', [TrackOrderController::class, 'show'])->name('order.track');
+Route::post('/cek-pesanan', [TrackOrderController::class, 'lookup'])
+    ->middleware('throttle:20,1')
+    ->name('order.track.lookup');
+
+Route::get('/api/slug-check', SlugCheckController::class)
+    ->middleware('throttle:30,1')
+    ->name('api.slug-check');
+
+/*
+|--------------------------------------------------------------------------
+| Undangan
+|--------------------------------------------------------------------------
+| Route slug harus didaftarkan PALING AKHIR karena menangkap segmen tunggal
+| apa pun. Daftar slug terlarang ada di config/undanganku.php.
+*/
+
+/*
+|--------------------------------------------------------------------------
+| Endpoint undangan
+|--------------------------------------------------------------------------
+| Diletakkan di bawah prefix /u/ supaya tidak pernah bentrok dengan slug.
+*/
+
+Route::prefix('u/{slug}')
+    ->group(function (): void {
+        Route::get('kalender/{event}', CalendarController::class)
+            ->whereNumber('event')
+            ->name('invitation.calendar');
+
+        Route::get('ucapan', WishesController::class)
+            ->middleware('throttle:60,1')
+            ->name('invitation.wishes');
+
+        Route::get('hadiah', GiftsController::class)
+            ->middleware('throttle:30,1')
+            ->name('invitation.gifts');
+
+        Route::post('rsvp', StoreRsvpController::class)
+            ->middleware('throttle:rsvp')
+            ->name('invitation.rsvp');
+    })
+    ->where('slug', '[A-Za-z0-9][A-Za-z0-9\-]{1,139}');
+
+/*
+ * Auth admin. Tidak ada pendaftaran mandiri: akun dibuat lewat seeder atau
+ * oleh admin lain (dokumen 09 §12).
+ */
+Route::middleware('guest')->group(function (): void {
+    Route::get('/masuk', [LoginController::class, 'show'])->name('login');
+    Route::post('/masuk', [LoginController::class, 'store'])->middleware('throttle:10,1');
 });
+
+Route::post('/keluar', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+Route::middleware(['auth', 'active'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function (): void {
+        Route::get('/', DashboardController::class)->name('dashboard');
+
+        Route::get('pesanan', OrderBoardController::class)->name('orders.index');
+        Route::get('pesanan/{order}', OrderDetailController::class)->name('orders.show');
+        Route::post('pesanan/{order}/status', OrderStatusController::class)->name('orders.status');
+        Route::post('pesanan/{order}/pembayaran', PaymentRecordController::class)->name('orders.payment');
+        Route::patch('pesanan/{order}/catatan', OrderNotesController::class)->name('orders.notes');
+
+        Route::prefix('undangan/{invitation}')->group(function (): void {
+            Route::get('edit', InvitationEditorController::class)->name('invitations.edit');
+            Route::get('pratinjau', InvitationPreviewController::class)->name('invitations.preview');
+
+            Route::patch('data', [InvitationDataController::class, 'update'])->name('invitations.data');
+            Route::patch('pengaturan', [InvitationSettingsController::class, 'update'])->name('invitations.settings');
+            Route::patch('tampilan', [InvitationSettingsController::class, 'appearance'])->name('invitations.appearance');
+            Route::post('status', InvitationStatusController::class)->name('invitations.status');
+
+            Route::post('media', [InvitationMediaController::class, 'store'])->name('invitations.media.store');
+            Route::delete('media/{media}', [InvitationMediaController::class, 'destroy'])->name('invitations.media.destroy');
+            Route::post('media/urutan', [InvitationMediaController::class, 'reorder'])->name('invitations.media.reorder');
+
+            Route::get('tamu', [GuestController::class, 'index'])->name('guests.index');
+            Route::post('tamu', [GuestController::class, 'store'])->name('guests.store');
+            Route::patch('tamu/{guest}', [GuestController::class, 'update'])->name('guests.update');
+            Route::delete('tamu/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
+            Route::post('tamu/massal', [GuestController::class, 'bulk'])->name('guests.bulk');
+
+            Route::post('tamu/impor/pratinjau', [GuestImportController::class, 'preview'])->name('guests.import.preview');
+            Route::post('tamu/impor', [GuestImportController::class, 'store'])->name('guests.import');
+
+            Route::get('tamu/pesan', [GuestMessageController::class, 'index'])->name('guests.message');
+            Route::post('tamu/pesan/template', [GuestMessageController::class, 'saveTemplate'])->name('guests.message.template');
+            Route::post('tamu/{guest}/terkirim', [GuestMessageController::class, 'markSent'])->name('guests.mark-sent');
+        });
+    });
+
+Route::get('/demo/{demoSlug}', ShowDemoController::class)
+    ->where('demoSlug', '[A-Za-z0-9\-]+')
+    ->name('invitation.demo');
+
+Route::get('/{slug}', ShowInvitationController::class)
+    ->where('slug', '[A-Za-z0-9][A-Za-z0-9\-]{1,139}')
+    ->name('invitation.show');

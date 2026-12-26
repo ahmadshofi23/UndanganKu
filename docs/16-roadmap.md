@@ -165,3 +165,267 @@ Berlaku untuk semua fase:
 6. Satu alur ujung-ke-ujung dijalankan manual oleh orang yang bukan developer
 
 Poin 6 yang paling sering dilewati dan paling sering menemukan masalah.
+
+## Fase 1 — status (27 Desember 2026)
+
+**Sudah jadi:**
+
+- Engine render: `SectionRegistry`, `ThemeResolver`, `RequirementChecker`,
+  `RenderContext`, `CssTokenBuilder`, `InvitationDate`, `InvitationLocator`.
+- Resolusi tamu hibrida (`GuestResolver`) + sanitasi nama (`GuestNameSanitizer`).
+- Halaman undangan Blade dengan OG di HTML awal, `noindex`, dan fallback
+  `<noscript>`.
+- 36 partial section mencakup seluruh varian aktif fase 1.
+- Bundle `invitation`: CSS tulis tangan + JS vanilla (cover, countdown,
+  galeri + lightbox, musik, RSVP, ucapan, hadiah, bottomnav, reveal).
+- Endpoint: RSVP, ucapan (keyset pagination), hadiah, kalender `.ics`.
+- Halaman kondisi khusus: 404 dan 410.
+- Perintah `demo:media` untuk gambar undangan demo.
+- 86 test lolos, Larastan level 6 bersih, Pint bersih.
+- Anggaran performa terlampaui jauh (lihat dokumen 11).
+
+- Pipeline gambar + gambar OG (lihat bagian di bawah).
+
+**Belum:**
+
+- Etalase publik dan dashboard admin (Fase 1D dan 1E).
+- Varian fase 2: story, video, particles.
+
+## Pipeline gambar — SELESAI (27 Desember 2026)
+
+- `ImageProcessor` membuat varian 400/800/1200 dalam WebP, kualitas 82.
+  Tidak pernah memperbesar sumber yang lebih kecil, dan menerapkan rotasi
+  EXIF supaya foto ponsel tidak miring.
+- `ProcessInvitationMedia` (antrean) mengisi `variants`, `width`, `height`,
+  `bytes`, `processed_at`. Berkas asli tidak pernah diubah; varian lama
+  dibuang saat diproses ulang.
+- `GenerateOgImage` membuat kartu 1200x630 **JPEG** berisi nama mempelai dan
+  tanggal. Nama berkasnya dibubuhi cap waktu karena WhatsApp dan Facebook
+  meng-cache `og:image` per URL.
+- `php artisan media:process` menjalankan keduanya; `demo:media` memanggilnya
+  otomatis setelah menulis berkas.
+- Teks pada gambar OG memakai TTF di `resources/fonts/` (FreeType tidak bisa
+  membaca woff2). Bila berkas fontnya hilang, kartu tetap dibuat tanpa teks.
+
+### Yang belum tersambung
+
+Belum ada titik yang memanggil kedua job ini secara otomatis saat pelanggan
+mengunggah foto atau mengubah nama/tanggal — itu masuk Fase 1E (admin), saat
+alur unggah dan publikasi dibuat. Untuk sekarang pemicunya manual lewat
+`media:process`.
+
+Observer pada model `InvitationMedia` sengaja tidak dipakai: seeder menulis
+baris database sebelum berkasnya ada, sehingga observer akan menjalankan job
+untuk berkas yang belum sempat ditulis.
+
+## Peta statis — SELESAI (27 Desember 2026)
+
+Menutup item 1.9, sehingga **Fase 1B selesai**.
+
+- `StaticMapFetcher` mengambil gambar dari Google Static Maps lalu
+  mengubahnya ke WebP. Gambar **diunduh di server dan disimpan**, tidak
+  pernah ditautkan dari HTML: menautkan URL Static Maps akan menaruh kunci
+  API di kode sumber halaman yang dibuka setiap tamu, dan menagih satu
+  permintaan per kunjungan alih-alih satu kali.
+- `GenerateStaticMap` (antrean) menulis `static_map_path`. Gambar yang
+  diunggah admin sendiri tidak ditimpa kecuali dengan `--force`.
+- `php artisan maps:fetch`. Tanpa `STATIC_MAPS_KEY` perintah ini
+  memberi tahu dan berhenti — section acara jatuh ke tombol
+  "Buka di Google Maps" yang tidak bergantung pada gambar.
+- Markup petanya dipindah ke satu partial bersama
+  `invitation/partials/static-map.blade.php`. Sebelumnya hanya
+  `events-card` yang merender peta; `events-split` dan `events-timeline`
+  melewatkannya sama sekali.
+- `demo:media` membuat peta contoh berlabel "PETA CONTOH" bila tidak ada
+  kunci API, supaya section acara terlihat utuh saat tema didemokan.
+
+### Status Fase 1
+
+| Sub-fase | Status |
+| --- | --- |
+| 1A Rendering engine | selesai |
+| 1B Halaman undangan lengkap | **selesai** |
+| 1C Tiga tema | selesai |
+| 1D Etalase publik | **selesai** |
+| 1E Dashboard admin | **selesai** |
+
+## Fase 1D Etalase — SELESAI (27 Desember 2026)
+
+Frontend Inertia sebelumnya belum dikabelkan sama sekali (`app.js` masih
+kosong), jadi sub-fase ini termasuk scaffold-nya.
+
+**Scaffold**
+
+- `HandleInertiaRequests` + `resources/views/app.blade.php` + `app.js`.
+  Nomor WhatsApp admin dibagikan sebagai prop global karena hampir setiap
+  halaman punya tombolnya.
+- Token dokumen 05 masuk ke `@theme` Tailwind 4: palet sage/emas, netral
+  hangat, radius, bayangan, skala tipografi. Latar halaman krem
+  `#FAF7F2`, bukan putih.
+- Font etalase dibatasi berat yang dipakai saja (dokumen 05 §2).
+- `ziggy-js` ditambahkan ke npm; sisi PHP-nya sudah ada sejak Fase 0.
+- `config/inertia.php` mengarahkan `pages.paths` ke `resources/js/app/Pages`.
+  Tanpa ini `assertInertia()` tidak bisa memverifikasi komponennya ada.
+- 9 komponen `Ui*` yang dibutuhkan 1D. Sisa daftar dokumen 05 (`UiTable`,
+  `UiDialog`, `UiKanbanColumn`, `UiStepper`, dan lainnya) dibuat saat
+  Fase 1E membutuhkannya, bukan sekarang.
+
+**Halaman**
+
+| Route | Halaman |
+| --- | --- |
+| `/` | Hero, cara kerja, keunggulan, tema pilihan, paket, FAQ, penutup |
+| `/tema` | Katalog + filter jenis acara/kategori/tingkat |
+| `/tema/{slug}` | Detail, paket yang cocok, tema serupa |
+| `/paket` | Rincian paket |
+| `/pesan` | Form pemesanan → redirect WhatsApp |
+| `/cek-pesanan` | Lacak status pesanan |
+| `/api/slug-check` | Cek ketersediaan alamat (JSON) |
+
+**Keputusan yang diambil**
+
+- Route etalase harus berada **di atas** `/{slug}` undangan, karena slug
+  catch-all itu menelan path apa pun lebih dulu. Semuanya juga ada di
+  `reserved_slugs`, jadi tidak ada undangan yang bisa memakainya.
+- Prop Inertia memakai `->resolve()` pada resource, supaya bentuknya larik
+  polos sesuai kontrak dokumen 04 — bukan `{ data: [...] }`. Endpoint JSON
+  tetap memakai amplop `data`.
+- Catatan pelanggan disimpan di `order_events`, bukan `admin_notes`: kolom
+  itu milik admin dan tidak boleh ditulisi teks bebas dari luar.
+- Harga paket **disalin** ke pesanan, tidak dibaca ulang lewat relasi, agar
+  kenaikan harga tidak mengubah pesanan yang sudah masuk.
+- Alamat undangan dicek ulang di server saat form dikirim; cek langsung di
+  browser hanya untuk kenyamanan dan boleh gagal tanpa memblokir.
+- Thumbnail tema menunjuk ke sampul undangan demonya (`demo:media` yang
+  menyambungkan). Belum ada tangkapan layar halaman penuh.
+
+### Belum tersambung
+
+- **Notifikasi admin** (dokumen 04 §POST /pesan langkah 4) belum ada.
+  Untuk sekarang pesan WhatsApp yang dibawa pelangganlah pemberitahuannya.
+  Masuk Fase 2.6.
+- Halaman cek pesanan menampilkan status terkini, belum linimasa
+  `order_events`.
+- Belum ada SSR; etalase dirender di klien.
+
+
+## Fase 1E Dashboard Admin — SELESAI (27 Desember 2026)
+
+Menutup item 1.18–1.21. Di luar cakupan sesuai dokumen 09 §7–12: moderasi
+ucapan, admin tema, admin paket/promo, laporan, manajemen user.
+
+**Auth (1.18)**
+
+- `/masuk` dan `/keluar`; tidak ada pendaftaran mandiri, akun dibuat lewat
+  seeder atau admin lain.
+- Email salah dan kata sandi salah memberi pesan yang **identik** — pesan
+  yang berbeda memberi tahu penyerang email mana yang terdaftar.
+- Dibatasi 5 percobaan per kombinasi email+IP.
+- User nonaktif ditolak **setelah** kredensialnya diverifikasi, lalu
+  sesinya di-invalidasi. Middleware `active` juga mengeluarkan user yang
+  dinonaktifkan di tengah sesi.
+- `OrderPolicy` dan `InvitationPolicy`: Editor boleh mengerjakan undangan,
+  tapi membatalkan pesanan, mencatat pembayaran, dan menerbitkan undangan
+  hanya untuk Admin.
+
+**Kanban dan pembayaran (1.19)**
+
+- `TransitionOrderStatus` adalah satu-satunya jalan mengubah status: ia
+  memvalidasi lewat `canTransitionTo()`, menulis `order_events`, dan
+  mencerminkan status ke undangan. Kartu hanya menawarkan transisi yang sah.
+- Tepi kartu mengikuti **urgensi** (jarak ke acara), bukan status — status
+  sudah terwakili oleh kolomnya.
+- Bukti transfer disimpan di disk `local` (privat), bukan `public`: isinya
+  nama dan nomor rekening customer.
+- Catatan internal tersimpan otomatis ke `admin_notes`; catatan customer
+  tetap di `order_events`.
+
+**Editor undangan (1.20)**
+
+- Empat tab: Data, Tampilan, Pengaturan, SEO.
+- Pratinjau memakai `<iframe>` ke route pratinjau admin yang merender
+  **halaman undangan yang sebenarnya**. Pratinjau yang berbeda dari hasil
+  akhir lebih berbahaya daripada tidak ada pratinjau.
+- Checklist pra-review memblokir "Minta Review" dan "Terbitkan", tapi tidak
+  memblokir simpan draf.
+- Daftar section yang aktif di tema tapi tidak tampil karena datanya kurang
+  ditampilkan di sisi editor — tanpa ini admin mengira temanya rusak.
+- Alamat undangan **tidak bisa diubah setelah terbit**: tautan yang sudah
+  dibagikan ke tamu akan mati.
+- Masa aktif dihitung sejak **terbit**, bukan sejak pesanan.
+
+**Tamu (1.21)**
+
+- Impor menerima tempelan teks atau CSV; pemisah koma, titik koma, atau tab,
+  karena orang menempel dari Excel, Notes, dan WhatsApp.
+- Duplikat **dilewati**, tidak menggagalkan seluruh impor — admin biasanya
+  menempel ulang daftar yang sudah sebagian masuk. Pembandingan mengabaikan
+  besar-kecil huruf dan juga menangkap duplikat di dalam satu tempelan.
+- Token tamu tidak pernah berubah saat datanya diperbarui.
+- Aksi massal dibatasi ke undangan yang sedang dibuka, supaya id dari
+  undangan lain tidak bisa diselipkan lewat request.
+- **Tidak ada kirim massal WhatsApp.** Tanpa WhatsApp Business API, `wa.me`
+  hanya bisa membuka satu percakapan pada satu waktu. Menjanjikannya akan
+  membuat admin mengira tamu sudah dihubungi padahal belum.
+
+**Job tersambung ke alur unggah**
+
+- Unggah foto → `ProcessInvitationMedia` (varian WebP).
+- Unggah sampul atau simpan data → `GenerateOgImage`, karena nama/tanggal
+  yang berubah membuat kartu WhatsApp yang sudah tersebar jadi usang.
+- Koordinat acara dipindah → `GenerateStaticMap` dengan `force`, karena peta
+  lama menunjuk tempat yang salah.
+
+### Bug yang ditemukan saat mengerjakan 1E
+
+- `Order::daysToEvent()` membalik arah selisih, sehingga **setiap acara
+  mendatang terbaca negatif** — di dasbor tampak "sudah lewat" dan di kanban
+  semuanya tampak mendesak. Ada test regresinya sekarang.
+- Filter RSVP memakai nilai `'ya'`, padahal enum `Attendance` memakai
+  `'hadir'`; filter itu tidak akan pernah cocok dengan baris mana pun.
+- `UserFactory` tidak mengisi `role` dan `is_active`, jadi default kolomnya
+  tidak terbaca kembali ke instance di memori dan `actingAs()` melihat
+  `is_active` bernilai null.
+- `@blur` pada komponen `Ui*` jatuh ke div pembungkus dan tidak pernah
+  terpanggil, karena `blur` tidak merambat.
+- Route admin sempat dikirimi id numerik, padahal `Order` di-bind lewat
+  `code` dan `Invitation` lewat `slug`.
+
+### Catatan untuk fase berikutnya
+
+- ~~PHPStan masih level 6~~ → **dinaikkan ke level 7** (27 Desember 2026),
+  lihat bagian di bawah.
+- Tab Tampilan baru bisa mengganti tema; pemilihan varian per section dan
+  override token menunggu Theme Builder (Fase 3).
+- Pratinjau dimuat ulang setelah simpan, bukan tiap ketikan: memuat ulang
+  halaman penuh tiap 400 ms membuat editor tersendat.
+
+
+## PHPStan level 7 (27 Desember 2026)
+
+Dinaikkan dari level 6 karena level 6 tidak memeriksa akses properti pada
+nilai nullable — bug `$invitation->client->name` pada undangan demo lolos
+semua pemeriksaan dan baru ketahuan di peramban.
+
+33 temuan, semuanya diperbaiki. Menariknya **tidak satu pun berupa akses
+properti nullable yang baru**: yang seperti itu sudah dibereskan satu per satu
+saat mengerjakan 1E. Yang ditemukan level 7 justru nilai balik `false` yang
+tidak diperiksa:
+
+- `GenerateDemoMediaCommand` (28 temuan) — `imagecolorallocate()` mengembalikan
+  `false` saat palet penuh, dan meneruskan `false` ke fungsi gambar berikutnya
+  menghasilkan berkas salah warna **tanpa satu pun pesan error**. Sekarang
+  lewat helper `color()` yang melempar exception, `channel()` yang menjepit
+  nilai ke 0–255, dan `canvas()` yang menolak ukuran nol. `imagettfbbox()`
+  yang gagal tidak lagi mematikan command, hanya membuat label tidak terpusat.
+- `GuestMessageController` — `findOrFail()` juga menerima array, jadi tipenya
+  union sampai argumennya dipastikan tunggal.
+- `config/filesystems.php` — `env()` bisa mengembalikan bool untuk nilai
+  `"true"`/`"false"`.
+- `ThemeFactory` — `words(2, true)` bertipe `array|string` di stub-nya.
+
+Pengecualian `app/Http/Middleware/*` di `phpstan.neon` juga dihapus:
+peninggalan scaffold yang hanya menutup dua berkas, dan keduanya bersih.
+
+Konsekuensi: level 7 hanya seteliti docblock modelnya, jadi `composer annotate`
+(ide-helper) jadi makin penting setelah tiap perubahan skema.

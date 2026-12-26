@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Media;
+
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
+use Intervention\Image\Encoders\WebpEncoder;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
+use Intervention\Image\Interfaces\ImageManagerInterface;
+
+/**
+ * Mengubah satu berkas gambar jadi beberapa varian lebar dalam format WebP.
+ *
+ * Berkas asli tidak pernah diubah atau dihapus: varian bisa dibuat ulang
+ * kapan saja, dan kalau nanti daftar lebar di config berubah, sumbernya
+ * masih utuh.
+ */
+class ImageProcessor
+{
+    public function __construct(
+        private readonly ImageManagerInterface $manager,
+    ) {}
+
+    public static function make(): self
+    {
+        $driver = config('undanganku.image_driver') === 'imagick' && extension_loaded('imagick')
+            ? new ImagickDriver
+            : new GdDriver;
+
+        return new self(ImageManager::usingDriver($driver));
+    }
+
+    /**
+     * @param  callable(string $suffix, string $extension): string  $pathFor
+     *                                                                        Membuat path tujuan untuk satu varian; pemanggil yang menentukan
+     *                                                                        letaknya, service ini tidak tahu soal disk.
+     * @param  callable(string $path, string $bytes): void  $store
+     * @return array{variants: array<int, string>, width: int, height: int}
+     */
+    public function variants(string $sourceBytes, callable $pathFor, callable $store): array
+    {
+        $image = $this->decode($sourceBytes);
+
+        $originalWidth = $image->width();
+        $originalHeight = $image->height();
+
+        /** @var array<int, int> $widths */
+        $widths = config('undanganku.image_variants', [400, 800, 1200]);
+        rsort($widths);
+
+        $quality = (int) config('undanganku.image_quality', 82);
+        $variants = [];
+
+        /*
+         * Diturunkan bertahap dari besar ke kecil: setiap varian dibuat dari
+         * hasil langkah sebelumnya, bukan dari sumber penuh. Satu gambar
+         * 6000px hanya didekode sekali, dan penskalaan bertingkat juga lebih
+         * halus hasilnya.
+         */
+        foreach ($widths as $width) {
+            // scaleDown tidak pernah memperbesar: foto 600px tidak akan
+            // dipalsukan menjadi varian 1200px.
+            if ($originalWidth < $width) {
+                continue;
+            }
+
+            $image->scaleDown(width: $width);
+
+            $path = $pathFor((string) $width, 'webp');
+            $store($path, (string) $image->encode(new WebpEncoder(quality: $quality)));
+
+            $variants[$width] = $path;
+        }
+
+        // Sumber lebih kecil dari varian terkecil: pakai apa adanya, supaya
+        // srcset tidak pernah kosong.
+        if ($variants === []) {
+            $path = $pathFor((string) $originalWidth, 'webp');
+            $store($path, (string) $image->encode(new WebpEncoder(quality: $quality)));
+
+            $variants[$originalWidth] = $path;
+        }
+
+        ksort($variants, SORT_NUMERIC);
+
+        return [
+            'variants' => $variants,
+            'width' => $originalWidth,
+            'height' => $originalHeight,
+        ];
+    }
+
+    public function decode(string $bytes): ImageInterface
+    {
+        // orient() menerapkan rotasi EXIF. Tanpa ini foto dari ponsel yang
+        // dipotret tegak akan tampil miring, karena WebP tidak membawa EXIF.
+        return $this->manager->decodeBinary($bytes)->orient();
+    }
+
+    public function manager(): ImageManagerInterface
+    {
+        return $this->manager;
+    }
+}

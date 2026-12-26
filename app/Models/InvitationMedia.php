@@ -130,7 +130,8 @@ class InvitationMedia extends Model
         }
 
         return collect($this->variants)
-            ->map(fn (string $path, string $width) => Storage::disk($this->disk)->url($path)." {$width}w")
+            // Kunci jsonb berupa angka didekode PHP menjadi int, bukan string.
+            ->map(fn (string $path, int|string $width) => Storage::disk($this->disk)->url($path)." {$width}w")
             ->values()
             ->implode(', ');
     }
