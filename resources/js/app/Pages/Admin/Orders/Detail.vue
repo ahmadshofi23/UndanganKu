@@ -215,6 +215,15 @@ const METHODS = [
                             </p>
                             <p class="text-xs text-neutral-600">{{ event.actor }} · {{ waktu(event.at) }}</p>
                             <p v-if="event.note" class="mt-1 text-sm whitespace-pre-line text-neutral-800">{{ event.note }}</p>
+
+                            <!-- Catatan revisi jadi daftar kerja, bukan satu paragraf panjang. -->
+                            <ul v-if="event.revisions?.length" class="mt-2 flex flex-col gap-1.5">
+                                <li v-for="(item, i) in event.revisions" :key="i"
+                                    class="rounded-md bg-neutral-50 px-3 py-2 text-sm ring-1 ring-inset ring-neutral-200">
+                                    <span class="font-medium text-sage-900">{{ item.label }}</span>
+                                    <span class="text-neutral-800"> — {{ item.note }}</span>
+                                </li>
+                            </ul>
                         </div>
                     </li>
                 </ol>

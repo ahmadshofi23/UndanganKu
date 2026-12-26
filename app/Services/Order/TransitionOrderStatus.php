@@ -27,7 +27,8 @@ class TransitionOrderStatus
      *                            lewat portal; jejaknya dicatat sebagai Client,
      *                            bukan sebagai admin yang tidak melakukan apa-apa.
      */
-    public function handle(Order $order, OrderStatus $target, ?User $actor = null, ?string $note = null): Order
+    /** @param  array<string, mixed>|null  $meta  Payload terstruktur, mis. daftar catatan revisi. */
+    public function handle(Order $order, OrderStatus $target, ?User $actor = null, ?string $note = null, ?array $meta = null): Order
     {
         $from = $order->status;
 
@@ -47,7 +48,7 @@ class TransitionOrderStatus
             );
         }
 
-        return DB::transaction(function () use ($order, $from, $target, $actor, $note): Order {
+        return DB::transaction(function () use ($order, $from, $target, $actor, $note, $meta): Order {
             $order->forceFill(['status' => $target])->save();
 
             $order->events()->create([
@@ -56,6 +57,7 @@ class TransitionOrderStatus
                 'actor_type' => $actor === null ? ActorType::Client : ActorType::Admin,
                 'actor_id' => $actor?->id,
                 'note' => $note,
+                'meta' => $meta,
             ]);
 
             $this->syncInvitation($order, $target);

@@ -94,7 +94,7 @@ menyentuh database secara manual.
 | 2.2 | Wizard portal 8 langkah + autosave + checklist | 3 | ✅ |
 | 2.3 | Unggah foto di portal (crop, kompresi, batas paket) | 1,5 | ✅ |
 | 2.4 | Impor tamu di portal (paste/CSV/XLSX + job) | 1 | ✅ |
-| 2.5 | Halaman review + catatan revisi per section + kuota | 1,5 | — |
+| 2.5 | Halaman review + catatan revisi per section + kuota | 1,5 | ✅ |
 | 2.6 | Notifikasi email + template WhatsApp (dokumen 13) | 1,5 | — |
 | 2.7 | Pengingat terjadwal (H+3/7/14, H−7, perpanjangan) | 0,5 | — |
 | 2.8 | Section Fase 2: story, dresscode, turut mengundang, livestream, video, filter IG, particles | 2 | — |
@@ -134,6 +134,24 @@ admin.
 Belum dikerjakan dari rancangan 2.3/2.4: pemotongan foto (crop) di sisi
 customer, impor XLSX, dan antrean job untuk impor di atas 100 baris — impor
 saat ini berjalan sinkron.
+
+### 2.5 — SELESAI (27 Desember 2026)
+
+Customer melihat undangannya dalam bingkai ponsel, lalu menyetujui atau
+menitipkan catatan revisi per bagian.
+
+- **Satu kali kirim memakai satu jatah**, berapa pun jumlah catatannya.
+  Menghitung per catatan akan menghukum customer yang teliti dan mendorong
+  mereka mengirim satu per satu.
+- **Bagian yang dikomentari pakai kata sehari-hari** ("Nama & data mempelai"),
+  bukan nama section internal tema yang tidak berarti apa-apa bagi customer.
+- **Penolakan menyebut angkanya** ("2 dari 2"), bukan sekadar "jatah habis".
+- **Pratinjau memakai RenderContextFactory yang sama dengan halaman tamu**,
+  supaya yang disetujui benar-benar sama dengan yang akan dilihat tamu.
+- **Tautan review terbit otomatis** saat admin memindahkan status ke
+  "Menunggu persetujuan", bukan menunggu tombol terpisah yang mudah terlupa.
+- Catatan muncul di linimasa dashboard sebagai checklist kerja, lewat kolom
+  `order_events.meta` yang baru.
 
 ---
 

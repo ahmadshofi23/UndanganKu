@@ -228,6 +228,10 @@ Audit trail perpindahan status. Inilah sumber jawaban "pesanan saya sampai mana"
 
 Index `(order_id, created_at)`.
 
+Kolom `meta` (jsonb, nullable) menampung payload terstruktur yang menyertai
+sebuah perpindahan status — saat ini daftar catatan revisi customer. `note`
+tetap kalimat untuk dibaca admin di linimasa.
+
 ### payment_records
 Catatan manual, bukan integrasi gateway.
 

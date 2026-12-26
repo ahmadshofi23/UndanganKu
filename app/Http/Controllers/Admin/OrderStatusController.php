@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\MagicLinkType;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Invitation;
 use App\Models\Order;
+use App\Services\Invitation\IssueMagicLink;
 use App\Services\Order\TransitionOrderStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,8 +18,12 @@ use RuntimeException;
 
 class OrderStatusController extends Controller
 {
-    public function __invoke(Request $request, Order $order, TransitionOrderStatus $transition): RedirectResponse
-    {
+    public function __invoke(
+        Request $request,
+        Order $order,
+        TransitionOrderStatus $transition,
+        IssueMagicLink $links,
+    ): RedirectResponse {
         $this->authorize('transition', $order);
 
         $validated = $request->validate([
@@ -49,6 +55,19 @@ class OrderStatusController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Status dipindah ke {$target->label()}.");
+        $message = "Status dipindah ke {$target->label()}.";
+
+        /*
+         * Minta review berarti customer harus bisa membukanya. Menerbitkan
+         * tautannya di sini, bukan menunggu admin ingat menekan tombol
+         * terpisah, menghilangkan satu langkah yang mudah terlupa dan
+         * menghentikan seluruh alur kalau terlewat (dokumen 08 §4).
+         */
+        if ($target === OrderStatus::InReview && $order->invitation !== null) {
+            $links->current($order->invitation, MagicLinkType::Review);
+            $message .= ' Tautan review untuk customer sudah siap dibagikan.';
+        }
+
+        return back()->with('success', $message);
     }
 }

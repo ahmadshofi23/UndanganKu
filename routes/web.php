@@ -29,6 +29,7 @@ use App\Http\Controllers\Invitation\WishesController;
 use App\Http\Controllers\Portal\IntakeController;
 use App\Http\Controllers\Portal\IntakeGuestController;
 use App\Http\Controllers\Portal\IntakeMediaController;
+use App\Http\Controllers\Portal\ReviewController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\OrderFormController;
 use App\Http\Controllers\Public\PackageController;
@@ -123,6 +124,17 @@ Route::middleware('magic:data_intake')->prefix('isi/{token}')->group(function ()
 
     Route::post('tamu', [IntakeGuestController::class, 'store'])->name('intake.guests.import');
     Route::post('kirim', [IntakeController::class, 'submit'])->name('intake.submit');
+});
+
+/*
+ * Halaman review. Customer melihat undangannya utuh, lalu menyetujui atau
+ * menitipkan catatan revisi per bagian.
+ */
+Route::middleware('magic:review')->prefix('review/{token}')->group(function (): void {
+    Route::get('/', [ReviewController::class, 'show'])->name('review.show');
+    Route::get('pratinjau', [ReviewController::class, 'preview'])->name('review.preview');
+    Route::post('revisi', [ReviewController::class, 'revision'])->name('review.revision');
+    Route::post('setujui', [ReviewController::class, 'approve'])->name('review.approve');
 });
 
 /*

@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $actor_id
  * @property ActorType $actor_type
  * @property string|null $note
+ * @property array<string, mixed>|null $meta
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User|null $actor
@@ -53,6 +54,7 @@ class OrderEvent extends Model
         'actor_id',
         'actor_type',
         'note',
+        'meta',
     ];
 
     protected function casts(): array
@@ -61,6 +63,7 @@ class OrderEvent extends Model
             'from_status' => OrderStatus::class,
             'to_status' => OrderStatus::class,
             'actor_type' => ActorType::class,
+            'meta' => 'array',
         ];
     }
 

@@ -100,9 +100,46 @@ class OrderDetailController extends Controller
                 'to' => $event->to_status->label(),
                 'actor' => $event->actor->name ?? $event->actor_type->label(),
                 'note' => $event->note,
+                'revisions' => $this->revisionItems($event),
                 'at' => $event->created_at?->toIso8601String(),
             ])
             ->all();
+    }
+
+    /**
+     * Catatan revisi yang menyertai sebuah perpindahan status.
+     *
+     * Disimpan di `meta`, bukan di `note`, supaya linimasa tetap terbaca
+     * sebagai kalimat dan daftarnya bisa dirender sebagai checklist kerja.
+     *
+     * @return array<int, array{section: string, label: string, note: string}>
+     */
+    private function revisionItems(OrderEvent $event): array
+    {
+        $items = $event->meta['revisions'] ?? null;
+
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $rows = [];
+
+        // Isi `meta` datang dari jsonb, jadi bentuknya tidak dijamin oleh
+        // apa pun selain kode yang menulisnya. Dibentuk ulang di sini supaya
+        // baris lama atau rusak tidak ikut terbawa ke tampilan.
+        foreach ($items as $item) {
+            if (! is_array($item) || ! isset($item['label'], $item['note'])) {
+                continue;
+            }
+
+            $rows[] = [
+                'section' => (string) ($item['section'] ?? 'lainnya'),
+                'label' => (string) $item['label'],
+                'note' => (string) $item['note'],
+            ];
+        }
+
+        return $rows;
     }
 
     /**

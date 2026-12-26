@@ -339,8 +339,9 @@ masa berlaku. Halaman Inertia, bundle `app`.
 | POST | `/isi/{token}/tamu` | `intake.guests.import` | CSV/paste |
 | POST | `/isi/{token}/kirim` | `intake.submit` | Kunci & kirim ke admin |
 | GET | `/review/{token}` | `review.show` | Preview + panel revisi |
-| POST | `/review/{token}/revision` | `review.revision` | Catatan revisi |
-| POST | `/review/{token}/approve` | `review.approve` | Setujui |
+| GET | `/review/{token}/pratinjau` | `review.preview` | Undangan asli, bertanda PREVIEW |
+| POST | `/review/{token}/revisi` | `review.revision` | Catatan revisi |
+| POST | `/review/{token}/setujui` | `review.approve` | Setujui |
 
 ### `PATCH /isi/{token}` — autosave
 
@@ -398,7 +399,7 @@ atau `mode: "file"` dengan `multipart`. Kolom yang dikenali:
 Di atas 100 baris diproses lewat job; response mengembalikan `job_id` dan
 status 202.
 
-### `POST /review/{token}/revision`
+### `POST /review/{token}/revisi`
 
 ```json
 {
@@ -409,8 +410,16 @@ status 202.
 }
 ```
 
-Ditolak 422 bila `orders.revisions_used >= package.max_revisions`, dengan pesan
-yang menyebut sisa kuota.
+Ditolak bila `orders.revisions_used >= package.max_revisions`, dengan pesan
+yang menyebut angkanya ("2 dari 2"), bukan sekadar "jatah habis".
+
+Satu kali kirim memakai satu jatah, berapa pun jumlah catatan di dalamnya —
+supaya customer tidak merasa dihukum karena teliti.
+
+Catatan tersimpan di `order_events.meta` sebagai `{"revisions": [{section,
+label, note}]}`, sementara `order_events.note` tetap berisi kalimat untuk
+manusia. Rancangan awal menaruh JSON-nya di `note`, tapi `note` itulah yang
+dirender apa adanya di linimasa dashboard.
 
 ---
 
