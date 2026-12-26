@@ -99,6 +99,41 @@ return [
         'credit' => 'Dibuat dengan',
     ],
 
+    // ----------------------------------------------------------- Fase 2
+
+    'story' => [
+        'title' => 'Perjalanan Kami',
+    ],
+
+    'dresscode' => [
+        'title' => 'Dress Code',
+    ],
+
+    'turut' => [
+        'title' => 'Turut Mengundang',
+    ],
+
+    'livestream' => [
+        'title' => 'Siaran Langsung',
+        'lead' => 'Bagi yang berhalangan hadir, acara dapat disaksikan secara langsung.',
+        'watch' => 'Tonton Siaran',
+    ],
+
+    'video' => [
+        'title' => 'Video',
+        'play' => 'Putar video',
+    ],
+
+    'igfilter' => [
+        'title' => 'Filter Instagram',
+        'lead' => 'Pakai filter kami dan bagikan momen Anda di acara nanti.',
+        'cta' => 'Coba Filter Kami',
+    ],
+
+    'protocol' => [
+        'title' => 'Protokol Acara',
+    ],
+
     'preview' => [
         'badge' => 'PREVIEW',
         'notice' => 'Ini pratinjau. RSVP dinonaktifkan.',

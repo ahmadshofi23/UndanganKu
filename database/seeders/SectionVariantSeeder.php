@@ -49,7 +49,12 @@ class SectionVariantSeeder extends Seeder
                     'default_options' => $section['defaults'],
                     'min_photos' => $section['min_photos'] ?? 0,
                     'phase' => $section['phase'],
-                    'is_active' => $section['phase'] === 1,
+                    /*
+                     * Fase 1 dan 2 sudah punya partial Blade-nya; fase 4 belum.
+                     * Varian tanpa partial akan melempar saat dirender, jadi
+                     * daftar ini harus mengikuti apa yang benar-benar ada.
+                     */
+                    'is_active' => in_array($section['phase'], [1, 2], strict: true),
                 ];
             }
         }

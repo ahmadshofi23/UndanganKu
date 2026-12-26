@@ -20,12 +20,30 @@ class ThemeResolver
     ) {}
 
     /**
+     * Urutan baku halaman undangan (dokumen 06 §7).
+     *
+     * Dipakai sebagai cadangan ketika konfigurasi tema tidak menyebut
+     * `order`. Tanpa ini, section yang ditambahkan tanpa angka urut jatuh ke
+     * 0 dan muncul mendahului sampul — bukan kesalahan yang terlihat saat
+     * menulis konfigurasi, tapi sangat terlihat oleh tamu.
+     *
+     * @var array<int, string>
+     */
+    private const CANONICAL_ORDER = [
+        'cover', 'opening', 'profile', 'countdown', 'events', 'story',
+        'gallery', 'video', 'livestream', 'dresscode', 'protocol', 'rsvp',
+        'wishes', 'gift', 'turut_mengundang', 'instagram_filter', 'closing',
+        'footer',
+    ];
+
+    /**
      * Mengisi $context->sections, $context->floating, dan $context->skipped.
      * Section yang tidak memenuhi syarat dilewati diam-diam, bukan error.
      */
     public function apply(RenderContext $context): void
     {
         $eventTypeKey = $context->invitation->eventType->key;
+        $candidates = [];
         $ordered = [];
         $floating = [];
         $skipped = [];
@@ -90,27 +108,51 @@ class ThemeResolver
                 continue;
             }
 
-            $section = new ResolvedSection(
-                key: $key,
-                variant: $variantKey,
-                order: (int) ($definition['order'] ?? 0),
-                options: $this->mergeOptions($variant, $definition),
-                view: $variant->viewPath(),
-                floating: $this->registry->isFloating($variant),
-            );
-
-            if ($section->floating) {
-                $floating[] = $section;
+            if ($this->registry->isFloating($variant)) {
+                $floating[] = new ResolvedSection(
+                    key: $key,
+                    variant: $variantKey,
+                    order: 0,
+                    options: $this->mergeOptions($variant, $definition),
+                    view: $variant->viewPath(),
+                    floating: true,
+                );
 
                 continue;
             }
 
-            $ordered[] = $section;
+            // Dikumpulkan dulu: angka urut sebuah section bergantung pada
+            // section lain yang lolos, jadi belum bisa ditentukan di sini.
+            $candidates[] = [
+                'key' => $key,
+                'definition' => $definition,
+                'options' => $this->mergeOptions($variant, $definition),
+                'view' => $variant->viewPath(),
+                'variant' => $variantKey,
+            ];
         }
 
-        usort($ordered, fn (ResolvedSection $a, ResolvedSection $b) => $a->order <=> $b->order);
+        $orders = $this->resolveOrders($candidates);
 
-        $context->sections = $ordered;
+        foreach ($candidates as $i => $candidate) {
+            $ordered[] = [
+                'order' => $orders[$i],
+                'section' => new ResolvedSection(
+                    key: $candidate['key'],
+                    variant: $candidate['variant'],
+                    order: (int) round($orders[$i] * 100),
+                    options: $candidate['options'],
+                    view: $candidate['view'],
+                    floating: false,
+                ),
+            ];
+        }
+
+        // Urutan stabil: dua section dengan angka sama tetap mengikuti urutan
+        // tulisnya di konfigurasi tema, bukan urutan acak dari usort.
+        usort($ordered, fn (array $a, array $b) => $a['order'] <=> $b['order']);
+
+        $context->sections = array_column($ordered, 'section');
         $context->floating = $floating;
         $context->skipped = $skipped;
     }
@@ -119,6 +161,92 @@ class ThemeResolver
      * Opsi tema menimpa default registry; kunci yang tidak disebut tetap
      * memakai default.
      *
+     * @param  array<string, mixed>  $definition
+     * @return array<string, mixed>
+     */
+    /**
+     * Angka urut tiap section, termasuk yang tidak menyebutnya.
+     *
+     * Tema lama menulis `order` di semua sectionnya. Ketika satu section
+     * Fase 2 ditambahkan tanpa angka — kasus yang paling mungkin terjadi —
+     * angka cadangan apa pun yang tetap akan menaruhnya di ujung halaman.
+     * Jadi posisinya disisipkan di antara tetangganya menurut urutan baku
+     * dokumen 06: setelah section baku terakhir yang ada sebelumnya, dan
+     * sebelum yang pertama sesudahnya.
+     *
+     * @param  array<int, array{key: string, definition: array<string, mixed>}>  $entries
+     * @return array<int, float> Angka urut, sesuai indeks $entries
+     */
+    private function resolveOrders(array $entries): array
+    {
+        $explicit = [];
+
+        foreach ($entries as $i => $entry) {
+            if (isset($entry['definition']['order'])) {
+                $explicit[$i] = (float) $entry['definition']['order'];
+            }
+        }
+
+        $orders = $explicit;
+
+        foreach ($entries as $i => $entry) {
+            if (isset($orders[$i])) {
+                continue;
+            }
+
+            $canonical = array_search($entry['key'], self::CANONICAL_ORDER, strict: true);
+
+            if ($canonical === false) {
+                // Tidak dikenal urutan bakunya: taruh di akhir, tapi tetap
+                // sebelum section yang tema sendiri taruh lebih belakang.
+                $orders[$i] = $explicit === [] ? (float) $i : max($explicit) + 1 + $i;
+
+                continue;
+            }
+
+            $before = null;
+            $after = null;
+
+            foreach ($entries as $j => $other) {
+                if (! isset($explicit[$j])) {
+                    continue;
+                }
+
+                $otherCanonical = array_search($other['key'], self::CANONICAL_ORDER, strict: true);
+
+                if ($otherCanonical === false) {
+                    continue;
+                }
+
+                if ($otherCanonical < $canonical) {
+                    $before = $before === null ? $explicit[$j] : max($before, $explicit[$j]);
+                } elseif ($otherCanonical > $canonical) {
+                    $after = $after === null ? $explicit[$j] : min($after, $explicit[$j]);
+                }
+            }
+
+            /*
+             * Posisinya di dalam celah ditentukan indeks bakunya, bukan
+             * titik tengah. Beberapa section bisa jatuh ke celah yang sama —
+             * video, livestream, dan dresscode semuanya di antara galeri dan
+             * RSVP — dan titik tengah akan memberi ketiganya angka identik,
+             * sehingga urutannya kembali mengikuti urutan tulis.
+             */
+            $fraction = ($canonical + 1) / (count(self::CANONICAL_ORDER) + 1);
+
+            $orders[$i] = match (true) {
+                $before !== null && $after !== null => $before + ($after - $before) * $fraction,
+                $before !== null => $before + $fraction,
+                $after !== null => $after - 1 + $fraction,
+                // Tidak ada satu pun angka eksplisit: urutan baku saja.
+                default => (float) $canonical,
+            };
+        }
+
+        return $orders;
+    }
+
+    /**
      * @param  array<string, mixed>  $definition
      * @return array<string, mixed>
      */

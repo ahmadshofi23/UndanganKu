@@ -18,6 +18,7 @@ import { initRsvp } from './modules/rsvp.js';
 import { initWishes } from './modules/wishes.js';
 import { initGift } from './modules/gift.js';
 import { initBottomNav } from './modules/bottomnav.js';
+import { initVideo } from './modules/video.js';
 
 document.documentElement.classList.remove('no-js');
 
@@ -28,6 +29,7 @@ const boot = () => {
     initCover({ onOpen: () => music?.autostart() });
     initCountdown();
     initGallery();
+    initVideo();
     initRsvp();
     initWishes();
     initGift();

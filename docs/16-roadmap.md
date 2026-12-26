@@ -97,7 +97,7 @@ menyentuh database secara manual.
 | 2.5 | Halaman review + catatan revisi per section + kuota | 1,5 | ✅ |
 | 2.6 | Notifikasi email + template WhatsApp (dokumen 13) | 1,5 | ✅ |
 | 2.7 | Pengingat terjadwal (H+3/7/14, H−7, perpanjangan) | 0,5 | ✅ |
-| 2.8 | Section Fase 2: story, dresscode, turut mengundang, livestream, video, filter IG, particles | 2 | — |
+| 2.8 | Section Fase 2: story, dresscode, turut mengundang, livestream, video, filter IG, particles | 2 | ✅ |
 | 2.9 | 2FA admin, Horizon, backup terjadwal | 0,5 | — |
 
 **Selesai bila:** satu pesanan bisa berjalan dari bayar sampai terbit tanpa Anda
@@ -188,6 +188,34 @@ dijalankan lewat antrean. Perintahnya `php artisan undanganku:kirim-pengingat`
 Belum dikerjakan dari rancangan dokumen 13: surat langsung ke alamat email
 customer (`clients.email` masih opsional dan kanal utamanya WhatsApp), serta
 rekap H+1 setelah acara.
+
+### 2.8 — SELESAI (27 Desember 2026)
+
+Delapan section Fase 2 (18 varian) kini punya partial Blade-nya dan aktif:
+story, dresscode, turut mengundang, livestream, video, filter Instagram,
+protokol, dan particles.
+
+- **Video memakai pola facade.** Yang dimuat awalnya hanya satu gambar
+  sampul; iframe baru disisipkan saat tamu menekan putar, sehingga ratusan
+  kilobyte skrip pemutar tidak pernah dibayar oleh tamu yang tidak
+  menontonnya. `youtube-nocookie` dan `dnt=1` dipakai agar tidak ada cookie
+  pelacak sebelum itu.
+- **URL video diurai di PHP, bukan di Blade.** Hasilnya menentukan `src`
+  iframe, jadi URL yang tidak dikenali ditolak sepenuhnya alih-alih
+  dibersihkan sebagian.
+- **Livestream hanya menautkan**, tidak menyematkan pemutar.
+- **Swatch dresscode menuliskan nama warnanya**, karena kotak warna saja
+  tidak terbaca oleh tamu dengan buta warna.
+- **Particles murni animasi CSS**, maksimal 18 elemen yang dibatasi di PHP
+  (bukan di gaya yang bisa ditimpa tema), mati sendiri di layar < 360 px dan
+  saat `prefers-reduced-motion` aktif.
+
+Satu perbaikan pada engine yang muncul dari sini: section tanpa `order` di
+konfigurasi tema sebelumnya jatuh ke 0 dan muncul mendahului sampul. Sekarang
+posisinya disisipkan di antara tetangganya menurut urutan baku dokumen 06 —
+penting karena menambah satu section Fase 2 ke tema lama yang sudah menulis
+`order` di semua sectionnya adalah kasus yang paling mungkin terjadi. Tema
+yang menyebut `order` tetap menang.
 
 ---
 
