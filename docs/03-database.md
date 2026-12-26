@@ -285,6 +285,9 @@ di-query lintas undangan (status, slug, tanggal) tetap jadi kolom asli.
 
 ### invitation_persons
 
+> Laravel memakai bentuk jamak `invitation_people`, jadi model
+> `InvitationPerson` wajib menyetel `protected $table = 'invitation_persons'`.
+
 | Kolom | Tipe | Keterangan |
 |---|---|---|
 | invitation_id | bigint | FK, cascade |

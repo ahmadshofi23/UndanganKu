@@ -1,0 +1,369 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\InvitationStatus;
+use App\Enums\MagicLinkType;
+use App\Enums\MediaCollection;
+use Database\Factories\InvitationFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * @property int $id
+ * @property int|null $client_id
+ * @property int $event_type_id
+ * @property int $theme_version_id
+ * @property string $slug
+ * @property string $title
+ * @property InvitationStatus $status
+ * @property bool $is_demo
+ * @property Carbon|null $published_at
+ * @property Carbon|null $expires_at
+ * @property array<array-key, mixed> $theme_overrides
+ * @property array<array-key, mixed> $settings
+ * @property string|null $og_image_path
+ * @property int $view_count
+ * @property int $wishes_count
+ * @property Carbon|null $deleted_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property int|null $order_id
+ * @property-read Client|null $client
+ * @property-read EventType $eventType
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationEvent> $events
+ * @property-read int|null $events_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationGift> $gifts
+ * @property-read int|null $gifts_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, GuestCategory> $guestCategories
+ * @property-read int|null $guest_categories_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Guest> $guests
+ * @property-read int|null $guests_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationLink> $links
+ * @property-read int|null $links_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationMedia> $media
+ * @property-read int|null $media_count
+ * @property-read Order|null $order
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationPerson> $persons
+ * @property-read int|null $persons_count
+ * @property-read InvitationEvent|null $primaryEvent
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Rsvp> $rsvps
+ * @property-read int|null $rsvps_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationStory> $stories
+ * @property-read int|null $stories_count
+ * @property-read ThemeVersion $themeVersion
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationVisit> $visits
+ * @property-read int|null $visits_count
+ *
+ * @method static Builder<static>|Invitation bySlug(string $slug)
+ * @method static \Database\Factories\InvitationFactory factory($count = null, $state = [])
+ * @method static Builder<static>|Invitation live()
+ * @method static Builder<static>|Invitation newModelQuery()
+ * @method static Builder<static>|Invitation newQuery()
+ * @method static Builder<static>|Invitation notExpired()
+ * @method static Builder<static>|Invitation onlyTrashed()
+ * @method static Builder<static>|Invitation published()
+ * @method static Builder<static>|Invitation query()
+ * @method static Builder<static>|Invitation whereClientId($value)
+ * @method static Builder<static>|Invitation whereCreatedAt($value)
+ * @method static Builder<static>|Invitation whereDeletedAt($value)
+ * @method static Builder<static>|Invitation whereEventTypeId($value)
+ * @method static Builder<static>|Invitation whereExpiresAt($value)
+ * @method static Builder<static>|Invitation whereId($value)
+ * @method static Builder<static>|Invitation whereIsDemo($value)
+ * @method static Builder<static>|Invitation whereOgImagePath($value)
+ * @method static Builder<static>|Invitation whereOrderId($value)
+ * @method static Builder<static>|Invitation wherePublishedAt($value)
+ * @method static Builder<static>|Invitation whereSettings($value)
+ * @method static Builder<static>|Invitation whereSlug($value)
+ * @method static Builder<static>|Invitation whereStatus($value)
+ * @method static Builder<static>|Invitation whereThemeOverrides($value)
+ * @method static Builder<static>|Invitation whereThemeVersionId($value)
+ * @method static Builder<static>|Invitation whereTitle($value)
+ * @method static Builder<static>|Invitation whereUpdatedAt($value)
+ * @method static Builder<static>|Invitation whereViewCount($value)
+ * @method static Builder<static>|Invitation whereWishesCount($value)
+ * @method static Builder<static>|Invitation withTrashed(bool $withTrashed = true)
+ * @method static Builder<static>|Invitation withoutTrashed()
+ *
+ * @mixin \Eloquent
+ */
+class Invitation extends Model
+{
+    /** @use HasFactory<InvitationFactory> */
+    use HasFactory;
+
+    use SoftDeletes;
+
+    protected $fillable = [
+        'order_id',
+        'client_id',
+        'event_type_id',
+        'theme_version_id',
+        'slug',
+        'title',
+        'status',
+        'is_demo',
+        'published_at',
+        'expires_at',
+        'theme_overrides',
+        'settings',
+        'og_image_path',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => InvitationStatus::class,
+            'is_demo' => 'boolean',
+            'published_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'theme_overrides' => 'array',
+            'settings' => 'array',
+            'view_count' => 'integer',
+            'wishes_count' => 'integer',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /** Slug selalu disimpan lowercase (dokumen 04 §3). */
+    public function setSlugAttribute(string $value): void
+    {
+        $this->attributes['slug'] = mb_strtolower($value);
+    }
+
+    // ---------------------------------------------------------------- relasi
+
+    /** @return BelongsTo<Order, $this> */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    /** @return BelongsTo<Client, $this> */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    /** @return BelongsTo<EventType, $this> */
+    public function eventType(): BelongsTo
+    {
+        return $this->belongsTo(EventType::class);
+    }
+
+    /** @return BelongsTo<ThemeVersion, $this> */
+    public function themeVersion(): BelongsTo
+    {
+        return $this->belongsTo(ThemeVersion::class);
+    }
+
+    /** @return HasMany<InvitationPerson, $this> */
+    public function persons(): HasMany
+    {
+        return $this->hasMany(InvitationPerson::class)->orderBy('sort_order');
+    }
+
+    /** @return HasMany<InvitationEvent, $this> */
+    public function events(): HasMany
+    {
+        return $this->hasMany(InvitationEvent::class)->orderBy('sort_order');
+    }
+
+    /** @return HasOne<InvitationEvent, $this> */
+    public function primaryEvent(): HasOne
+    {
+        return $this->hasOne(InvitationEvent::class)->where('is_primary', true);
+    }
+
+    /** @return HasMany<InvitationMedia, $this> */
+    public function media(): HasMany
+    {
+        return $this->hasMany(InvitationMedia::class)->orderBy('sort_order');
+    }
+
+    /** @return HasMany<InvitationStory, $this> */
+    public function stories(): HasMany
+    {
+        return $this->hasMany(InvitationStory::class)->orderBy('sort_order');
+    }
+
+    /** @return HasMany<InvitationGift, $this> */
+    public function gifts(): HasMany
+    {
+        return $this->hasMany(InvitationGift::class)->orderBy('sort_order');
+    }
+
+    /** @return HasMany<InvitationLink, $this> */
+    public function links(): HasMany
+    {
+        return $this->hasMany(InvitationLink::class);
+    }
+
+    /** @return HasMany<GuestCategory, $this> */
+    public function guestCategories(): HasMany
+    {
+        return $this->hasMany(GuestCategory::class)->orderBy('sort_order');
+    }
+
+    /** @return HasMany<Guest, $this> */
+    public function guests(): HasMany
+    {
+        return $this->hasMany(Guest::class);
+    }
+
+    /** @return HasMany<Rsvp, $this> */
+    public function rsvps(): HasMany
+    {
+        return $this->hasMany(Rsvp::class);
+    }
+
+    /** @return HasMany<InvitationVisit, $this> */
+    public function visits(): HasMany
+    {
+        return $this->hasMany(InvitationVisit::class);
+    }
+
+    // ---------------------------------------------------------------- scope
+
+    /** @param Builder<static> $query */
+    public function scopePublished(Builder $query): void
+    {
+        $query->where('status', InvitationStatus::Published);
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeNotExpired(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    /** Undangan yang benar-benar bisa dibuka tamu. */
+    /** @param Builder<static> $query */
+    public function scopeLive(Builder $query): void
+    {
+        $query->published()->notExpired();
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeBySlug(Builder $query, string $slug): void
+    {
+        $query->whereRaw('lower(slug) = ?', [mb_strtolower($slug)]);
+    }
+
+    // ---------------------------------------------------------------- status
+
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->isPast();
+    }
+
+    public function isLive(): bool
+    {
+        return $this->status->isPubliclyVisible() && ! $this->isExpired();
+    }
+
+    public function expiresInDays(): ?int
+    {
+        return $this->expires_at === null
+            ? null
+            : (int) $this->expires_at->diffInDays(now(), absolute: false);
+    }
+
+    // ---------------------------------------------------------------- media
+
+    public function cover(): ?InvitationMedia
+    {
+        return $this->media->firstWhere('collection', MediaCollection::Cover);
+    }
+
+    /** @return Collection<int, InvitationMedia> */
+    public function gallery(): Collection
+    {
+        return $this->media->where('collection', MediaCollection::Gallery)->values();
+    }
+
+    public function music(): ?InvitationMedia
+    {
+        return $this->media->firstWhere('collection', MediaCollection::Music);
+    }
+
+    // ---------------------------------------------------------------- tema
+
+    /**
+     * Konfigurasi tema final: config versi tema digabung dengan override
+     * per undangan. Objek digabung rekursif, array diganti total
+     * (dokumen 07 §penggabungan).
+     *
+     * @return array<string, mixed>
+     */
+    public function resolvedConfig(): array
+    {
+        return static::deepMerge(
+            $this->themeVersion->config ?? [],
+            $this->theme_overrides ?? [],
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $base
+     * @param  array<string, mixed>  $override
+     * @return array<string, mixed>
+     */
+    public static function deepMerge(array $base, array $override): array
+    {
+        foreach ($override as $key => $value) {
+            if (is_array($value) && ! array_is_list($value) && isset($base[$key]) && is_array($base[$key])) {
+                $base[$key] = static::deepMerge($base[$key], $value);
+
+                continue;
+            }
+
+            $base[$key] = $value;
+        }
+
+        return $base;
+    }
+
+    // ---------------------------------------------------------------- setting
+
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        return data_get($this->settings, $key, $default);
+    }
+
+    public function locale(): string
+    {
+        return (string) $this->setting('locale', 'id');
+    }
+
+    public function rsvpEnabled(): bool
+    {
+        return (bool) $this->setting('rsvp_enabled', true);
+    }
+
+    public function wishesModerated(): bool
+    {
+        return (bool) $this->setting('wishes_moderation', false);
+    }
+
+    public function activeIntakeLink(): ?InvitationLink
+    {
+        return $this->links
+            ->where('type', MagicLinkType::DataIntake)
+            ->first(fn (InvitationLink $link) => $link->isUsable());
+    }
+}

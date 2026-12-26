@@ -10,9 +10,9 @@
 | Frontend | Vue | 3.5+ (Composition API, `<script setup>`) |
 | CSS | Tailwind CSS | 4.x |
 | Bundler | Vite | 8.x |
-| Database | PostgreSQL | 17 |
+| Database | PostgreSQL | 18 (dev: ServBay) |
 | Cache & Queue | Redis | 7 (Fase 1 boleh database driver) |
-| Node | 22 LTS ke atas | |
+| Node | 22 LTS ke atas (dev: 25.6) | |
 
 ## Alasan tiap pilihan
 
@@ -51,7 +51,7 @@ diketahui Tailwind saat build.
 |---|---|---|
 | `inertiajs/inertia-laravel` | Jembatan Inertia | 1 |
 | `tightenco/ziggy` | Route Laravel tersedia di JS | 1 |
-| `intervention/image` ^3 | Resize & konversi WebP | 1 |
+| `intervention/image` ^4 | Resize & konversi WebP | 1 |
 | `spatie/laravel-sluggable` | Slug otomatis + unik | 1 |
 | `spatie/laravel-activitylog` | Audit trail perubahan undangan & pesanan | 1 |
 | `openspout/openspout` | Impor/ekspor CSV & XLSX tamu, hemat memori | 1 |
@@ -59,9 +59,10 @@ diketahui Tailwind saat build.
 | `barryvdh/laravel-dompdf` | Invoice & ekspor PDF ucapan | 2 |
 | `spatie/laravel-backup` | Backup terjadwal DB + media | 2 |
 | `laravel/horizon` | Pemantauan queue (butuh Redis) | 2 |
-| `pestphp/pest` ^4 | Testing | 1 |
+| `pestphp/pest` ^4 | Testing (memutakhirkan PHPUnit ke ^13) | 1 |
 | `larastan/larastan` | Analisis statis level 6 | 1 |
 | `laravel/pint` | Formatter | 1 |
+| `barryvdh/laravel-ide-helper` | Anotasi `@property` model — **wajib**, tanpa ini Larastan menganggap semua atribut bertipe string | 1 |
 
 Sengaja **tidak** memakai: `spatie/laravel-permission` (peran cuma dua, cukup
 kolom enum + Gate), `spatie/laravel-medialibrary` (pipeline gambar kita spesifik
@@ -169,3 +170,34 @@ tests/
 | `MAGIC_LINK_TTL_DAYS` | Masa berlaku link portal data (default 30) |
 | `MEDIA_DISK` | `local` di Fase 1, `r2`/`s3` kemudian |
 | `STATIC_MAPS_KEY` | Kunci Static Maps API (opsional, bisa pakai gambar manual) |
+
+## Catatan operasional dev
+
+**Database lokal.** Dev memakai PostgreSQL 18 bawaan ServBay di port 5432
+(`psql -U mac -h /Applications/ServBay/tmp -p 5432`). Autentikasi
+`scram-sha-256`, jadi `DB_PASSWORD` wajib diisi di `.env`.
+
+Dua basis data:
+
+| Nama | Dipakai |
+|---|---|
+| `undanganku` | Pengembangan |
+| `undanganku_testing` | `php artisan test` (lihat `phpunit.xml`) |
+
+Test **tidak boleh** memakai SQLite in-memory: migrasi memakai `jsonb`,
+index GIN, dan partial index yang hanya ada di PostgreSQL.
+
+**Menjalankan ulang anotasi model.** Setiap kali kolom berubah:
+
+```bash
+php artisan ide-helper:models -W -n
+```
+
+Tanpa anotasi `@property`, Larastan menganggap setiap atribut model bertipe
+`string` dan level 6 akan gagal dengan puluhan `method.nonObject`.
+
+**Zona waktu.** `InvitationEvent` punya mutator yang memaksa `starts_at` dan
+`ends_at` disimpan UTC. Ini wajib karena Laravel memformat datetime sebagai
+`Y-m-d H:i:s` tanpa offset, sehingga Carbon bersona Asia/Jakarta akan
+ditafsirkan PostgreSQL sebagai UTC dan tergeser 7 jam. Model baru yang
+menyimpan waktu acara harus mengikuti pola yang sama.
