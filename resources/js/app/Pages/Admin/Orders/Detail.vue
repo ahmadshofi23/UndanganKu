@@ -18,6 +18,21 @@ const props = defineProps({
     can: { type: Object, required: true },
 });
 
+const konfirmasiPin = ref(false);
+
+function buatPin() {
+    konfirmasiPin.value = false;
+    router.post(route('admin.orders.pin.store', props.order.code), {}, {
+        preserveScroll: true,
+    });
+}
+
+function matikanPin() {
+    router.delete(route('admin.orders.pin.destroy', props.order.code), {
+        preserveScroll: true,
+    });
+}
+
 const TONE = {
     info: 'info', success: 'success', warning: 'warning', sage: 'sage',
     'sage-dark': 'sage', gold: 'gold', 'sage-darkest': 'sage', neutral: 'neutral', danger: 'danger',
@@ -395,12 +410,73 @@ const METHODS = [
                     </div>
                 </UiCard>
 
+                <UiCard v-if="order.checkin" class="flex flex-col gap-4 p-5">
+                    <div>
+                        <h2 class="text-h3">Check-in Hari H</h2>
+                        <p class="mt-1 text-xs text-neutral-600">
+                            Petugas penerima tamu membuka tautan ini di ponselnya,
+                            lalu masuk dengan PIN. Halamannya tetap bekerja saat
+                            sinyal di gedung hilang.
+                        </p>
+                    </div>
+
+                    <UiCopyField :value="order.checkin.url" label="Tautan pemindai" />
+
+                    <div class="border-t border-neutral-200 pt-4">
+                        <p class="text-sm font-medium text-neutral-800">PIN petugas</p>
+
+                        <template v-if="order.checkin.pin">
+                            <p class="mt-2 font-mono text-2xl tracking-[0.3em] text-neutral-900">
+                                {{ order.checkin.pin }}
+                            </p>
+                            <p class="mt-1 text-xs text-neutral-600">
+                                Dibuat {{ order.checkin.set_at }}. Boleh dibacakan ke
+                                petugas kapan saja — tidak perlu membuat yang baru.
+                            </p>
+                            <div class="mt-2 flex gap-3 text-sm">
+                                <button type="button" class="text-sage-700 hover:underline" @click="konfirmasiPin = true">
+                                    Buat PIN baru
+                                </button>
+                                <button type="button" class="text-danger hover:underline" @click="matikanPin">
+                                    Matikan check-in
+                                </button>
+                            </div>
+                        </template>
+
+                        <template v-else>
+                            <p class="mt-1 text-xs text-neutral-600">
+                                Belum ada PIN, jadi halaman pemindai belum bisa dimasuki siapa pun.
+                            </p>
+                            <UiButton class="mt-2" size="sm" variant="ghost" @click="buatPin">
+                                Buat PIN
+                            </UiButton>
+                        </template>
+                    </div>
+                </UiCard>
+
                 <UiCard class="p-5">
                     <UiTextarea v-model="notes" label="Catatan internal" :rows="5" hint="Tersimpan otomatis" />
                 </UiCard>
             </div>
         </div>
     </div>
+
+    <UiDialog v-model:open="konfirmasiPin" title="Buat PIN check-in baru?" size="sm">
+        <div class="flex flex-col gap-3 px-5 py-4">
+            <p class="text-sm text-neutral-800">
+                PIN lama langsung berhenti berlaku.
+            </p>
+            <p class="text-sm text-neutral-600">
+                Petugas yang sudah masuk tetap bisa bekerja — sesinya tidak
+                memeriksa PIN lagi. Yang terkena hanya petugas yang belum masuk.
+            </p>
+        </div>
+
+        <template #footer>
+            <UiButton variant="ghost" @click="konfirmasiPin = false">Batal</UiButton>
+            <UiButton @click="buatPin">Buat PIN baru</UiButton>
+        </template>
+    </UiDialog>
 
     <UiDialog v-model:open="paymentOpen" title="Catat Pembayaran">
         <form id="payment-form" class="flex flex-col gap-4" @submit.prevent="savePayment">

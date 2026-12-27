@@ -243,7 +243,7 @@ kode, selama variannya sudah ada.
 | # | Pekerjaan | Hari | Status |
 |---|---|---|---|
 | 4.1 | QR per tamu + section `qr_guest` | 1 | **selesai** |
-| 4.2 | Scanner check-in + PIN petugas + tahan sinyal buruk | 2,5 | — |
+| 4.2 | Scanner check-in + PIN petugas + tahan sinyal buruk | 2,5 | **selesai** |
 | 4.3 | Nomor meja + section `seating` | 0,5 | — |
 | 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | — |
 | 4.5 | Analitik per undangan untuk customer | 1,5 | — |
@@ -1353,3 +1353,117 @@ Admin belum bisa mengunduh atau mencetak QR tamu dari dashboard. Dalam
 model bisnis ini tamu membuka undangannya sendiri dan menunjukkan
 layarnya, jadi cetakan baru perlu kalau ada acara yang ingin
 mengirim kartu fisik — biarkan sampai ada yang memintanya.
+
+
+## Fase 4.2 — Pemindai check-in — SELESAI (28 Desember 2026)
+
+`/scan/{code}`: halaman pemindai untuk petugas penerima tamu, dijaga kode
+acara + PIN, dibangun untuk tetap bekerja ketika sinyal di gedung resepsi
+hilang.
+
+### PIN disimpan terenkripsi, bukan di-hash
+
+Ini keputusan keamanan yang sengaja dilonggarkan, dan alasannya layak
+ditulis. PIN yang di-hash tidak bisa dibaca admin lagi, jadi ketika
+petugas kedua datang jam berikutnya admin harus **membuat PIN baru** —
+dan PIN baru berarti satu langkah lagi di tengah acara. Yang dijaga PIN
+ini bukan akun atau uang, melainkan daftar tamu satu acara selama
+beberapa jam. Terenkripsi di basis data, bisa dibacakan kapan saja, dan
+yang membuatnya cukup adalah `RateLimiter` (10 percobaan/jam per kode
+acara, 30/jam per IP) serta sesi yang mati sendiri setelah 12 jam.
+
+Kolomnya sengaja **tidak** `fillable`: PIN tidak boleh pernah bisa masuk
+lewat mass assignment dari request mana pun.
+
+### Tahan sinyal buruk: tiga lapis
+
+1. **Daftar tamu dipegang di ponsel.** Dikirim sekali saat petugas masuk,
+   lalu disimpan di `localStorage`. Pemindaian dijawab dari sana, jadi
+   nama tamu muncul seketika — tamu berdiri di depan petugas, dan
+   jawabannya tidak boleh menunggu jaringan.
+2. **Catatan kehadiran diantrekan.** Layar berubah saat petugas menekan
+   "Catat Hadir", bukan setelah server menjawab. Catatan masuk antrean
+   di `localStorage` dan dikirim ketika jaringan ada — dicoba lagi tiap
+   20 detik, karena peristiwa `online` tidak terpicu untuk sinyal yang
+   ada tapi tidak sampai ke mana-mana, dan itu justru keadaan yang paling
+   sering di gedung resepsi.
+3. **Service worker bercakupan `/scan/`.** Tanpanya, satu kali muat ulang
+   tanpa sinyal mematikan pemindai total — dan ponsel memuat ulang
+   sendiri setelah terkunci lama, justru di tengah acara, mengunci
+   antrean kehadiran di balik halaman yang tidak bisa dibuka. Daftar
+   asetnya dibangkitkan dari `manifest.json` build yang sedang berjalan,
+   termasuk potongan impor dinamis jsQR, supaya rilis berikutnya tidak
+   menyimpan aset yang sudah tidak ada.
+
+**Waktu kedatangan datang dari jam ponsel petugas**, bukan dari waktu
+catatannya sampai ke server. Tanpa itu, semua tamu yang datang saat
+sinyal mati akan tercatat masuk pada detik yang sama ketika sinyal
+pulih, dan garis waktu kedatangan jadi tak berarti. Tapi jam yang ngawur
+juga tidak ditulis: waktu di masa depan atau sebelum petugasnya masuk
+kerja diganti waktu server.
+
+### Keputusan lain
+
+- **Tamu yang sudah tercatat tidak ditolak** (dokumen 04 §6). Kartunya
+  tetap tampil dengan tanda "sudah tercatat hadir", dan petugas yang
+  memutuskan. Rombongan sering masuk bertahap. Jumlah orang yang lebih
+  besar diterima, yang lebih kecil diabaikan — supaya pengiriman ulang
+  dari antrean luring tidak mengurangi angka yang sudah dikoreksi petugas.
+- **Penggabungan daftar tersimpan dengan daftar server.** Tidak bisa
+  sekadar memakai yang dari server: petugas yang memuat ulang halaman
+  saat masih ada catatan di antrean akan kehilangan tanda hadir yang
+  belum terkirim, tamunya tampak belum datang, dan dicatat dua kali. Juga
+  tidak bisa sekadar memakai yang tersimpan: tamu baru hanya ada di sisi
+  server. Jadi keterangan tamu dari server, dan tanda hadir adalah
+  gabungan keduanya — kehadiran tidak pernah batal terjadi.
+- **Pencarian nama selalu ada**, bukan hanya pemindaian: kamera bisa
+  ditolak izinnya, QR tamu bisa tidak terbaca, dan tamu bisa datang tanpa
+  ponsel. Gratis, karena daftarnya sudah di ponsel untuk alasan luring.
+- **Dua jalur pembaca QR.** `BarcodeDetector` dipakai bila ada — hemat
+  baterai, dan baterai nyata ketika petugas memindai tiga jam tanpa
+  colokan. Safari iOS belum memilikinya, jadi jsQR (130 KB, potongan
+  terpisah) diunduh **saat petugas masuk**, selagi sinyal biasanya masih
+  ada, bukan nanti saat ia menekan "Nyalakan Kamera" di sudut gedung.
+- **QR asing dibedakan dari tamu tidak ditemukan.** Penanda `UK1:` dari
+  Fase 4.1 dipakai di sisi klien juga: barcode sekaleng teh dijawab "Ini
+  bukan QR tamu", bukan "tamu tidak ditemukan".
+- **Bundel ketiga, bukan Inertia.** Halaman ini tidak boleh bergantung
+  pada permintaan ke server untuk berpindah layar. Blade + Alpine + CSS
+  murni; tidak mengimpor apa pun dari bundel `app` maupun `invitation`.
+- **Antarmuka gelap dengan sasaran sentuh 52–56 px.** Dipakai sambil
+  berdiri di pintu masuk yang remang, oleh orang yang terburu-buru;
+  halaman putih terang menyilaukan tamu di depannya dan memaksa mata
+  petugas menyesuaikan bolak-balik sepanjang acara.
+- **404, bukan 403**, untuk pesanan tanpa undangan atau tanpa fitur
+  `qr_checkin`: tidak ada yang perlu diberitahukan kepada orang yang
+  menebak kode acara.
+
+### Verifikasi
+
+Diuji di peramban pada UK-DEMO6 dengan 6 tamu. Masuk dengan PIN, QR tamu
+dikenali dari penanda `UK1:`, kartu tamu tampil lengkap dengan kategori
+dan kuota, dan kehadiran tercatat. Lalu **server dev dimatikan
+sepenuhnya**: dua tamu tetap bisa dicatat (layar berubah seketika,
+antrean bertambah, status berubah "Offline · 1 menunggu"), halaman
+**dimuat ulang tanpa server sama sekali dan tetap terbuka dari service
+worker** dengan daftar, tanda hadir, dan antrean utuh. Setelah server
+dihidupkan, kelima catatan masuk dengan **waktu kedatangan aslinya**
+(20:37:40 sampai 20:38:53), bukan waktu sinkronisasi (20:39:24).
+
+Sebagai pemeriksaan silang, rekap H+1 yang dibuat kemarin otomatis
+berubah begitu ada data check-in: baris "Tercatat hadir di lokasi"
+muncul dan kalimat penjelas RSVP hilang, tanpa ada yang mengubah kodenya.
+
+### Belum dikerjakan
+
+- **Rekap hadir realtime di dashboard admin (Fase 4.4).** Endpoint
+  `/scan/{code}/rekap` sudah ada dan dipakai pemindai untuk memeriksa
+  jaringan, tapi admin belum punya layarnya.
+- **Tidak ada test JavaScript.** Repositori ini belum punya pelari test
+  JS, jadi antrean luring, penggabungan daftar, dan pembacaan QR di sisi
+  klien diverifikasi di peramban, bukan oleh test otomatis. Logika itu
+  jenis yang bisa rusak diam-diam; Vitest layak dipasang sebelum
+  bagian ini disentuh lagi.
+- **Satu PIN untuk semua petugas**, jadi `checked_in_by` mencatat nama
+  yang diketik petugas sendiri — berguna untuk menelusuri, bukan untuk
+  membuktikan.

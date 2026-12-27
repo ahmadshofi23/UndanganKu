@@ -114,6 +114,35 @@ class OrderDetailController extends Controller
             ),
 
             'customer_email' => $order->client->email,
+
+            'checkin' => $this->checkin($order),
+        ];
+    }
+
+    /**
+     * Panel check-in hari H.
+     *
+     * PIN ditampilkan apa adanya, bukan disembunyikan setelah dibuat.
+     * Admin perlu membacanya lagi untuk petugas kedua yang datang jam
+     * berikutnya, dan memaksa membuat PIN baru untuk itu akan
+     * mengeluarkan petugas yang sedang berjaga.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function checkin(Order $order): ?array
+    {
+        if (! (bool) data_get($order->package->features, 'qr_checkin', false)) {
+            return null;
+        }
+
+        if ($order->invitation === null) {
+            return null;
+        }
+
+        return [
+            'pin' => $order->checkin_pin,
+            'set_at' => $order->checkin_pin_set_at?->translatedFormat('j M Y, H.i'),
+            'url' => route('scan.show', $order),
         ];
     }
 

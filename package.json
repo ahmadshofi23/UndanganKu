@@ -30,6 +30,7 @@
         "alpinejs": "^3.17.6",
         "dayjs": "^1.11.23",
         "embla-carousel": "^8.6.0",
+        "jsqr": "^1.4.0",
         "lucide-vue-next": "^1.0.0",
         "vue": "^3.5.48",
         "ziggy-js": "^2.7.0"

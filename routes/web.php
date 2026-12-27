@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\CheckinPinController;
 use App\Http\Controllers\Admin\CustomerEmailController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GuestController;
@@ -28,6 +29,8 @@ use App\Http\Controllers\Admin\ThemeVersionController;
 use App\Http\Controllers\Api\SlugCheckController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\Checkin\ScannerController;
+use App\Http\Controllers\Checkin\ScannerWorkerController;
 use App\Http\Controllers\Invitation\CalendarController;
 use App\Http\Controllers\Invitation\GiftsController;
 use App\Http\Controllers\Invitation\ShowDemoController;
@@ -73,6 +76,31 @@ Route::get('/cek-pesanan', [TrackOrderController::class, 'show'])->name('order.t
 Route::post('/cek-pesanan', [TrackOrderController::class, 'lookup'])
     ->middleware('throttle:20,1')
     ->name('order.track.lookup');
+
+/*
+ * Pemindai check-in petugas penerima tamu (dokumen 04 §6).
+ *
+ * Di luar grup admin: yang memakainya adalah petugas yang dipinjami ponsel
+ * di pintu masuk, bukan pemegang akun. Penjaganya kode acara + PIN.
+ */
+/*
+ * Di akar, bukan di bawah /scan/{order}: cakupan service worker dibatasi
+ * oleh letak berkasnya, dan berkas di dalam /scan/UK-XXXXX/ hanya akan
+ * mencakup satu acara.
+ */
+Route::get('/scan-sw.js', ScannerWorkerController::class)->name('scan.worker');
+
+Route::prefix('scan/{order}')->name('scan.')->group(function () {
+    Route::get('/', [ScannerController::class, 'show'])->name('show');
+    Route::post('masuk', [ScannerController::class, 'auth'])
+        ->middleware('throttle:scan-auth')
+        ->name('auth');
+    Route::post('keluar', [ScannerController::class, 'logout'])->name('logout');
+    Route::post('checkin', [ScannerController::class, 'checkin'])
+        ->middleware('throttle:scan-checkin')
+        ->name('checkin');
+    Route::get('rekap', [ScannerController::class, 'recap'])->name('recap');
+});
 
 Route::get('/api/slug-check', SlugCheckController::class)
     ->middleware('throttle:30,1')
@@ -211,6 +239,8 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::post('pesanan/{order}/pembayaran', PaymentRecordController::class)->name('orders.payment');
         Route::patch('pesanan/{order}/catatan', OrderNotesController::class)->name('orders.notes');
         Route::post('pesanan/{order}/email', [CustomerEmailController::class, 'store'])->name('orders.email');
+        Route::post('pesanan/{order}/pin', [CheckinPinController::class, 'store'])->name('orders.pin.store');
+        Route::delete('pesanan/{order}/pin', [CheckinPinController::class, 'destroy'])->name('orders.pin.destroy');
         Route::post('pesanan/{order}/tautan', [MagicLinkController::class, 'store'])->name('orders.links.store');
         Route::delete('pesanan/{order}/tautan/{link}', [MagicLinkController::class, 'destroy'])->name('orders.links.destroy');
 

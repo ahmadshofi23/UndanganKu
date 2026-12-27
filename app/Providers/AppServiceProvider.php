@@ -51,6 +51,23 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('intake-media', fn (Request $request) => Limit::perHour(60)
             ->by('intake-media:'.$request->route('token')));
 
+        /*
+         * PIN hanya enam angka, jadi yang membuatnya cukup adalah batas
+         * ini. Dibatasi per kode acara, bukan per IP: petugas satu meja
+         * berbagi hotspot, dan pembatasan per IP akan mengunci mereka
+         * semua karena satu orang salah ketik. Batas per IP ditumpuk di
+         * atasnya supaya satu penebak tidak bisa menyapu banyak acara.
+         */
+        RateLimiter::for('scan-auth', fn (Request $request) => [
+            Limit::perHour(10)->by('scan-auth:order:'.$request->route('order')),
+            Limit::perHour(30)->by('scan-auth:ip:'.$request->ip()),
+        ]);
+
+        // 600 per jam per sesi petugas (dokumen 04 §1). Longgar: setelah
+        // sinyal pulih, antrean luring mengirim banyak catatan sekaligus.
+        RateLimiter::for('scan-checkin', fn (Request $request) => Limit::perHour(600)
+            ->by('scan-checkin:'.$request->session()->getId().':'.$request->route('order')));
+
         RateLimiter::for('rsvp', fn (Request $request) => [
             Limit::perMinute(5)->by('rsvp:m:'.$request->ip().':'.$request->route('slug')),
             Limit::perHour(20)->by('rsvp:h:'.$request->ip().':'.$request->route('slug')),

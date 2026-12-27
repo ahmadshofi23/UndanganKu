@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property int $amount
  * @property int $discount
  * @property int $total
+ * @property string|null $checkin_pin
+ * @property Carbon|null $checkin_pin_set_at
  * @property OrderStatus $status
  * @property Carbon|null $event_date
  * @property string $source
@@ -108,6 +110,8 @@ class Order extends Model
             'amount' => 'integer',
             'discount' => 'integer',
             'total' => 'integer',
+            'checkin_pin' => 'encrypted',
+            'checkin_pin_set_at' => 'datetime',
         ];
     }
 
