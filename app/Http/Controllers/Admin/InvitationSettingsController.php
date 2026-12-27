@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\GenerateOgImage;
 use App\Models\Invitation;
 use App\Models\ThemeVersion;
 use App\Services\Order\SlugAvailability;
@@ -75,6 +76,13 @@ class InvitationSettingsController extends Controller
             'theme_version_id' => $validated['theme_version_id'],
             'theme_overrides' => $validated['theme_overrides'] ?? [],
         ])->save();
+
+        /*
+         * Gambar OG digambar memakai warna utama tema, jadi berganti tema
+         * atau menimpa tokennya membuat kartu pratinjau yang sudah tersebar
+         * berbeda warna dari undangannya.
+         */
+        GenerateOgImage::dispatch($invitation->id);
 
         return back()->with('success', 'Tampilan tersimpan');
     }

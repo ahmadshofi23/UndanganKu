@@ -39,13 +39,16 @@ class ThemeVersionFactory extends Factory
             'schema_version' => 1,
             'tokens' => [
                 'color' => [
-                    'primary' => '#8A9A5B',
+                    // Sage-700, bukan #8A9A5B: PublishValidator memblokir
+                    // putih di atas sage lama (3,06:1), sehingga config
+                    // bawaan factory tidak akan pernah bisa diterbitkan.
+                    'primary' => '#5F6C3C',
                     'secondary' => '#BCC9AC',
                     'accent' => '#C9A227',
                     'bg' => '#FAF7F2',
                     'surface' => '#FFFFFF',
                     'text' => '#2E2A26',
-                    'muted' => '#7A736B',
+                    'muted' => '#6E6760',
                     'on_primary' => '#FFFFFF',
                     'overlay' => '#1A1613',
                 ],

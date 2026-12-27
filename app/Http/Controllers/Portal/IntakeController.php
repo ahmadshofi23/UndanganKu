@@ -8,6 +8,7 @@ use App\Enums\IntakeStep;
 use App\Enums\MediaCollection;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\GenerateOgImage;
 use App\Models\Invitation;
 use App\Models\InvitationEvent;
 use App\Models\InvitationGift;
@@ -26,6 +27,9 @@ use Inertia\Response as InertiaResponse;
 
 class IntakeController extends Controller
 {
+    /** Jendela peredam sebelum gambar OG dibuat ulang, dalam detik. */
+    private const JEDA_OG = 30;
+
     public function __construct(
         private readonly IntakeWizard $wizard,
         private readonly IntakeRules $rules,
@@ -72,6 +76,22 @@ class IntakeController extends Controller
         )->validate();
 
         $this->wizard->save($invitation, $step, $payload);
+
+        /*
+         * Gambar OG memuat nama mempelai dan tanggal acara, jadi dua langkah
+         * inilah yang membuatnya basi. Sisi admin sudah membuatnya ulang tiap
+         * simpan; sampai sekarang perubahan dari customer sendiri tidak,
+         * sehingga kartu pratinjau WhatsApp menyebut nama lama.
+         *
+         * Dikirim tertunda, bukan seketika: autosave menyimpan tiap
+         * perubahan, dan GenerateOgImage mengunci dirinya sejak dikirim
+         * sampai dikerjakan — jadi satu penundaan menyerap seluruh ketikan
+         * dalam jendela itu menjadi satu render.
+         */
+        if (in_array($step, [IntakeStep::Persons, IntakeStep::Events], true)) {
+            GenerateOgImage::dispatch($invitation->id)
+                ->delay(now()->addSeconds(self::JEDA_OG));
+        }
 
         /*
          * 204 tanpa badan: autosave berjalan tiap perubahan, dan mengirim

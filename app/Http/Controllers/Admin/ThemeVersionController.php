@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\VersionStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\GenerateOgImage;
 use App\Models\Invitation;
 use App\Models\Theme;
 use App\Models\ThemeVersion;
@@ -100,6 +101,13 @@ class ThemeVersionController extends Controller
 
         foreach ($undangan as $satu) {
             $satu->forceFill(['theme_version_id' => $terbit->id])->save();
+
+            /*
+             * Versi baru boleh membawa warna utama yang lain, dan warna itu
+             * ikut tergambar di kartu pratinjau WhatsApp. Tanpa ini undangan
+             * berpindah versi tapi kartunya tetap berwarna lama.
+             */
+            GenerateOgImage::dispatch($satu->id);
         }
 
         $berapa = $undangan->count();

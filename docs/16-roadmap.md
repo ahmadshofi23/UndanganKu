@@ -323,10 +323,10 @@ Poin 6 yang paling sering dilewati dan paling sering menemukan masalah.
 
 ### Yang belum tersambung
 
-Belum ada titik yang memanggil kedua job ini secara otomatis saat pelanggan
-mengunggah foto atau mengubah nama/tanggal — itu masuk Fase 1E (admin), saat
-alur unggah dan publikasi dibuat. Untuk sekarang pemicunya manual lewat
-`media:process`.
+~~Belum ada titik yang memanggil kedua job ini secara otomatis.~~ **Sudah
+tersambung** — lihat "Pemicu gambar OG" di bawah. Unggahan dari portal dan
+dari admin memicu kedua job sejak Fase 2.3; catatan ini sudah lama basi saat
+akhirnya diperiksa.
 
 Observer pada model `InvitationMedia` sengaja tidak dipakai: seeder menulis
 baris database sebelum berkasnya ada, sehingga observer akan menjalankan job
@@ -950,3 +950,38 @@ Setelah itu **indeks unik dipasang di kedua kolom**. Sinkronisasi dua arah di
 lewat model; pembaruan borongan dan SQL manual bisa melewatinya, dan
 akibatnya tidak pernah memunculkan pesan error — hanya separuh aplikasi yang
 menampilkan pesanan berbeda untuk undangan yang sama.
+
+
+## Pemicu gambar OG — SELESAI (28 Desember 2026)
+
+Catatan lama "job gambar belum terpicu otomatis" ternyata **sudah basi**.
+Unggahan foto dari portal (`IntakeMediaController`) maupun dari admin
+(`InvitationMediaController`) sudah memicu `ProcessInvitationMedia` dan
+`GenerateOgImage` sejak Fase 2.3, dan `InvitationDataController` membuat
+ulang gambar OG tiap kali nama atau tanggal disimpan dari sisi admin.
+`media:process` hanya untuk mengejar media lama, bukan satu-satunya pemicu.
+
+Yang benar-benar belum tersambung ada tiga, dan semuanya ditemukan karena
+catatannya diperiksa alih-alih dipercaya:
+
+- **Autosave portal.** Customer mengetik nama mempelai dan tanggal acaranya
+  sendiri di wizard, dan tidak ada satu pun yang membuat ulang gambar OG
+  sesudahnya — kartu pratinjau WhatsApp menyebut nama lama. Sisi admin sudah
+  benar sejak awal, jadi gejalanya hanya muncul pada undangan yang datanya
+  diisi customer dan tidak pernah disentuh admin.
+  Dikirim **tertunda 30 detik**, bukan seketika: autosave menyimpan tiap
+  perubahan, dan `GenerateOgImage` mengunci dirinya (`ShouldBeUnique`) sejak
+  dikirim sampai dikerjakan, jadi satu penundaan menyerap seluruh ketikan
+  dalam jendela itu menjadi satu render. Hanya langkah `persons` dan
+  `events` yang memicunya; langkah lain tidak terbaca gambar OG.
+- **Ganti tema di tab Tampilan.** Gambar OG digambar memakai
+  `tokens.color.primary`, jadi berganti tema atau menimpa tokennya membuat
+  kartu yang sudah tersebar berbeda warna dari undangannya.
+- **Pindah versi tema (3.7).** Versi baru boleh membawa warna utama yang
+  lain. Tanpa ini undangan berpindah versi tapi kartunya tetap berwarna
+  lama.
+
+Ikut diperbaiki: `ThemeVersionFactory::baseConfig()` masih memakai sage lama
+`#8A9A5B` dengan teks putih (3,06:1), sehingga config bawaan factory tidak
+akan pernah lolos `PublishValidator` — ketahuan karena test pemindahan versi
+ditolak validator. Disamakan dengan seeder: `#5F6C3C` dan muted `#6E6760`.
