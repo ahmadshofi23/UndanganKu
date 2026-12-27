@@ -2,12 +2,14 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import GuestImportStatus from '../../Components/GuestImportStatus.vue';
+import MediaCropper from '../../Components/Portal/MediaCropper.vue';
 import StepEvents from '../../Components/Portal/StepEvents.vue';
 import StepGift from '../../Components/Portal/StepGift.vue';
 import StepPersons from '../../Components/Portal/StepPersons.vue';
 import StepStory from '../../Components/Portal/StepStory.vue';
 import UiButton from '../../Components/Ui/UiButton.vue';
 import UiCard from '../../Components/Ui/UiCard.vue';
+import UiDialog from '../../Components/Ui/UiDialog.vue';
 import UiInput from '../../Components/Ui/UiInput.vue';
 import UiSelect from '../../Components/Ui/UiSelect.vue';
 import UiTextarea from '../../Components/Ui/UiTextarea.vue';
@@ -117,17 +119,111 @@ const prev = computed(() => props.steps[index.value - 1] ?? null);
 const next = computed(() => props.steps[index.value + 1] ?? null);
 
 /* --- foto --- */
-const uploadForm = useForm({ collection: 'gallery', files: [] });
+const uploadForm = useForm({ collection: 'gallery', files: [], crop: [] });
 
-function upload(collection, event) {
+/*
+ * Sampul memenuhi layar ponsel; galeri memakai 3:4, aspek bawaan engine.
+ * Angka ini hanya menentukan bingkai pemotong — temanya tetap bebas
+ * menampilkannya dengan aspek lain, dan foto aslinya tidak pernah hilang.
+ */
+const ASPEK = { cover: 9 / 16, gallery: 3 / 4 };
+
+/*
+ * Potongan diatur sebelum berkasnya terkirim, tapi yang terkirim tetap foto
+ * aslinya berikut koordinat — bukan foto yang sudah dipotong. Jadi bingkai
+ * yang meleset bisa dibetulkan nanti tanpa mengunggah ulang.
+ */
+const potong = ref(null);
+
+function pilihBerkas(collection, event) {
+    const berkas = [...event.target.files];
+    event.target.value = '';
+
+    if (berkas.length === 0) return;
+
+    potong.value = {
+        mode: 'unggah',
+        collection,
+        aspect: ASPEK[collection],
+        i: 0,
+        item: berkas.map((file) => ({
+            file,
+            src: URL.createObjectURL(file),
+            crop: null,
+        })),
+    };
+}
+
+function aturPotongan(media) {
+    potong.value = {
+        mode: 'ubah',
+        collection: media.collection,
+        aspect: ASPEK[media.collection],
+        i: 0,
+        media,
+        item: [{ src: media.source_url, crop: media.crop }],
+    };
+}
+
+const sedangDipotong = computed(() => potong.value?.item[potong.value.i] ?? null);
+
+const adaLagi = computed(
+    () => potong.value !== null && potong.value.i < potong.value.item.length - 1,
+);
+
+function simpanPotongan(crop) {
+    if (sedangDipotong.value !== null) {
+        sedangDipotong.value.crop = crop;
+    }
+}
+
+function lanjut() {
+    if (adaLagi.value) {
+        potong.value.i += 1;
+
+        return;
+    }
+
+    potong.value.mode === 'unggah' ? kirimUnggahan() : kirimPotongan();
+}
+
+/* Lewati semua: sisanya dibiarkan tanpa potongan, yang berarti bagian
+ * tengah foto — perilaku yang sama persis dengan sebelum ada pemotong. */
+function lewatiSemua() {
+    potong.value.item.slice(potong.value.i).forEach((item) => (item.crop = null));
+    potong.value.mode === 'unggah' ? kirimUnggahan() : kirimPotongan();
+}
+
+function tutupPotong() {
+    potong.value?.item.forEach((item) => {
+        if (item.file) URL.revokeObjectURL(item.src);
+    });
+    potong.value = null;
+}
+
+function kirimUnggahan() {
+    const { collection, item } = potong.value;
+
     uploadForm.collection = collection;
-    uploadForm.files = [...event.target.files];
+    uploadForm.files = item.map((i) => i.file);
+    uploadForm.crop = item.map((i) => i.crop);
+
     uploadForm.post(props.urls.media, {
         preserveScroll: true,
         forceFormData: true,
-        onSuccess: () => uploadForm.reset('files'),
+        onSuccess: () => uploadForm.reset('files', 'crop'),
+        onFinish: tutupPotong,
     });
-    event.target.value = '';
+}
+
+function kirimPotongan() {
+    const { media, item } = potong.value;
+
+    router.patch(
+        media.update_url,
+        { crop: item[0].crop },
+        { preserveScroll: true, onFinish: tutupPotong },
+    );
 }
 
 const cover = computed(() => props.data.media.find((m) => m.collection === 'cover') ?? null);
@@ -229,12 +325,19 @@ function submit() {
                                 <label v-if="!locked" class="min-h-11 cursor-pointer rounded-md px-3 py-2.5 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50">
                                     {{ cover ? 'Ganti' : 'Unggah' }}
                                     <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
-                                           @change="upload('cover', $event)">
+                                           @change="pilihBerkas('cover', $event)">
                                 </label>
                             </div>
 
-                            <img v-if="cover" :src="cover.url" alt="Foto sampul"
-                                 class="aspect-[3/4] w-40 rounded-md object-cover ring-1 ring-neutral-200">
+                            <div v-if="cover" class="flex items-end gap-3">
+                                <img :src="cover.url" alt="Foto sampul"
+                                     class="aspect-[3/4] w-40 rounded-md object-cover ring-1 ring-neutral-200">
+                                <button v-if="!locked" type="button"
+                                        class="text-sm text-sage-700 underline underline-offset-2"
+                                        @click="aturPotongan(cover)">
+                                    Atur potongan
+                                </button>
+                            </div>
                             <p v-else class="text-sm text-neutral-600">Belum ada foto sampul.</p>
                         </UiCard>
 
@@ -249,7 +352,7 @@ function submit() {
                                 <label v-if="!locked" class="min-h-11 cursor-pointer rounded-md px-3 py-2.5 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50">
                                     Unggah
                                     <input type="file" class="sr-only" multiple accept="image/jpeg,image/png,image/webp"
-                                           @change="upload('gallery', $event)">
+                                           @change="pilihBerkas('gallery', $event)">
                                 </label>
                             </div>
 
@@ -260,6 +363,11 @@ function submit() {
                                                 class="absolute inset-x-1 bottom-1 rounded bg-warning/90 px-1 text-center text-[10px] text-white">
                                         Diproses…
                                     </figcaption>
+                                    <button v-else-if="!locked" type="button"
+                                            class="absolute inset-x-1 bottom-1 rounded bg-neutral-900/70 px-1 py-0.5 text-[10px] text-white"
+                                            @click="aturPotongan(item)">
+                                        Atur potongan
+                                    </button>
                                 </figure>
                             </div>
                             <p v-else class="text-sm text-neutral-600">Belum ada foto galeri.</p>
@@ -366,5 +474,49 @@ function submit() {
         </main>
 
         <UiToast />
-    </div>
+    
+        <UiDialog
+            :open="potong !== null"
+            :title="potong?.mode === 'ubah' ? 'Atur potongan foto' : 'Atur potongan sebelum diunggah'"
+            @update:open="(terbuka) => terbuka || tutupPotong()"
+        >
+            <div v-if="sedangDipotong" class="flex flex-col gap-4">
+                <p class="text-sm text-neutral-600">
+                    Geser fotonya, lalu atur perbesarannya. Foto aslinya tetap kami simpan
+                    utuh — potongan ini bisa Anda ubah lagi kapan saja.
+                    <template v-if="potong.item.length > 1">
+                        Foto {{ potong.i + 1 }} dari {{ potong.item.length }}.
+                    </template>
+                </p>
+
+                <MediaCropper
+                    :key="potong.i"
+                    :src="sedangDipotong.src"
+                    :aspect="potong.aspect"
+                    :crop="sedangDipotong.crop"
+                    @update:crop="simpanPotongan"
+                />
+
+                <div class="flex flex-wrap justify-end gap-2">
+                    <UiButton variant="ghost" @click="tutupPotong">Batal</UiButton>
+                    <UiButton
+                        v-if="potong.item.length > 1"
+                        variant="ghost"
+                        @click="lewatiSemua"
+                    >
+                        Pakai bagian tengah untuk sisanya
+                    </UiButton>
+                    <UiButton :disabled="uploadForm.processing" @click="lanjut">
+                        {{
+                            adaLagi
+                                ? 'Foto berikutnya'
+                                : potong.mode === 'ubah'
+                                  ? 'Simpan potongan'
+                                  : 'Unggah'
+                        }}
+                    </UiButton>
+                </div>
+            </div>
+        </UiDialog>
+</div>
 </template>

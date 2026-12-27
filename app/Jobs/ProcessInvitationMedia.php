@@ -7,7 +7,7 @@ namespace App\Jobs;
 use App\Enums\MediaCollection;
 use App\Models\InvitationMedia;
 use App\Services\Media\ImageProcessor;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +22,13 @@ use Throwable;
  * selesai, `variants` kosong dan halaman undangan menyajikan berkas asli —
  * tampilannya benar, hanya belum hemat.
  */
-class ProcessInvitationMedia implements ShouldBeUnique, ShouldQueue
+/*
+ * Kuncinya dilepas saat job MULAI dikerjakan, bukan saat selesai.
+ * Potongan foto bisa diubah selagi varian sedang dibuat; dengan kunci yang
+ * ditahan sampai selesai, permintaan ulang itu dibuang diam-diam dan
+ * variannya tetap memakai potongan lama selamanya.
+ */
+class ProcessInvitationMedia implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 
@@ -92,6 +98,7 @@ class ProcessInvitationMedia implements ShouldBeUnique, ShouldQueue
                 store: function (string $path, string $bytes) use ($disk): void {
                     $disk->put($path, $bytes);
                 },
+                crop: $media->crop,
             );
         } catch (Throwable $e) {
             // Varian yang sempat tertulis sebelum gagal tidak boleh jadi

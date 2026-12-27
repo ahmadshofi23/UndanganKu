@@ -131,8 +131,9 @@ divalidasi sebagai angka padahal kolomnya teks bebas ("Putri pertama dari dua
 bersaudara"), dan gelar depan/belakang tidak pernah ikut tersimpan dari editor
 admin.
 
-Belum dikerjakan dari rancangan 2.3/2.4: pemotongan foto (crop) di sisi
-customer, dan impor XLSX. ~~Antrean job untuk impor di atas 100 baris~~ →
+Belum dikerjakan dari rancangan 2.3/2.4: impor XLSX. ~~Pemotongan foto
+(crop) di sisi customer~~ → **selesai** (28 Desember 2026), lihat bagian di
+bawah. ~~Antrean job untuk impor di atas 100 baris~~ →
 **selesai** (28 Desember 2026), lihat bagian di bawah.
 
 ### 2.5 — SELESAI (27 Desember 2026)
@@ -1025,3 +1026,55 @@ Diverifikasi di peramban dengan 150 nama: panel muncul sebagai "Menunggu
 giliran", jumlah tamu tetap 6, lalu berubah sendiri jadi "150 tamu
 ditambahkan" dan 156 begitu worker dijalankan — tanpa disentuh. Empat kali
 penanyaan, lalu berhenti.
+
+
+## Crop foto di portal — SELESAI (28 Desember 2026)
+
+Customer mengatur sendiri bingkai foto sampul dan galeri sebelum diunggah,
+dan bisa mengubahnya lagi kapan saja. Impor XLSX dan Fase 4 tetap ditunda.
+
+Keputusan yang menentukan bentuknya:
+
+- **Potongan disimpan sebagai koordinat, bukan dengan memotong berkasnya.**
+  Customer mengunggah dari ponsel; kalau potongannya dipanggang ke dalam
+  berkas, membetulkan bingkai yang meleset berarti meminta mereka mengunggah
+  ulang foto 6 MB lewat data seluler. Dengan koordinat, membetulkannya hanya
+  menggeser bingkai — dan admin bisa membetulkannya sendiri tanpa
+  menghubungi siapa pun. Nilainya dinormalkan 0–1 terhadap foto asli yang
+  sudah diluruskan EXIF, supaya tidak ikut basi saat daftar lebar varian
+  berubah.
+- **Diterapkan di `ImageProcessor`, sebelum varian dibuat.** `width`/`height`
+  yang dicatat adalah ukuran **setelah** dipotong: itu yang diwakili varian,
+  dan yang dipakai halaman undangan menyisakan ruang sebelum gambar termuat.
+- **Koordinat dari peramban tidak dipercaya apa adanya**: dijepit ke dalam
+  bingkai gambar, dan potongan yang menyusut jadi nol dikembalikan sebagai
+  gambar utuh — bukan dilempar sebagai galat. Foto yang tampil tanpa
+  dipotong jauh lebih baik daripada undangan tanpa foto.
+- **Pemotongnya ditulis sendiri, tanpa pustaka.** Yang dibutuhkan hanya satu
+  bingkai beraspek tetap di atas satu gambar; pustaka pemotong siap pakai
+  membawa puluhan kilobyte fitur yang tidak dipakai satu pun.
+- **Sampul 9:16, galeri 3:4.** Angka itu hanya menentukan bingkai pemotong —
+  tema tetap bebas menampilkannya dengan aspek lain, dan foto aslinya tidak
+  pernah hilang.
+- **Pemotong memperingatkan potongan di bawah 800 piksel**, karena varian
+  tidak pernah diperbesar.
+- Untuk unggahan banyak foto ada **"Pakai bagian tengah untuk sisanya"**:
+  tanpa potongan artinya bagian tengah, yaitu perilaku yang sama persis
+  dengan sebelum ada pemotong.
+
+Dua cacat lama yang ketahuan karena pekerjaan ini:
+
+- **`IntakeMediaController::destroy()` selalu melempar `TypeError`.** Rutenya
+  bersarang di bawah `isi/{token}`, jadi Laravel mengirim token sebagai
+  argumen kedua, bukan model medianya — menghapus foto dari portal tidak
+  pernah bisa berhasil. Tidak ada test yang menyentuhnya. Tanda tangannya
+  dibetulkan dan diberi test.
+- **`ProcessInvitationMedia` menahan kunci uniknya sampai selesai.** Potongan
+  yang diubah selagi varian sedang dibuat akan membuat permintaan ulang itu
+  dibuang diam-diam, dan variannya memakai potongan lama selamanya.
+  Diganti ke `ShouldBeUniqueUntilProcessing`: kunci dilepas saat job mulai
+  dikerjakan.
+
+Diverifikasi di peramban: bingkai 9:16 di portal, geser dan perbesar bekerja,
+dan setelah worker jalan varian sampulnya jadi 505×898 — rasio 0,562
+terhadap target 0,5625.

@@ -38,12 +38,26 @@ class ImageProcessor
      *                                                                        Membuat path tujuan untuk satu varian; pemanggil yang menentukan
      *                                                                        letaknya, service ini tidak tahu soal disk.
      * @param  callable(string $path, string $bytes): void  $store
+     * @param  array{x: float, y: float, w: float, h: float}|null  $crop  Potongan ternormalkan 0–1.
      * @return array{variants: array<int, string>, width: int, height: int}
      */
-    public function variants(string $sourceBytes, callable $pathFor, callable $store): array
-    {
+    public function variants(
+        string $sourceBytes,
+        callable $pathFor,
+        callable $store,
+        ?array $crop = null,
+    ): array {
         $image = $this->decode($sourceBytes);
 
+        if ($crop !== null) {
+            $image = $this->crop($image, $crop);
+        }
+
+        /*
+         * Diukur setelah dipotong, bukan sebelum: inilah ukuran yang
+         * diwakili varian-varian di bawah, dan yang dipakai halaman
+         * undangan untuk menyisakan ruang sebelum gambarnya termuat.
+         */
         $originalWidth = $image->width();
         $originalHeight = $image->height();
 
@@ -91,6 +105,37 @@ class ImageProcessor
             'width' => $originalWidth,
             'height' => $originalHeight,
         ];
+    }
+
+    /**
+     * Terapkan potongan ternormalkan (0–1) pada gambar yang sudah diluruskan.
+     *
+     * Dijepit ke dalam bingkai gambar: koordinat datang dari peramban, dan
+     * yang datang dari peramban tidak pernah dipercaya apa adanya. Potongan
+     * yang menyusut jadi nol dikembalikan sebagai gambar utuh, bukan
+     * dilempar sebagai galat — foto yang tampil tanpa dipotong jauh lebih
+     * baik daripada undangan tanpa foto.
+     *
+     * @param  array{x: float, y: float, w: float, h: float}  $crop
+     */
+    private function crop(ImageInterface $image, array $crop): ImageInterface
+    {
+        $lebarAsli = $image->width();
+        $tinggiAsli = $image->height();
+
+        $x = (int) round(max(0.0, min(1.0, $crop['x'])) * $lebarAsli);
+        $y = (int) round(max(0.0, min(1.0, $crop['y'])) * $tinggiAsli);
+        $lebar = (int) round(max(0.0, min(1.0, $crop['w'])) * $lebarAsli);
+        $tinggi = (int) round(max(0.0, min(1.0, $crop['h'])) * $tinggiAsli);
+
+        $lebar = min($lebar, $lebarAsli - $x);
+        $tinggi = min($tinggi, $tinggiAsli - $y);
+
+        if ($lebar < 1 || $tinggi < 1) {
+            return $image;
+        }
+
+        return $image->crop($lebar, $tinggi, $x, $y);
     }
 
     public function decode(string $bytes): ImageInterface

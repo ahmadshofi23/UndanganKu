@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $disk
  * @property string $path
  * @property array<array-key, mixed> $variants
+ * @property array{x: float, y: float, w: float, h: float}|null $crop
  * @property int|null $width
  * @property int|null $height
  * @property int $bytes
@@ -69,6 +70,7 @@ class InvitationMedia extends Model
         'disk',
         'path',
         'variants',
+        'crop',
         'width',
         'height',
         'bytes',
@@ -83,6 +85,7 @@ class InvitationMedia extends Model
             'type' => MediaType::class,
             'collection' => MediaCollection::class,
             'variants' => 'array',
+            'crop' => 'array',
             'processed_at' => 'datetime',
         ];
     }

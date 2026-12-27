@@ -126,6 +126,7 @@ Route::middleware('magic:data_intake')->prefix('isi/{token}')->group(function ()
 
     Route::middleware('throttle:intake-media')->group(function (): void {
         Route::post('media', [IntakeMediaController::class, 'store'])->name('intake.media.store');
+        Route::patch('media/{media}', [IntakeMediaController::class, 'update'])->name('intake.media.update');
         Route::delete('media/{media}', [IntakeMediaController::class, 'destroy'])->name('intake.media.destroy');
     });
 

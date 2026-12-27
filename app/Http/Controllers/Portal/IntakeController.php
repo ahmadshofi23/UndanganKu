@@ -245,6 +245,14 @@ class IntakeController extends Controller
                     'collection' => $m->collection->value,
                     'url' => $m->variantUrl(400),
                     'processed' => $m->isProcessed(),
+                    'crop' => $m->crop,
+                    // Pemotong perlu berkas aslinya, bukan varian yang
+                    // sudah dipotong: bingkainya digeser di atas foto utuh.
+                    'source_url' => $m->url(),
+                    'update_url' => route('intake.media.update', [
+                        'token' => request()->route('token'),
+                        'media' => $m->id,
+                    ]),
                 ])->all(),
 
             'stories' => $invitation->stories->sortBy('sort_order')->values()

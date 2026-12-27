@@ -31,6 +31,13 @@ class IntakeMediaController extends Controller
             ])],
             'files' => ['required', 'array', 'max:20'],
             'files.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:min_width=800'],
+            // Sejajar dengan files: crop.3 adalah potongan untuk files.3.
+            'crop' => ['nullable', 'array'],
+            'crop.*' => ['nullable', 'array'],
+            'crop.*.x' => ['required_with:crop.*', 'numeric', 'between:0,1'],
+            'crop.*.y' => ['required_with:crop.*', 'numeric', 'between:0,1'],
+            'crop.*.w' => ['required_with:crop.*', 'numeric', 'between:0.05,1'],
+            'crop.*.h' => ['required_with:crop.*', 'numeric', 'between:0.05,1'],
         ], [
             'files.*.mimes' => 'Gunakan foto JPG, PNG, atau WebP.',
             'files.*.max' => 'Ukuran foto melebihi 10 MB. Perkecil dulu, lalu unggah lagi.',
@@ -46,7 +53,7 @@ class IntakeMediaController extends Controller
         $disk = config('undanganku.media_disk');
         $next = (int) $invitation->media()->where('collection', $collection)->max('sort_order');
 
-        foreach ($validated['files'] as $file) {
+        foreach ($validated['files'] as $i => $file) {
             // Sampul hanya satu; unggahan baru menggantikan yang lama supaya
             // customer tidak bingung mana yang dipakai.
             if ($collection === MediaCollection::Cover) {
@@ -61,6 +68,7 @@ class IntakeMediaController extends Controller
                 'disk' => $disk,
                 'path' => $path,
                 'variants' => [],
+                'crop' => $this->potongan($validated['crop'][$i] ?? null),
                 'bytes' => Storage::disk($disk)->size($path),
                 'sort_order' => ++$next,
             ]);
@@ -75,7 +83,59 @@ class IntakeMediaController extends Controller
         return back()->with('success', 'Foto terunggah.');
     }
 
-    public function destroy(Request $request, InvitationMedia $media): RedirectResponse
+    /**
+     * Ubah potongan foto yang sudah diunggah.
+     *
+     * Inilah alasan potongan disimpan sebagai koordinat: membetulkannya
+     * tidak menyentuh berkas aslinya sama sekali, jadi customer tidak perlu
+     * mengunggah ulang foto 6 MB lewat data seluler hanya karena bingkainya
+     * meleset sedikit.
+     */
+    public function update(Request $request, string $token, InvitationMedia $media): RedirectResponse
+    {
+        $invitation = $this->invitation($request);
+
+        abort_unless($media->invitation_id === $invitation->id, 404);
+
+        $validated = $request->validate([
+            'crop' => ['nullable', 'array'],
+            'crop.x' => ['required_with:crop', 'numeric', 'between:0,1'],
+            'crop.y' => ['required_with:crop', 'numeric', 'between:0,1'],
+            'crop.w' => ['required_with:crop', 'numeric', 'between:0.05,1'],
+            'crop.h' => ['required_with:crop', 'numeric', 'between:0.05,1'],
+        ]);
+
+        $media->forceFill(['crop' => $this->potongan($validated['crop'] ?? null)])->save();
+
+        // force: varian lama dibuat dari potongan lama, jadi harus dibuat ulang.
+        ProcessInvitationMedia::dispatch($media->id, force: true);
+
+        if ($media->collection === MediaCollection::Cover) {
+            GenerateOgImage::dispatch($invitation->id);
+        }
+
+        return back()->with('success', 'Potongan foto diperbarui.');
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $raw
+     * @return array{x: float, y: float, w: float, h: float}|null
+     */
+    private function potongan(?array $raw): ?array
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        return [
+            'x' => (float) $raw['x'],
+            'y' => (float) $raw['y'],
+            'w' => (float) $raw['w'],
+            'h' => (float) $raw['h'],
+        ];
+    }
+
+    public function destroy(Request $request, string $token, InvitationMedia $media): RedirectResponse
     {
         $invitation = $this->invitation($request);
 
