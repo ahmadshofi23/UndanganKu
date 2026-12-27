@@ -145,6 +145,7 @@ class ThemeController extends Controller
                     'muted' => '#7A736B',
                     'on_primary' => '#FFFFFF',
                     'overlay' => '#1A1613',
+                    'on_cover' => '#FFFFFF',
                 ],
                 'font' => [
                     'display' => ['family' => 'Cormorant Garamond', 'weights' => [400, 600]],
@@ -156,7 +157,6 @@ class ThemeController extends Controller
                 'frame' => 'none',
                 'ornament_set' => 'none',
                 'animation' => 'fade',
-                'divider' => null,
             ],
             'sections' => [
                 ['key' => 'cover', 'variant' => 'cover-arch', 'order' => 1, 'enabled' => true, 'options' => []],

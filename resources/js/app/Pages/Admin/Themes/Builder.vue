@@ -15,6 +15,8 @@ const props = defineProps({
     versions: { type: Array, default: () => [] },
     sections: { type: Array, default: () => [] },
     catalog: { type: Array, default: () => [] },
+    tokens: { type: Object, default: () => ({}) },
+    tokenSchema: { type: Object, required: true },
 });
 
 const page = usePage();
@@ -26,8 +28,18 @@ const TONE = { published: 'success', draft: 'neutral', archived: 'warning' };
 const urut = ref(props.sections.filter((s) => !melayang(s.key)));
 const floating = ref(props.sections.filter((s) => melayang(s.key)));
 const kotor = ref(false);
+const tab = ref('section');
 const menyimpan = ref(false);
 const terpilih = ref(urut.value[0]?.key ?? null);
+
+// Salinan dalam, bukan dangkal: token bersarang dua tingkat (color, font,
+// scale), dan { ...props.tokens } akan membuat panel menulis langsung ke
+// prop — yang ditimpa diam-diam setiap kali Inertia memuat ulang halaman.
+function salinToken(sumber) {
+    return JSON.parse(JSON.stringify(sumber ?? {}));
+}
+
+const token = ref(salinToken(props.tokens));
 
 watch(
     () => props.sections,
@@ -35,6 +47,13 @@ watch(
         urut.value = baru.filter((s) => !melayang(s.key));
         floating.value = baru.filter((s) => melayang(s.key));
         kotor.value = false;
+    },
+);
+
+watch(
+    () => props.tokens,
+    (baru) => {
+        token.value = salinToken(baru);
     },
 );
 
@@ -246,6 +265,83 @@ function togglePilihan(section, field, nilai) {
     aturOpsi(section.key, field, baru);
 }
 
+// --- Token ---------------------------------------------------------------
+/*
+ * Warna yang benar-benar tampil: tema yang tidak menyebut sebuah warna tetap
+ * merender sesuatu, dan panel harus menunjukkan warna itu — bukan hitam.
+ */
+function warna(key) {
+    return (
+        token.value.color?.[key] ??
+        props.tokenSchema.colors.find((c) => c.key === key)?.fallback ??
+        '#000000'
+    );
+}
+
+function aturWarna(key, nilai) {
+    token.value.color = { ...(token.value.color ?? {}), [key]: nilai };
+    kotor.value = true;
+}
+
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+const hexMentah = ref({});
+
+/*
+ * Isian hex diterima apa adanya sampai lengkap enam digit; menolaknya huruf
+ * demi huruf membuat kolomnya tidak bisa diketik sama sekali.
+ */
+function aturHex(key, mentah) {
+    const nilai = mentah.trim().toUpperCase();
+    hexMentah.value = { ...hexMentah.value, [key]: nilai };
+
+    if (HEX.test(nilai)) {
+        aturWarna(key, nilai);
+    }
+}
+
+// Pemilih warna selalu menang atas apa yang sedang diketik di kolom hex.
+function aturDariPemilih(key, nilai) {
+    const { [key]: _buang, ...sisa } = hexMentah.value;
+    hexMentah.value = sisa;
+    aturWarna(key, nilai.toUpperCase());
+}
+
+function tampilHex(key) {
+    return hexMentah.value[key] ?? warna(key);
+}
+
+function hexSalah(key) {
+    const nilai = hexMentah.value[key];
+
+    return nilai !== undefined && nilai !== '' && !HEX.test(nilai);
+}
+
+function fontTerpilih(role) {
+    return token.value.font?.[role]?.family ?? '';
+}
+
+function aturFont(role, family) {
+    token.value.font = {
+        ...(token.value.font ?? {}),
+        [role]: family === '' ? null : { family },
+    };
+    kotor.value = true;
+}
+
+function aturToken(key, nilai) {
+    token.value[key] = nilai;
+    kotor.value = true;
+}
+
+function aturSkala(peran, nilai) {
+    token.value.scale = { ...(token.value.scale ?? {}), [peran]: Number(nilai) };
+    kotor.value = true;
+}
+
+function skala(peran) {
+    return token.value.scale?.[peran] ?? 1;
+}
+
 function simpan() {
     menyimpan.value = true;
 
@@ -258,6 +354,7 @@ function simpan() {
                 enabled: s.enabled,
                 options: s.options ?? {},
             })),
+            tokens: token.value,
         },
         {
             preserveScroll: true,
@@ -352,7 +449,29 @@ const opsiTerpilih = computed(() =>
             </Link>
         </nav>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="mt-6 flex gap-1 border-b border-neutral-200" role="tablist">
+            <button
+                v-for="t in [
+                    { key: 'section', label: 'Section' },
+                    { key: 'token', label: 'Token' },
+                ]"
+                :key="t.key"
+                type="button"
+                role="tab"
+                :aria-selected="tab === t.key"
+                class="-mb-px border-b-2 px-4 py-2.5 text-sm font-medium"
+                :class="
+                    tab === t.key
+                        ? 'border-sage-500 text-sage-700'
+                        : 'border-transparent text-neutral-600 hover:text-neutral-800'
+                "
+                @click="tab = t.key"
+            >
+                {{ t.label }}
+            </button>
+        </div>
+
+        <div v-show="tab === 'section'" class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <!-- Kolom kiri: susunan section -->
             <div class="min-w-0">
                 <UiCard>
@@ -678,6 +797,138 @@ const opsiTerpilih = computed(() =>
                         Section dilewati diam-diam saat render bila data yang dibutuhkan belum ada,
                         bukan menampilkan ruang kosong.
                     </p>
+                </UiCard>
+            </div>
+        </div>
+
+        <!-- ------------------------------------------------------- Token -->
+        <div
+            v-show="tab === 'token'"
+            class="mt-6 grid gap-6 lg:grid-cols-2"
+            :inert="!version.editable || undefined"
+        >
+            <UiCard>
+                <h2 class="font-display text-xl text-neutral-900">Warna</h2>
+                <p class="mt-1 text-sm text-neutral-600">
+                    Partial undangan tidak pernah menulis warna sendiri — semuanya dari sini.
+                </p>
+
+                <div class="mt-4 flex flex-col gap-4">
+                    <div v-for="c in tokenSchema.colors" :key="c.key" class="flex flex-col gap-1.5">
+                        <label :for="`warna-${c.key}`" class="text-sm font-medium text-neutral-800">
+                            {{ c.label }}
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input
+                                :id="`warna-${c.key}`"
+                                type="color"
+                                class="size-11 shrink-0 cursor-pointer rounded-md border border-neutral-200 bg-white p-1"
+                                :value="warna(c.key)"
+                                @input="aturDariPemilih(c.key, $event.target.value)"
+                            />
+                            <input
+                                type="text"
+                                class="min-h-11 w-32 rounded-md bg-white px-3 font-mono text-sm uppercase text-neutral-800 ring-1 ring-inset focus:outline-none"
+                                :class="hexSalah(c.key) ? 'ring-danger' : 'ring-neutral-200 focus:ring-sage-500'"
+                                maxlength="7"
+                                spellcheck="false"
+                                :aria-label="`Kode hex ${c.label}`"
+                                :aria-invalid="hexSalah(c.key) ? 'true' : undefined"
+                                :value="tampilHex(c.key)"
+                                @input="aturHex(c.key, $event.target.value)"
+                            />
+                        </div>
+                        <p v-if="hexSalah(c.key)" class="text-sm text-danger" aria-live="polite">
+                            Harus enam digit hex, misalnya #8A9A5B.
+                        </p>
+                        <p v-else-if="c.hint" class="text-sm text-neutral-600">{{ c.hint }}</p>
+                    </div>
+                </div>
+
+                <p
+                    v-if="tokenSchema.unusedColors?.length"
+                    class="mt-4 rounded-md bg-warning/10 px-3 py-2 text-sm text-warning"
+                >
+                    Tidak dibaca satu pun aturan CSS undangan, jadi tidak diberi kontrol:
+                    {{ tokenSchema.unusedColors.join(', ') }}. Nilainya di tema tetap disimpan.
+                </p>
+            </UiCard>
+
+            <div class="flex flex-col gap-6">
+                <UiCard>
+                    <h2 class="font-display text-xl text-neutral-900">Font</h2>
+                    <p class="mt-1 text-sm text-neutral-600">
+                        Hanya font yang ikut dibundel halaman undangan. Beratnya mengikuti apa
+                        yang dibundel, jadi tidak ada yang perlu dipilih.
+                    </p>
+
+                    <div class="mt-4 flex flex-col gap-4">
+                        <div v-for="peran in tokenSchema.fontRoles" :key="peran.key">
+                            <UiSelect
+                                :label="peran.label"
+                                :hint="peran.hint"
+                                :options="peran.choices"
+                                :model-value="fontTerpilih(peran.key)"
+                                @update:model-value="aturFont(peran.key, $event)"
+                            />
+                        </div>
+                    </div>
+                </UiCard>
+
+                <UiCard>
+                    <h2 class="font-display text-xl text-neutral-900">Bentuk &amp; Gerak</h2>
+
+                    <div class="mt-4 flex flex-col gap-4">
+                        <UiSelect
+                            label="Sudut membulat"
+                            :options="tokenSchema.radius"
+                            :model-value="token.radius ?? 'lg'"
+                            @update:model-value="aturToken('radius', $event)"
+                        />
+                        <UiSelect
+                            label="Bingkai section"
+                            :options="tokenSchema.frame"
+                            :model-value="token.frame ?? 'none'"
+                            @update:model-value="aturToken('frame', $event)"
+                        />
+                        <UiSelect
+                            label="Ornamen judul"
+                            :options="tokenSchema.ornament"
+                            :model-value="token.ornament_set ?? 'none'"
+                            @update:model-value="aturToken('ornament_set', $event)"
+                        />
+                        <UiSelect
+                            label="Animasi masuk"
+                            hint="Apa pun pilihannya, animasi dimatikan untuk tamu yang mengurangi gerak."
+                            :options="tokenSchema.animation"
+                            :model-value="token.animation ?? 'fade'"
+                            @update:model-value="aturToken('animation', $event)"
+                        />
+
+                        <div
+                            v-for="peran in [
+                                { key: 'display', label: 'Ukuran judul' },
+                                { key: 'body', label: 'Ukuran teks' },
+                            ]"
+                            :key="peran.key"
+                            class="flex flex-col gap-1.5"
+                        >
+                            <label class="flex items-baseline justify-between text-sm font-medium text-neutral-800">
+                                <span>{{ peran.label }}</span>
+                                <span class="tabular-nums text-neutral-600">{{ skala(peran.key) }}&times;</span>
+                            </label>
+                            <input
+                                type="range"
+                                class="w-full accent-sage-500"
+                                min="0.85"
+                                max="1.25"
+                                step="0.05"
+                                :value="skala(peran.key)"
+                                :aria-label="peran.label"
+                                @input="aturSkala(peran.key, $event.target.value)"
+                            />
+                        </div>
+                    </div>
                 </UiCard>
             </div>
         </div>

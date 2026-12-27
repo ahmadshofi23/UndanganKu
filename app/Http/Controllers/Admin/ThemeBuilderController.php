@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Theme;
 use App\Models\ThemeVersion;
 use App\Services\Theme\SectionCatalog;
+use App\Services\Theme\TokenSchema;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,10 @@ use Inertia\Response;
 
 class ThemeBuilderController extends Controller
 {
-    public function __construct(private readonly SectionCatalog $catalog) {}
+    public function __construct(
+        private readonly SectionCatalog $catalog,
+        private readonly TokenSchema $tokens,
+    ) {}
 
     public function show(Theme $theme, int $version): Response
     {
@@ -57,6 +61,8 @@ class ThemeBuilderController extends Controller
                 ->all(),
             'sections' => $this->sectionsFor($themeVersion),
             'catalog' => $this->catalog->all(),
+            'tokens' => $themeVersion->tokens(),
+            'tokenSchema' => $this->tokens->all(),
         ]);
     }
 
@@ -83,6 +89,7 @@ class ThemeBuilderController extends Controller
             'sections.*.variant' => ['required', 'string', 'max:60'],
             'sections.*.enabled' => ['required', 'boolean'],
             'sections.*.options' => ['sometimes', 'array'],
+            'tokens' => ['sometimes', 'array'],
         ]);
 
         /** @var array<int, array{key: string, variant: string, enabled: bool, options?: array<string, mixed>}> $kiriman */
@@ -114,9 +121,18 @@ class ThemeBuilderController extends Controller
         $config = $themeVersion->config;
         $config['sections'] = $sections;
 
+        if (isset($validated['tokens'])) {
+            $config['tokens'] = $this->tokens->sanitize(
+                $validated['tokens'],
+                is_array($config['tokens'] ?? null) ? $config['tokens'] : [],
+            );
+        }
+
         $themeVersion->forceFill(['config' => $config])->save();
 
-        return back()->with('success', 'Susunan section disimpan ke draf.');
+        return back()->with('success', isset($validated['tokens'])
+            ? 'Susunan section dan token disimpan ke draf.'
+            : 'Susunan section disimpan ke draf.');
     }
 
     /**

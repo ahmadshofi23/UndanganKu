@@ -18,7 +18,8 @@ sebuah undangan, digabung dengan `invitations.theme_overrides`.
       "text":      "#2E2A26",
       "muted":     "#7A736B",
       "on_primary":"#FFFFFF",
-      "overlay":   "#1A1613"    // lapisan gelap di atas foto cover
+      "overlay":   "#1A1613",   // lapisan gelap di atas foto cover
+      "on_cover":  "#FFFFFF"    // teks di atas cover; putih bila tidak diisi
     },
     "font": {
       "display": { "family": "Cormorant Garamond", "weights": [400,600] },
@@ -29,8 +30,7 @@ sebuah undangan, digabung dengan `invitations.theme_overrides`.
     "radius":  "lg",
     "frame":   "arch",
     "ornament_set": "floral-sage",
-    "animation":    "fade-up",
-    "divider":      "gold-line"
+    "animation":    "fade-up"
   },
   "sections": [
     { "key": "cover", "variant": "cover-arch", "order": 1, "enabled": true,
@@ -61,6 +61,35 @@ sebuah undangan, digabung dengan `invitations.theme_overrides`.
   }
 }
 ```
+
+### Token yang tidak dibaca engine
+
+Diperiksa ulang di Fase 3.4 dengan menelusuri apa yang benar-benar dipakai
+`invitation.css` dan `CssTokenBuilder`:
+
+- **`divider` dibuang.** Tiga tema terbit menyetelnya (`gold-line`,
+  `thin-line`) dan tidak ada satu pun aturan CSS yang membacanya. Tidak ada
+  `--uk-divider-*` maupun `.uk-divider-*`.
+- **`color.secondary` tidak diberi kontrol di builder.** `CssTokenBuilder`
+  memang memancarkannya sebagai `--uk-color-secondary`, tapi nol aturan CSS
+  memakainya. Nilainya di tema yang sudah ada tetap disimpan apa adanya.
+- **`color.on_cover` ditambahkan.** Kebalikannya: `invitation.css` membacanya
+  (`var(--uk-color-on-cover, #fff)`) tapi tidak ada tema yang menyetelnya dan
+  dokumen ini tidak menyebutnya.
+
+### Font yang disediakan platform
+
+Hanya yang ikut dibundel `invitation.css`. Beratnya ditentukan bundel, bukan
+oleh admin — berat yang tidak dibundel tidak akan pernah muncul.
+
+| Keluarga | Berat | Peran |
+|---|---|---|
+| Cormorant Garamond | 400, 600 | display |
+| Playfair Display | 400, 600 | display |
+| Inter | 400, 500, 600 | display, body |
+| Great Vibes | 400 | script |
+
+`scale.display` dan `scale.body` dijepit ke 0,85–1,25.
 
 ## Penggabungan dengan `theme_overrides`
 

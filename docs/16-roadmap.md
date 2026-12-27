@@ -739,3 +739,57 @@ membandingkan opsi tersimpan memakai `toEqual`, bukan `toBe`.
 
 Menjalankan ulang `SectionVariantSeeder` wajib setelah perubahan ini: enam
 opsi yang dibuang masih ada di kolom `supports` sampai seeder dijalankan.
+
+### 3.4 — SELESAI (28 Desember 2026)
+
+Tab Token di builder: 9 warna (pemilih warna + isian hex), 3 peran font, 5
+pilihan radius, bingkai, ornamen, animasi, dan dua penggeser skala tipografi.
+
+Keputusan:
+
+- **Isi panel ditentukan apa yang dibaca `invitation.css` dan
+  `CssTokenBuilder`, bukan skema di dokumen 07.** Dokumen menyebut token yang
+  tidak pernah terpakai; pemeriksaan ulang ada di dokumen 07 §"Token yang
+  tidak dibaca engine".
+- **Berat font ditentukan platform, bukan admin.** Hanya empat keluarga yang
+  ikut dibundel `invitation.css`, dan beratnya ikut bundel. Memilih keluarga
+  di luar daftar berarti peramban diam-diam memakai font cadangan; memilih
+  berat yang tidak dibundel berarti berat itu tidak akan pernah muncul. Jadi
+  daftar keluarga dibatasi, dan `weights` diisi dari daftar platform —
+  apa pun yang dikirim klien.
+- **Font per peran dibatasi perannya.** Great Vibes hanya boleh jadi font
+  tulisan tangan; memakainya sebagai font teks membuat undangan tidak
+  terbaca. Hanya peran `script` yang boleh dikosongkan.
+- **Nilai tidak sah dikembalikan ke nilai yang tersimpan, bukan ke bawaan
+  pabrik**, supaya satu isian yang salah tidak menghapus pekerjaan yang sudah
+  benar. Skala tipografi dijepit ke 0,85–1,25; di luar itu tata letaknya
+  pecah.
+- **Isian hex diterima apa adanya sampai lengkap enam digit.** Menolaknya
+  huruf demi huruf membuat kolomnya tidak bisa diketik sama sekali.
+- **Pemeriksa kontras sengaja belum ada di sini** — itu milik 3.6 bersama
+  validator publish, supaya aturan yang memblokir publish hanya ditulis di
+  satu tempat.
+
+Temuan di luar rencana, pola yang sama dengan 3.3:
+
+- **`tokens.divider` dibuang.** Ketiga tema terbit menyetelnya (`gold-line`,
+  `thin-line`), dan tidak ada satu pun aturan CSS yang membacanya — tidak ada
+  `--uk-divider-*` maupun `.uk-divider-*`. Juga dibuang dari `starterConfig()`
+  dan dari dokumen 07.
+- **`color.secondary` tidak diberi kontrol.** `CssTokenBuilder` memancarkannya
+  sebagai `--uk-color-secondary`, tapi nol aturan CSS memakainya. Berbeda
+  dengan `divider` ia tetap disimpan apa adanya — membuangnya akan menghapus
+  data tema yang sudah ada hanya karena panel ini belum menampilkannya — dan
+  disebutkan apa adanya di panel.
+- **`color.on_cover` ditambahkan.** Kebalikan dari dua di atas: CSS
+  membacanya (`var(--uk-color-on-cover, #fff)`) tapi tidak ada tema yang
+  menyetelnya dan dokumen 07 tidak menyebutnya. Sekarang bisa disetel, dan
+  langsung bekerja karena aturan CSS-nya sudah ada.
+
+Ditangkap verifikasi peramban: panel menampilkan `#000000` untuk warna yang
+tidak disetel tema, sementara halaman undangan merendernya putih. Skema kini
+membawa `fallback` — warna yang benar-benar tampil, bukan tebakan.
+
+Jalur token diperiksa ujung ke ujung lewat `CssTokenBuilder`: menyimpan
+`primary` `#B03A2E` dan `frame` `gold-border` menghasilkan
+`--uk-color-primary:#B03A2E` dan kelas `uk-frame-gold-border`.
