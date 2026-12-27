@@ -55,6 +55,12 @@ class GuestController extends Controller
                 'title' => $invitation->title,
                 'edit_url' => route('admin.invitations.edit', $invitation),
                 'message_url' => route('admin.guests.message', $invitation),
+                // Ditampilkan hanya bila paketnya memuat check-in QR:
+                // halaman kehadiran tidak akan pernah berisi apa pun
+                // untuk pesanan yang tidak memakainya.
+                'attendance_url' => (bool) data_get($invitation->order?->package->features, 'qr_checkin', false)
+                    ? route('admin.attendance.index', $invitation)
+                    : null,
             ],
             'guests' => [
                 'data' => collect($guests->items())->map(fn (Guest $guest) => $this->row($guest))->all(),

@@ -245,7 +245,7 @@ kode, selama variannya sudah ada.
 | 4.1 | QR per tamu + section `qr_guest` | 1 | **selesai** |
 | 4.2 | Scanner check-in + PIN petugas + tahan sinyal buruk | 2,5 | **selesai** |
 | 4.3 | Nomor meja + section `seating` | 0,5 | — |
-| 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | — |
+| 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | **selesai** |
 | 4.5 | Analitik per undangan untuk customer | 1,5 | — |
 | 4.6 | Ekspor PDF ucapan | 1 | — |
 | 4.7 | Perpanjangan masa aktif + alur pembayarannya (manual) | 1 | — |
@@ -1456,9 +1456,8 @@ muncul dan kalimat penjelas RSVP hilang, tanpa ada yang mengubah kodenya.
 
 ### Belum dikerjakan
 
-- **Rekap hadir realtime di dashboard admin (Fase 4.4).** Endpoint
-  `/scan/{code}/rekap` sudah ada dan dipakai pemindai untuk memeriksa
-  jaringan, tapi admin belum punya layarnya.
+- ~~Rekap hadir realtime di dashboard admin (Fase 4.4)~~ → **selesai**
+  (28 Desember 2026), lihat bagian di bawah.
 - **Tidak ada test JavaScript.** Repositori ini belum punya pelari test
   JS, jadi antrean luring, penggabungan daftar, dan pembacaan QR di sisi
   klien diverifikasi di peramban, bukan oleh test otomatis. Logika itu
@@ -1467,3 +1466,85 @@ muncul dan kalimat penjelas RSVP hilang, tanpa ada yang mengubah kodenya.
 - **Satu PIN untuk semua petugas**, jadi `checked_in_by` mencatat nama
   yang diketik petugas sendiri — berguna untuk menelusuri, bukan untuk
   membuktikan.
+
+
+## Fase 4.4 — Rekap hadir realtime + ekspor XLSX — SELESAI (28 Desember 2026)
+
+`/admin/undangan/{invitation}/kehadiran`: layar yang dibuka panitia saat
+acara berlangsung, ditautkan dari halaman Kelola Tamu — tapi hanya untuk
+pesanan yang paketnya memuat `qr_checkin`, karena untuk yang lain
+halaman itu tidak akan pernah berisi apa pun.
+
+### "Realtime" di sini berarti polling, bukan WebSocket
+
+Keputusan yang paling layak ditulis. Reverb atau Pusher berarti satu
+proses lagi yang harus tetap hidup, dan halaman ini justru dibuka di
+tengah acara — saat tidak ada seorang pun yang sempat memperbaiki proses
+yang mati. Penghitung yang berubah beberapa kali semenit tidak sebanding
+dengan harga itu. Jadi `fetch` tiap 8 detik ke `attendance.data`, berhenti
+saat tab tidak terlihat (laptop panitia sering ditinggal terbuka
+sepanjang acara), dan menyegarkan seketika ketika panitia kembali ke tab
+— orang yang baru kembali ingin angka sekarang, bukan angka delapan detik
+lagi.
+
+### Dua angka yang tidak ada di rekap H+1
+
+Selain "hadir / diundang" dan "orang di lokasi", layar ini menampilkan:
+
+- **Menyatakan hadir, belum datang.** Kursi yang sudah disiapkan tapi
+  masih kosong. Angka paling berguna saat acara berjalan, karena panitia
+  masih bisa menghubungi mereka.
+- **Datang tanpa RSVP hadir.** Ini yang membuat katering meleset, jadi
+  layak dilihat terpisah dari total.
+
+Keduanya hanya berarti selama acara masih berlangsung, dan karena itu
+tidak ikut ke rekap H+1 — di sana keduanya sudah jadi sejarah.
+
+Ditambah pecahan per kategori tamu dengan bilah kemajuan, dan daftar 15
+tamu terakhir yang datang beserta jam dan nama petugas yang mencatatnya.
+
+### Ekspor XLSX
+
+`openspout` menulis mengalir baris demi baris, dan `rows()` memakai
+`cursor()`, jadi daftar 500 tamu tidak pernah ada di memori sekaligus.
+Itu alasan paket ini dipilih sejak awal, bukan PhpSpreadsheet.
+
+Tiga keputusan kecil di dalamnya:
+
+- **`detectFormulas: false`.** Tanpa itu, nama atau catatan yang diawali
+  `=` ditulis sebagai rumus — isinya hilang di mata yang membuka berkas,
+  dan di Excel sebagian rumus berjalan sendiri saat dibuka. Tidak ada apa
+  pun di daftar tamu yang pernah dimaksudkan sebagai rumus.
+- **Waktu ditulis sebagai teks, bukan kolom tanggal Excel.** Kolom
+  tanggal ditafsirkan ulang mengikuti setelan regional yang membuka
+  berkasnya, dan daftar hadir yang jamnya bergeser lebih buruk daripada
+  teks apa adanya.
+- **Tamu yang tidak datang tetap ikut.** Daftar hadir juga dipakai untuk
+  melihat siapa yang tidak jadi datang; kalau hanya memuat yang hadir,
+  pertanyaan itu tidak bisa dijawab dari berkasnya.
+- **Nomor telepon ikut.** Ini data tamu milik admin sendiri yang sudah
+  tampil di halaman Kelola Tamu, dan daftar hadir tanpa nomor tidak bisa
+  dipakai menghubungi siapa pun.
+
+XLSX adalah arsip ZIP yang butuh menulis mundur ke direktori pusatnya,
+jadi ia tidak bisa benar-benar dialirkan ke keluaran; ditulis ke berkas
+sementara lalu dikirim dengan `deleteFileAfterSend`.
+
+### Verifikasi
+
+Di peramban dengan 6 tamu demo dan 3 check-in: layar menampilkan "3 / 6",
+5 orang di lokasi, 1 menyatakan hadir belum datang, 1 datang tanpa RSVP.
+Lalu satu check-in **ditambahkan langsung di basis data tanpa menyentuh
+halaman** — angka berubah sendiri jadi "4 / 6" dan nama tamunya muncul di
+puncak daftar "Baru Datang". Ekspor diunduh lewat HTTP sungguhan (4.873
+byte, `Content-Type` spreadsheetml, nama berkas
+`daftar-hadir-sage-arch-20261227-2048.xlsx`), lalu **dibaca kembali** dan
+berisi 7 baris: header plus keenam tamu, lengkap dengan RSVP, waktu
+check-in, jumlah hadir, nama petugas, dan telepon. Satu barisnya
+menunjukkan rombongan yang RSVP 2 orang tapi datang 3 — persis kasus yang
+membuat angka katering meleset.
+
+### Belum dikerjakan
+
+Analitik customer (Fase 4.5) ditunda sesuai permintaan. Layar ini untuk
+admin, bukan untuk customer.

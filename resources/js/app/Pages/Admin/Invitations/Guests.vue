@@ -206,6 +206,9 @@ const RSVP = [
             <div class="flex flex-wrap gap-2">
                 <UiButton variant="ghost" @click="importOpen = true">Impor Daftar</UiButton>
                 <UiButton variant="ghost" :href="invitation.message_url">Buat Pesan</UiButton>
+                <UiButton v-if="invitation.attendance_url" variant="ghost" :href="invitation.attendance_url">
+                    Kehadiran Hari H
+                </UiButton>
                 <UiButton @click="openCreate">Tambah Tamu</UiButton>
             </div>
         </div>

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\CheckinPinController;
 use App\Http\Controllers\Admin\CustomerEmailController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -268,6 +269,11 @@ Route::middleware(['auth', 'active', '2fa'])
             Route::post('tamu/impor', [GuestImportController::class, 'store'])->name('guests.import');
 
             Route::get('tamu/pesan', [GuestMessageController::class, 'index'])->name('guests.message');
+
+            // Rekap kehadiran hari H (dokumen 16 §4.4)
+            Route::get('kehadiran', [AttendanceController::class, 'index'])->name('attendance.index');
+            Route::get('kehadiran/data', [AttendanceController::class, 'data'])->name('attendance.data');
+            Route::get('kehadiran/ekspor', [AttendanceController::class, 'exportXlsx'])->name('attendance.export');
             Route::post('tamu/pesan/template', [GuestMessageController::class, 'saveTemplate'])->name('guests.message.template');
             Route::post('tamu/{guest}/terkirim', [GuestMessageController::class, 'markSent'])->name('guests.mark-sent');
         });
