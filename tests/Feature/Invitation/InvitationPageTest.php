@@ -9,6 +9,7 @@ use App\Models\Invitation;
 use App\Services\Media\ImageProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Vite;
 
 uses(RefreshDatabase::class);
 
@@ -126,6 +127,13 @@ it('tidak pernah mengirim nomor rekening di HTML awal', function () {
 });
 
 it('memuat hanya satu berkas CSS dan satu berkas JS', function () {
+    /*
+     * Dipaksa membaca manifest, bukan server dev. Tanpa ini, test gagal
+     * di mesin siapa pun yang sedang menjalankan `npm run dev`: @vite
+     * ikut menyisipkan klien HMR, jadi berkas JS-nya jadi dua.
+     */
+    Vite::useHotFile(storage_path('framework/testing/hot-yang-tidak-ada'));
+
     $html = $this->get('/sage-arch')->getContent();
 
     expect(substr_count($html, 'rel="stylesheet"'))->toBe(1)

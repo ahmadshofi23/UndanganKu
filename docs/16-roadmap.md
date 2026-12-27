@@ -1591,3 +1591,66 @@ menambah section.
 Diverifikasi di peramban: badge tampil dengan "NOMOR MEJA", "A-12", nama
 tamu, dan "Disediakan untuk 2 orang"; tamu lain yang belum diberi meja
 tidak memuat elemen `uk-seating` sama sekali di HTML-nya.
+
+
+## Vitest — SELESAI (28 Desember 2026)
+
+Sampai sekarang seluruh logika sisi klien hanya diverifikasi dengan
+tangan di peramban. Itu sudah mahal saat Fase 4.2 (antrean luring hanya
+bisa diuji dengan benar-benar mematikan server dev, lalu memuat ulang
+halaman tanpa server sama sekali), dan akan makin mahal tiap kali kode
+itu disentuh lagi.
+
+`npm run test` sekarang menjalankan 72 test dalam ~1,2 detik, dan ikut
+dijalankan oleh `composer check`.
+
+### Yang diuji
+
+- **`store.js`** — daftar dan antrean di localStorage: pemisahan antar
+  acara, antrean yang tidak membuat baris kembar, jumlah orang terbesar
+  yang menang, dan dua keadaan yang mustahil dibuat di peramban sungguhan:
+  penyimpanan yang penuh dan isi JSON yang rusak. Pemindai harus tetap
+  hidup di keduanya.
+- **`gabungDaftar`** — penyatuan daftar ponsel dengan daftar server.
+  Termasuk penjaga untuk bug yang pernah ada dan tidak boleh kembali:
+  memuat ulang halaman saat masih ada catatan di antrean membuat tamunya
+  tampak belum datang, lalu dicatat dua kali.
+- **`tokenDari`** — menolak QR WiFi gedung, QR pembayaran, tautan
+  undangan, dan token yang bentuknya salah.
+- **Antrean luring** — dicatat seketika sebelum server menjawab, ditahan
+  saat jaringan mati, dikirim ulang saat `online`, dicoba lagi tiap 20
+  detik tanpa menunggu peristiwa itu, dikirim satu per satu, dibuang saat
+  server menolak (404/422), dan **ditahan utuh saat sesi berakhir (401)**
+  supaya tidak ada kehadiran yang hilang.
+- **Polling rekap** — berhenti saat tab tersembunyi, menyegar seketika
+  saat panitia kembali, menandai basi tanpa mengosongkan angka terakhir,
+  dan melepas timer serta pendengarnya saat dihentikan.
+
+### Dua pemisahan kecil yang diperlukan
+
+`resources/js/scanner/index.js` dulu mendefinisikan komponen **dan**
+menyalakan Alpine di lingkup modul, jadi mengimpornya di test akan ikut
+menjalankan Alpine. Logikanya dipindah ke `scanner/pemindai.js`;
+`index.js` tinggal titik masuk.
+
+Polling rekap dikeluarkan dari `Attendance.vue` ke
+`app/Lib/rekapPolling.js` sebagai fungsi biasa — sengaja bukan composable
+Vue, supaya bisa diuji tanpa memasang komponen dan tanpa menambah
+`@vue/test-utils`.
+
+Keduanya membuat kode lebih mudah diuji tanpa mengubah perilakunya.
+
+### Satu test PHP ikut diperbaiki
+
+`InvitationPageTest` yang memastikan halaman undangan memuat tepat satu
+berkas CSS dan satu JS gagal di mesin siapa pun yang sedang menjalankan
+`npm run dev`: `@vite` ikut menyisipkan klien HMR, jadi berkas JS-nya
+jadi dua. Sekarang test itu memaksa pembacaan manifest. Ini ditemukan
+justru karena ada server dev hidup saat pemeriksaan dijalankan.
+
+### Belum diuji
+
+Yang butuh kamera sungguhan (`mulaiKamera`, `buatPembaca`, putaran
+pemindaian) dan service worker tetap hanya bisa diperiksa di peramban.
+Keduanya tipis dan jarang berubah; antrean dan penggabungan daftar —
+bagian yang rumit dan punya riwayat bug — kini terjaga.

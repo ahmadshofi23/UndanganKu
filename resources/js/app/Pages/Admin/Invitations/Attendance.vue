@@ -5,6 +5,7 @@ import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
 import UiEmptyState from '../../../Components/Ui/UiEmptyState.vue';
 import UiStat from '../../../Components/Ui/UiStat.vue';
+import { mulaiPolling } from '../../../Lib/rekapPolling';
 
 const props = defineProps({
     invitation: { type: Object, required: true },
@@ -20,55 +21,22 @@ const recent = ref(props.recent);
 const segarPada = ref(new Date());
 const gagal = ref(false);
 
-/*
- * Polling, bukan WebSocket. Satu proses lagi yang harus tetap hidup
- * adalah harga yang tidak sebanding untuk penghitung yang berubah
- * beberapa kali semenit — dan halaman ini dibuka justru saat tidak ada
- * yang sempat memperbaiki proses yang mati.
- */
-const JEDA_MS = 8000;
-let timer = null;
-
-async function segarkan() {
-    // Tab yang tersembunyi tidak perlu disegarkan; laptop panitia sering
-    // ditinggal terbuka sepanjang acara.
-    if (document.visibilityState !== 'visible') {
-        return;
-    }
-
-    try {
-        const res = await fetch(props.urls.data, {
-            headers: { Accept: 'application/json' },
-            credentials: 'same-origin',
-        });
-
-        if (!res.ok) {
-            gagal.value = true;
-            return;
-        }
-
-        const { data } = await res.json();
-        summary.value = data.summary;
-        categories.value = data.categories;
-        recent.value = data.recent;
-        segarPada.value = new Date();
-        gagal.value = false;
-    } catch {
-        gagal.value = true;
-    }
-}
+let polling = null;
 
 onMounted(() => {
-    timer = setInterval(segarkan, JEDA_MS);
-    // Panitia yang kembali ke tab ini ingin angka sekarang, bukan angka
-    // delapan detik lagi.
-    document.addEventListener('visibilitychange', segarkan);
+    polling = mulaiPolling({
+        url: props.urls.data,
+        terima: (data) => {
+            summary.value = data.summary;
+            categories.value = data.categories;
+            recent.value = data.recent;
+            segarPada.value = new Date();
+        },
+        gagal: (ya) => { gagal.value = ya; },
+    });
 });
 
-onBeforeUnmount(() => {
-    clearInterval(timer);
-    document.removeEventListener('visibilitychange', segarkan);
-});
+onBeforeUnmount(() => polling?.hentikan());
 
 const persen = computed(() => (summary.value.invited === 0
     ? 0
