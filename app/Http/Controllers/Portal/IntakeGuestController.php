@@ -23,20 +23,24 @@ class IntakeGuestController extends Controller
 
         $validated = $request->validate([
             'raw' => ['nullable', 'string', 'max:200000'],
-            'file' => ['nullable', 'file', 'mimes:csv,txt', 'max:2048'],
+            'file' => ['nullable', 'file', 'mimes:csv,txt,xlsx,ods', 'max:2048'],
+        ], [
+            'file.mimes' => 'Berkas harus XLSX, ODS, atau CSV.',
+            'file.max' => 'Ukuran berkas melebihi 2 MB.',
         ]);
 
-        $raw = $validated['raw'] ?? null;
+        $rows = $this->importer->rowsFrom(
+            $validated['raw'] ?? null,
+            $request->file('file'),
+        );
 
-        if ($request->hasFile('file')) {
-            $raw = (string) file_get_contents($request->file('file')->getRealPath());
+        if ($rows === []) {
+            return back()->withErrors([
+                'raw' => 'Tidak ada baris tamu yang terbaca. Tempelkan daftarnya atau unggah berkas XLSX/CSV.',
+            ]);
         }
 
-        if (blank($raw)) {
-            return back()->withErrors(['raw' => 'Tempelkan daftar tamu atau unggah berkas CSV.']);
-        }
-
-        $import = $this->importer->run($invitation, $raw, null, 'portal');
+        $import = $this->importer->run($invitation, $rows, null, 'portal');
 
         if ($import->status->isRunning()) {
             return back()->with(

@@ -25,6 +25,12 @@ function daftar(int $berapa, string $awalan = 'Tamu'): string
         ->implode("\n");
 }
 
+/** run() menerima baris yang sudah di-parse, apa pun sumbernya. */
+function baris(int $n, string $prefix = 'Tamu'): array
+{
+    return app(GuestImporter::class)->parse(daftar($n, $prefix));
+}
+
 function tokenPortal(Invitation $invitation): string
 {
     Order::factory()->create([
@@ -41,7 +47,7 @@ it('mengerjakan daftar kecil langsung, tanpa antrean', function (): void {
     Queue::fake();
     $invitation = Invitation::factory()->create();
 
-    $import = app(GuestImporter::class)->run($invitation, daftar(5));
+    $import = app(GuestImporter::class)->run($invitation, baris(5));
 
     Queue::assertNotPushed(ImportGuests::class);
 
@@ -54,7 +60,7 @@ it('mengantrekan daftar yang mencapai ambang', function (): void {
     Queue::fake();
     $invitation = Invitation::factory()->create();
 
-    $import = app(GuestImporter::class)->run($invitation, daftar(GuestImporter::AMBANG_ANTREAN));
+    $import = app(GuestImporter::class)->run($invitation, baris(GuestImporter::AMBANG_ANTREAN));
 
     Queue::assertPushed(
         ImportGuests::class,
@@ -67,21 +73,21 @@ it('mengantrekan daftar yang mencapai ambang', function (): void {
         ->and($invitation->guests()->count())->toBe(0);
 });
 
-it('menyimpan teks mentah hanya untuk impor yang diantrekan', function (): void {
+it('menyimpan baris hanya untuk impor yang diantrekan', function (): void {
     Queue::fake();
     $invitation = Invitation::factory()->create();
 
-    $kecil = app(GuestImporter::class)->run($invitation, daftar(5));
-    $besar = app(GuestImporter::class)->run($invitation, daftar(150, 'Besar'));
+    $kecil = app(GuestImporter::class)->run($invitation, baris(5));
+    $besar = app(GuestImporter::class)->run($invitation, baris(150, 'Besar'));
 
-    expect($kecil->raw)->toBeNull()->and($besar->raw)->not->toBeNull();
+    expect($kecil->rows)->toBeNull()->and($besar->rows)->not->toBeNull();
 });
 
 // ------------------------------------------------------------------ job
 
 it('memasukkan seluruh baris saat job dijalankan', function (): void {
     $invitation = Invitation::factory()->create();
-    $import = app(GuestImporter::class)->run($invitation, daftar(120));
+    $import = app(GuestImporter::class)->run($invitation, baris(120));
 
     app(ImportGuests::class, ['importId' => $import->id])->handle(app(GuestImporter::class));
 
@@ -91,21 +97,21 @@ it('memasukkan seluruh baris saat job dijalankan', function (): void {
         ->and($import->finished_at)->not->toBeNull();
 });
 
-it('membuang teks mentah setelah selesai', function (): void {
+it('membuang baris setelah selesai', function (): void {
     $invitation = Invitation::factory()->create();
-    $import = app(GuestImporter::class)->run($invitation, daftar(120));
+    $import = app(GuestImporter::class)->run($invitation, baris(120));
 
     app(ImportGuests::class, ['importId' => $import->id])->handle(app(GuestImporter::class));
 
     // Daftar itu memuat nomor telepon tamu; tidak ada gunanya disimpan dua kali.
-    expect($import->refresh()->raw)->toBeNull();
+    expect($import->refresh()->rows)->toBeNull();
 });
 
 it('melewati nama yang sudah ada, bukan membatalkan seluruh impor', function (): void {
     $invitation = Invitation::factory()->create();
     Guest::factory()->for($invitation)->create(['name' => 'Tamu 7']);
 
-    $import = app(GuestImporter::class)->run($invitation, daftar(120));
+    $import = app(GuestImporter::class)->run($invitation, baris(120));
     app(ImportGuests::class, ['importId' => $import->id])->handle(app(GuestImporter::class));
 
     expect($import->refresh()->imported)->toBe(119)
@@ -115,7 +121,7 @@ it('melewati nama yang sudah ada, bukan membatalkan seluruh impor', function ():
 
 it('tidak mengerjakan ulang impor yang sudah selesai', function (): void {
     $invitation = Invitation::factory()->create();
-    $import = app(GuestImporter::class)->run($invitation, daftar(120));
+    $import = app(GuestImporter::class)->run($invitation, baris(120));
 
     app(ImportGuests::class, ['importId' => $import->id])->handle(app(GuestImporter::class));
     app(ImportGuests::class, ['importId' => $import->id])->handle(app(GuestImporter::class));
@@ -130,7 +136,7 @@ it('menandai gagal tanpa membocorkan pesan aslinya', function (): void {
         'status' => GuestImportStatus::Pending,
         'source' => 'admin',
         'total' => 120,
-        'raw' => daftar(120),
+        'rows' => app(GuestImporter::class)->parse(daftar(120)),
     ]);
 
     (new ImportGuests($import->id))->failed(new RuntimeException('SQLSTATE[23505] kolom guests.token'));
@@ -181,7 +187,7 @@ it('mengantrekan dari admin dengan kategori yang dipilih', function (): void {
 it('menampilkan impor yang sedang berjalan di halaman tamu admin', function (): void {
     Queue::fake();
     $invitation = Invitation::factory()->create();
-    app(GuestImporter::class)->run($invitation, daftar(150), null, 'admin');
+    app(GuestImporter::class)->run($invitation, baris(150), null, 'admin');
 
     $this->actingAs(User::factory()->admin()->create())
         ->get(route('admin.guests.index', $invitation->slug))
@@ -192,7 +198,7 @@ it('menampilkan impor yang sedang berjalan di halaman tamu admin', function (): 
 
 it('menyembunyikan impor yang sudah lama selesai', function (): void {
     $invitation = Invitation::factory()->create();
-    app(GuestImporter::class)->run($invitation, daftar(5));
+    app(GuestImporter::class)->run($invitation, baris(5));
 
     GuestImport::query()->update(['finished_at' => now()->subHours(2)]);
 

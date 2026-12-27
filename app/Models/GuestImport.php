@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $imported
  * @property int $skipped
  * @property int|null $category_id
- * @property string|null $raw
+ * @property array<int, array<string, mixed>>|null $rows
  * @property array<int, string> $duplicates
  * @property string|null $message
  * @property Carbon|null $finished_at
@@ -35,7 +35,7 @@ class GuestImport extends Model
         'source',
         'total',
         'category_id',
-        'raw',
+        'rows',
     ];
 
     /** @return BelongsTo<Invitation, $this> */
@@ -76,6 +76,7 @@ class GuestImport extends Model
         return [
             'status' => GuestImportStatus::class,
             'duplicates' => 'array',
+            'rows' => 'array',
             'finished_at' => 'datetime',
         ];
     }

@@ -10,10 +10,15 @@ use App\Models\Guest;
 use App\Models\GuestImport;
 use App\Models\Invitation;
 use App\Services\Order\PhoneNormalizer;
+use DateTimeInterface;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use OpenSpout\Reader\CSV\Reader as CsvReader;
+use OpenSpout\Reader\ODS\Reader as OdsReader;
+use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 
 /**
- * Mengubah tempelan teks atau CSV jadi baris tamu.
+ * Mengubah tempelan teks, CSV, atau XLSX jadi baris tamu.
  *
  * Satu aturan yang menentukan bentuk kelas ini: duplikat **dilewati**, tidak
  * membatalkan seluruh impor (dokumen 09 §5). Admin biasanya menempel ulang
@@ -34,27 +39,42 @@ class GuestImporter
     public const AMBANG_ANTREAN = 100;
 
     /**
+     * Isi sel pertama yang menandakan baris judul, bukan tamu.
+     *
+     * Daftar yang ditulis bahasa Inggris pun sering muncul, karena
+     * templat yang beredar dibuat begitu.
+     */
+    private const JUDUL = ['nama', 'nama tamu', 'name', 'guest', 'guest name', 'no', 'no.'];
+
+    /**
      * Jalankan sekarang bila kecil, antrekan bila besar.
      *
      * Satu pintu untuk portal dan admin: ambang yang diputuskan dua kali
      * akan menyimpang, dan yang menyimpang di sini berarti customer dan
      * admin melihat perilaku berbeda untuk daftar yang sama.
      */
+    /**
+     * @param  array<int, array{name: string, phone: ?string, quota: int, category: ?string}>  $rows
+     */
     public function run(
         Invitation $invitation,
-        string $raw,
+        array $rows,
         ?int $categoryId = null,
         string $source = 'portal',
     ): GuestImport {
-        $rows = $this->parse($raw);
-
         $import = GuestImport::create([
             'invitation_id' => $invitation->id,
             'status' => GuestImportStatus::Pending,
             'source' => $source,
             'total' => count($rows),
             'category_id' => $categoryId,
-            'raw' => count($rows) >= self::AMBANG_ANTREAN ? $raw : null,
+            /*
+             * Barisnya disimpan sudah jadi, bukan sebagai teks sumbernya.
+             * Nama di daftar tamu sering mengandung koma ("Bpk. Budi,
+             * S.E."); merangkainya ulang jadi teks berkoma akan memecah
+             * satu nama jadi dua kolom.
+             */
+            'rows' => count($rows) >= self::AMBANG_ANTREAN ? $rows : null,
         ]);
 
         if (count($rows) >= self::AMBANG_ANTREAN) {
@@ -93,25 +113,202 @@ class GuestImporter
             // Pemisahnya boleh koma, titik koma, atau tab — orang menempel
             // dari Excel, Notes, dan WhatsApp, dan ketiganya berbeda.
             $parts = array_map(trim(...), preg_split('/[,;\t]/', $line) ?: []);
-            $name = $parts[0] ?? '';
 
-            if ($name === '') {
-                continue;
+            $baris = $this->baris($parts);
+
+            if ($baris !== null) {
+                $rows[] = $baris;
             }
-
-            $rows[] = [
-                'name' => mb_substr($name, 0, 160),
-                'phone' => isset($parts[1]) && $parts[1] !== ''
-                    ? PhoneNormalizer::normalize($parts[1])
-                    : null,
-                'quota' => isset($parts[2]) && is_numeric($parts[2])
-                    ? max(1, min(20, (int) $parts[2]))
-                    : 1,
-                'category' => isset($parts[3]) && $parts[3] !== '' ? $parts[3] : null,
-            ];
         }
 
         return $rows;
+    }
+
+    /**
+     * Satu baris tamu dari kolom-kolomnya, apa pun sumbernya.
+     *
+     * Tempelan teks dan spreadsheet memakai aturan kolom yang sama. Kalau
+     * ditulis dua kali, batas 160 karakter atau kuota 1–20 akan menyimpang
+     * di salah satunya, dan yang menyimpang baru ketahuan dari daftar tamu
+     * yang sudah telanjur masuk.
+     *
+     * @param  array<int, string>  $parts
+     * @return array{name: string, phone: ?string, quota: int, category: ?string}|null
+     */
+    private function baris(array $parts): ?array
+    {
+        $name = trim($parts[0] ?? '');
+
+        if ($name === '') {
+            return null;
+        }
+
+        return [
+            'name' => mb_substr($name, 0, 160),
+            'phone' => isset($parts[1]) && $parts[1] !== ''
+                ? PhoneNormalizer::normalize($parts[1])
+                : null,
+            'quota' => isset($parts[2]) && is_numeric($parts[2])
+                ? max(1, min(20, (int) $parts[2]))
+                : 1,
+            'category' => isset($parts[3]) && $parts[3] !== '' ? $parts[3] : null,
+        ];
+    }
+
+    /**
+     * Baca daftar tamu dari berkas spreadsheet (XLSX, ODS, atau CSV).
+     *
+     * Kolomnya mengikuti urutan yang sama dengan tempelan teks: nama,
+     * nomor, jumlah orang, kategori. Urutan, bukan judul kolom — orang
+     * menamai kolomnya "No HP", "Telepon", "WA", dan menebak-nebak judul
+     * hanya memindahkan kegagalannya ke tempat yang lebih sulit dilihat.
+     *
+     * @return array<int, array{name: string, phone: ?string, quota: int, category: ?string}>
+     */
+    /**
+     * Baris tamu dari apa pun yang dikirim: tempelan teks atau berkas.
+     *
+     * Satu pintu untuk portal dan admin. Keputusan "ini CSV atau XLSX"
+     * diambil sekali di sini, bukan diulang di tiap controller: yang
+     * diulang akan menyimpang, dan yang menyimpang di sini berarti berkas
+     * yang sama diterima di satu tempat dan ditolak di tempat lain.
+     *
+     * @return array<int, array{name: string, phone: ?string, quota: int, category: ?string}>
+     */
+    public function rowsFrom(?string $raw, ?UploadedFile $file): array
+    {
+        if ($file !== null) {
+            return $this->parseSpreadsheet(
+                $file->getRealPath(),
+                // Ekstensi asli dari nama yang diunggah: berkas sementara
+                // Laravel tidak punya ekstensi sama sekali.
+                $file->getClientOriginalExtension(),
+            );
+        }
+
+        return $raw !== null ? $this->parse($raw) : [];
+    }
+
+    /**
+     * Baca daftar tamu dari berkas spreadsheet (XLSX, ODS, atau CSV).
+     *
+     * Kolomnya mengikuti urutan yang sama dengan tempelan teks: nama,
+     * nomor, jumlah orang, kategori. Urutan, bukan judul kolom — orang
+     * menamai kolomnya "No HP", "Telepon", "WA", dan menebak-nebak judul
+     * hanya memindahkan kegagalannya ke tempat yang lebih sulit dilihat.
+     *
+     * @return array<int, array{name: string, phone: ?string, quota: int, category: ?string}>
+     */
+    public function parseSpreadsheet(string $path, string $extension): array
+    {
+        /*
+         * Pembaca dipilih dari ekstensi, bukan dari isi berkasnya.
+         * Ekstensinya sudah dibatasi oleh validasi unggahan, dan menebak
+         * format dari isi berkas berarti membuka berkas yang belum lolos
+         * pemeriksaan apa pun.
+         */
+        $rows = match (mb_strtolower($extension)) {
+            'xlsx' => $this->bacaLembar(new XlsxReader, $path),
+            'ods' => $this->bacaLembar(new OdsReader, $path),
+            default => $this->bacaLembar(new CsvReader, $path),
+        };
+
+        return $this->tanpaJudul($rows);
+    }
+
+    /**
+     * Baca lembar pertama jadi baris tamu.
+     *
+     * Tiga pembaca itu disebut langsung, bukan lewat ReaderInterface:
+     * generiknya invarian, jadi antarmukanya tidak bisa menampung
+     * ketiganya sekaligus — dan ketiganya memang satu-satunya yang kita
+     * dukung.
+     *
+     * @return array<int, array{name: string, phone: ?string, quota: int, category: ?string}>
+     */
+    private function bacaLembar(CsvReader|OdsReader|XlsxReader $reader, string $path): array
+    {
+        $reader->open($path);
+
+        $rows = [];
+
+        try {
+            foreach ($reader->getSheetIterator() as $sheet) {
+                foreach ($sheet->getRowIterator() as $row) {
+                    $baris = $this->baris(
+                        array_values(array_map($this->teks(...), $row->toArray())),
+                    );
+
+                    if ($baris !== null) {
+                        $rows[] = $baris;
+                    }
+                }
+
+                /*
+                 * Hanya lembar pertama. Buku kerja tamu biasanya punya
+                 * lembar lain berisi catatan atau denah meja, dan
+                 * mengimpornya diam-diam lebih buruk daripada
+                 * melewatkannya.
+                 */
+                break;
+            }
+        } finally {
+            $reader->close();
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Isi satu sel sebagai teks.
+     *
+     * Sel angka perlu penanganan sendiri: nomor 081234567890 yang diketik
+     * di Excel tersimpan sebagai angka — nol depannya sudah hilang di
+     * dalam berkasnya, dan tanpa ini ia terbaca "8.1234567890E+10".
+     * PhoneNormalizer sudah mengembalikan awalan 62 untuk nomor tanpa nol.
+     */
+    private function teks(mixed $value): string
+    {
+        if (is_float($value)) {
+            // Jumlah orang boleh pecahan di mata Excel (1.0); nomor telepon
+            // tidak pernah. Keduanya aman dicetak tanpa notasi ilmiah.
+            return rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.');
+        }
+
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        if ($value instanceof DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+
+        if (! is_scalar($value)) {
+            return '';
+        }
+
+        return trim((string) $value);
+    }
+
+    /**
+     * Buang baris judul kalau ada.
+     *
+     * Hampir setiap daftar tamu dari spreadsheet punya baris judul, dan
+     * tanpa ini undangan pertama yang dibuat akan ditujukan kepada tamu
+     * bernama "Nama".
+     *
+     * @param  array<int, array{name: string, phone: ?string, quota: int, category: ?string}>  $rows
+     * @return array<int, array{name: string, phone: ?string, quota: int, category: ?string}>
+     */
+    private function tanpaJudul(array $rows): array
+    {
+        if ($rows === []) {
+            return $rows;
+        }
+
+        $pertama = mb_strtolower($rows[0]['name']);
+
+        return in_array($pertama, self::JUDUL, true) ? array_slice($rows, 1) : $rows;
     }
 
     /**

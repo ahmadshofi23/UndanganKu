@@ -107,7 +107,22 @@ function removeGuest(guest) {
 
 /* --- impor --- */
 const importOpen = ref(false);
-const importForm = useForm({ raw: '', category_id: null });
+const importForm = useForm({ raw: '', file: null, category_id: null });
+const importFile = ref(null);
+
+/*
+ * Berkas dan tempelan saling meniadakan: kalau keduanya terkirim, server
+ * memakai berkasnya, dan textarea yang masih terisi membuat orang mengira
+ * daftar tempelannya ikut masuk.
+ */
+function pilihBerkasImpor(event) {
+    importForm.file = event.target.files[0] ?? null;
+
+    if (importForm.file) {
+        importForm.raw = '';
+        importPreview.value = null;
+    }
+}
 const importPreview = ref(null);
 
 /*
@@ -149,7 +164,16 @@ async function previewImport() {
 function runImport() {
     importForm.post(route('admin.guests.import', props.invitation.slug), {
         preserveScroll: true,
-        onSuccess: () => { importOpen.value = false; importForm.reset(); importPreview.value = null; },
+        forceFormData: true,
+        onSuccess: () => {
+            importOpen.value = false;
+            importForm.reset();
+            importPreview.value = null;
+
+            // Input berkas tidak bisa di-v-model (read-only), jadi
+            // dikosongkan langsung.
+            if (importFile.value) importFile.value.value = '';
+        },
     });
 }
 
@@ -363,9 +387,29 @@ const RSVP = [
                 v-model="importForm.raw"
                 label="Tempel daftar tamu"
                 :rows="8"
+                :disabled="importForm.file !== null"
                 hint="Satu tamu per baris. Kolom opsional dipisah koma: Nama, Nomor, Jumlah orang, Kategori"
                 :error="importForm.errors.raw"
             />
+
+            <div class="flex flex-col gap-2">
+                <p class="text-sm font-medium">Atau unggah berkas</p>
+                <input
+                    ref="importFile"
+                    type="file"
+                    accept=".xlsx,.ods,.csv,text/csv"
+                    class="text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-sage-50 file:px-3 file:py-2.5 file:text-sm file:text-sage-700"
+                    @change="pilihBerkasImpor"
+                >
+                <p class="text-xs text-neutral-600">
+                    XLSX, ODS, atau CSV. Kolomnya berurutan: nama, nomor, jumlah orang,
+                    kategori. Baris judul otomatis dilewati. Isi berkas tidak dipratinjau —
+                    hasilnya muncul setelah impor dijalankan.
+                </p>
+                <p v-if="importForm.errors.file" class="text-sm text-danger">
+                    {{ importForm.errors.file }}
+                </p>
+            </div>
 
             <UiSelect
                 v-model="importForm.category_id"

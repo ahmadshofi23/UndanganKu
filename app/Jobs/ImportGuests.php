@@ -42,7 +42,7 @@ class ImportGuests implements ShouldQueue
 
         $hasil = $importer->import(
             $import->invitation,
-            $importer->parse((string) $import->raw),
+            $import->rows ?? [],
             $import->category_id,
         );
 
@@ -51,9 +51,9 @@ class ImportGuests implements ShouldQueue
             'imported' => $hasil['imported'],
             'skipped' => $hasil['skipped'],
             'duplicates' => $hasil['duplicates'],
-            // Daftar mentahnya memuat nomor telepon tamu; setelah barisnya
-            // jadi, menyimpannya dua kali tidak ada gunanya.
-            'raw' => null,
+            // Barisnya memuat nomor telepon tamu; setelah tamunya dibuat,
+            // menyimpannya dua kali tidak ada gunanya.
+            'rows' => null,
             'finished_at' => now(),
         ])->save();
     }
@@ -66,7 +66,7 @@ class ImportGuests implements ShouldQueue
              * Pesan aslinya tidak ditampilkan: isinya bisa memuat potongan
              * SQL dan nama kolom, dan yang membacanya bisa saja customer.
              */
-            'message' => 'Impor gagal diselesaikan. Coba tempel ulang daftarnya.',
+            'message' => 'Impor gagal diselesaikan. Coba kirim ulang daftarnya.',
             'finished_at' => now(),
         ]);
     }

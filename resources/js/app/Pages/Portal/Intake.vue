@@ -230,7 +230,37 @@ const cover = computed(() => props.data.media.find((m) => m.collection === 'cove
 const gallery = computed(() => props.data.media.filter((m) => m.collection === 'gallery'));
 
 /* --- tamu --- */
-const guestForm = useForm({ raw: '' });
+const guestForm = useForm({ raw: '', file: null });
+
+/*
+ * Berkas dan tempelan saling meniadakan: kalau keduanya terkirim, server
+ * memakai berkasnya, dan textarea yang masih terisi membuat orang mengira
+ * daftar tempelannya ikut masuk.
+ */
+function pilihDaftar(event) {
+    guestForm.file = event.target.files[0] ?? null;
+
+    if (guestForm.file) {
+        guestForm.raw = '';
+    }
+}
+
+function kirimDaftar() {
+    guestForm.post(props.urls.guests, {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => {
+            guestForm.reset();
+
+            // Input berkas tidak bisa di-v-model (read-only), jadi
+            // dikosongkan langsung — tanpa ini namanya tetap tertulis
+            // padahal datanya sudah terkirim.
+            if (berkasInput.value) berkasInput.value.value = '';
+        },
+    });
+}
+
+const berkasInput = ref(null);
 
 /* --- kirim --- */
 const submitForm = useForm({});
@@ -404,14 +434,34 @@ function submit() {
                             :only="['import', 'data']"
                         />
 
-                        <form class="flex flex-col gap-4" @submit.prevent="guestForm.post(urls.guests, { preserveScroll: true, onSuccess: () => guestForm.reset() })">
+                        <form class="flex flex-col gap-4" @submit.prevent="kirimDaftar">
                             <UiTextarea
                                 v-model="guestForm.raw"
                                 label="Tempel daftar tamu"
                                 :rows="8"
+                                :disabled="guestForm.file !== null"
                                 hint="Satu nama per baris. Kolom opsional dipisah koma: Nama, Nomor HP, Jumlah orang"
                                 :error="guestForm.errors.raw"
                             />
+
+                            <div class="flex flex-col gap-2">
+                                <p class="text-sm font-medium">Atau unggah berkas</p>
+                                <input
+                                    ref="berkasInput"
+                                    type="file"
+                                    accept=".xlsx,.ods,.csv,text/csv"
+                                    class="text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-sage-50 file:px-3 file:py-2.5 file:text-sm file:text-sage-700"
+                                    @change="pilihDaftar"
+                                >
+                                <p class="text-xs text-neutral-600">
+                                    XLSX, ODS, atau CSV. Kolomnya berurutan: nama, nomor HP, jumlah
+                                    orang, kategori. Baris judul otomatis dilewati.
+                                </p>
+                                <p v-if="guestForm.errors.file" class="text-sm text-danger">
+                                    {{ guestForm.errors.file }}
+                                </p>
+                            </div>
+
                             <div>
                                 <UiButton type="submit" :disabled="locked" :loading="guestForm.processing">
                                     Tambahkan ke Daftar

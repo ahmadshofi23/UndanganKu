@@ -131,7 +131,8 @@ divalidasi sebagai angka padahal kolomnya teks bebas ("Putri pertama dari dua
 bersaudara"), dan gelar depan/belakang tidak pernah ikut tersimpan dari editor
 admin.
 
-Belum dikerjakan dari rancangan 2.3/2.4: impor XLSX. ~~Pemotongan foto
+Seluruh rancangan 2.3/2.4 sudah dikerjakan. ~~Impor XLSX~~ → **selesai**
+(28 Desember 2026), lihat bagian di bawah. ~~Pemotongan foto
 (crop) di sisi customer~~ → **selesai** (28 Desember 2026), lihat bagian di
 bawah. ~~Antrean job untuk impor di atas 100 baris~~ →
 **selesai** (28 Desember 2026), lihat bagian di bawah.
@@ -992,8 +993,8 @@ ditolak validator. Disamakan dengan seeder: `#5F6C3C` dan muted `#6E6760`.
 
 Impor di atas `GuestImporter::AMBANG_ANTREAN` (100 baris) pindah ke job
 `ImportGuests`. Di bawah ambang impor tetap sinkron: menunggu antrean untuk
-20 nama hanya menambah langkah tanpa menambah apa pun. XLSX belum ikut —
-masih tempelan teks dan CSV.
+20 nama hanya menambah langkah tanpa menambah apa pun. (XLSX menyusul pada
+hari yang sama; lihat bagian di bawah.)
 
 Alasannya bukan kerapian. Daftar tamu sungguhan bisa 500 baris dan tiap baris
 berarti satu INSERT; dikerjakan di dalam permintaan, impor sebesar itu
@@ -1102,3 +1103,55 @@ Tombolnya hanya muncul setelah foto selesai diproses: sebelum itu belum ada
 Diverifikasi di peramban: bingkai 3:4 di galeri, peringatan "Potongan ini
 hanya 511 piksel" muncul saat diperbesar berlebihan, dan setelah worker
 jalan variannya jadi 511×682 — rasio 0,749 terhadap target 0,75.
+
+
+## Impor XLSX — SELESAI (28 Desember 2026)
+
+Daftar tamu bisa diunggah sebagai XLSX, ODS, atau CSV, di portal customer
+maupun di dialog impor admin. Email langsung ke customer dan rekap H+1
+tetap ditunda.
+
+Keputusan yang menentukan bentuknya:
+
+- **`openspout/openspout` sudah ada di `composer.json` sejak awal dan tidak
+  dipakai di mana pun** — kemungkinan dipasang untuk ekspor XLSX Fase 4
+  lalu terlupakan. Jadi tidak ada dependensi baru. PhpSpreadsheet sengaja
+  tidak dipertimbangkan: ia memuat seluruh buku kerja ke memori, dan daftar
+  500 tamu di hosting bersama adalah persis kasus yang membuatnya jatuh.
+- **Baris tidak pernah dirangkai ulang jadi teks.** Sebelumnya `run()`
+  menerima string dan job antrean mem-*parse* ulang. Nama di daftar tamu
+  Indonesia sering mengandung koma ("Bpk. Budi, S.E."), dan merangkainya
+  ulang jadi teks berkoma akan memecah satu nama jadi dua kolom — diam-diam,
+  dan baru ketahuan setelah undangannya dikirim. Karena itu
+  `guest_imports.raw` (text) diganti `rows` (jsonb): parsing terjadi sekali,
+  sumbernya tidak lagi jadi urusan job.
+- **Kolom dikenali dari urutan, bukan judulnya.** Orang menamai kolomnya
+  "No HP", "Telepon", "WA", "Kontak". Menebak-nebak judul hanya memindahkan
+  kegagalannya ke tempat yang lebih sulit dilihat.
+- **Baris judul dibuang** lewat daftar kata di `GuestImporter::JUDUL`. Tanpa
+  ini, undangan pertama ditujukan kepada tamu bernama "Nama".
+- **Hanya lembar pertama yang dibaca.** Buku kerja tamu biasanya punya
+  lembar lain berisi catatan atau denah meja; mengimpornya diam-diam lebih
+  buruk daripada melewatkannya.
+- **Sel angka ditangani sendiri.** `081234567890` yang diketik di Excel
+  tersimpan sebagai angka — nol depannya sudah hilang di dalam berkasnya,
+  dan tanpa penanganan khusus ia terbaca `8.1234567890E+10`.
+  `PhoneNormalizer` sudah mengembalikan awalan 62 untuk nomor tanpa nol,
+  jadi yang perlu dipastikan hanya pencetakan tanpa notasi ilmiah.
+- **Berkas dan tempelan saling meniadakan di UI.** Kalau keduanya terkirim
+  server memakai berkasnya, dan textarea yang masih terisi membuat orang
+  mengira tempelannya ikut masuk.
+
+Yang **tidak** dikerjakan, dan sebaiknya diketahui:
+
+- **Isi berkas tidak dipratinjau.** Pratinjau 10 baris hanya untuk tempelan
+  teks; untuk berkas, hasilnya baru terlihat setelah impor dijalankan.
+  Mempratinjau berkas berarti mengunggahnya dua kali.
+- **Kategori hanya dicocokkan, tidak dibuat.** Kolom kategori yang isinya
+  belum ada sebagai kategori di undangan itu diabaikan, bukan dibuatkan
+  kategori baru — perilaku lama, tidak diubah di sini.
+
+Diverifikasi di peramban dengan XLSX sungguhan, di admin dan di portal:
+"Bpk. Hartono, S.H." masuk dengan komanya utuh, nomor yang tersimpan
+sebagai angka jadi `6281298765433`, kuota 6 bertahan, dan baris judul
+dilewati.
