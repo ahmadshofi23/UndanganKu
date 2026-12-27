@@ -676,3 +676,66 @@ Catatan teknis:
   seret saja tidak bisa dipakai lewat papan ketik.
 - `ThemeResolver::CANONICAL_ORDER` dijadikan publik dan dipakai ulang oleh
   `SectionCatalog`, bukan disalin.
+
+### 3.3 — SELESAI (28 Desember 2026)
+
+Panel opsi per section di builder, dibangkitkan dari `supports.options`
+registry: 52 kontrol di 19 section, masing-masing dengan jenis kontrol yang
+sesuai (sakelar, pilihan, teks, angka, penggeser, daftar section).
+
+Keputusan:
+
+- **Registry tidak cukup untuk membangkitkan panel sendirian.** Ia hanya
+  menyimpan nama opsi dan nilai bawaannya — dari situ saja panel tidak tahu
+  bedanya `"bottom"` sebagai salah satu dari empat pilihan dengan `"bottom"`
+  sebagai teks bebas. `OptionSchema` menambahkan jenis kontrol, label
+  Indonesia, dan daftar nilai yang sah. Daftar pilihannya **diambil dari apa
+  yang benar-benar dibaca partial Blade dan CSS undangan**, bukan dari
+  kemungkinan yang terbayangkan — pilihan yang tidak punya aturan CSS akan
+  tampil sebagai "tidak terjadi apa-apa".
+- **`options` hanya menyimpan yang menyimpang dari bawaan.** Menyalin seluruh
+  bawaan ke konfigurasi tema akan membekukannya: memperbaiki sebuah bawaan di
+  registry nanti tidak akan sampai ke tema mana pun. Tiap kontrol yang sedang
+  menyimpang punya tautan "Kembalikan ke bawaan".
+- **Nilai di luar jangkauan dijepit, bukan ditolak**; nilai yang jenisnya
+  salah dibuang diam-diam dan section kembali memakai bawaan varian. Angka
+  yang meleset sedikit dari penggeser tidak layak menggagalkan penyimpanan
+  seluruh susunan section.
+- **Section yang opsinya tidak dikirim mempertahankan yang tersimpan**, supaya
+  penyimpanan parsial tidak diam-diam mengembalikan semuanya ke bawaan.
+- **Section melayang ikut bisa dipilih** untuk dibuka panel opsinya; versi
+  pertama hanya memberi tombol pilih pada baris yang bisa diseret, sehingga
+  posisi musik, tujuan navigasi, dan kerapatan partikel tidak bisa disentuh
+  sama sekali.
+
+Temuan di luar rencana: **sembilan opsi terdaftar di registry yang tidak
+dibaca satu pun partial, JS, atau controller.** Membangkitkan panel langsung
+dari daftar itu akan memberi admin sembilan tombol yang tidak mengubah apa
+pun — persis kesalahan `usage_count` di 3.1, tapi sembilan kali. Ditangani
+satu per satu, bukan diseragamkan:
+
+- **Dibuang dari registry (6):** `countdown.labels` (platform hanya bahasa
+  Indonesia), `particles.color` (tidak ada aturan CSS-nya), `video.provider`
+  (sudah dideteksi dari URL oleh `VideoEmbed`, dan penyetelan manual hanya
+  bisa bertabrakan dengannya), `video.autoplay` dan `gallery.autoplay`
+  (diblokir peramban / melawan `prefers-reduced-motion` dan lightbox),
+  `music.show_title` (tidak ada sumber judul lagunya).
+- **Dipasang (1):** `rsvp.success_text`, lewat `data-success-text` yang
+  dibaca modul RSVP.
+- **Diakui belum didukung (2):** `wishes.per_page` dan `gift.show_address`
+  butuh pemasangan di luar 3.3 — `per_page` dibaca `RenderContextFactory`
+  yang berjalan sebelum section di-resolve, `show_address` dibaca endpoint
+  hadiah yang tidak punya konteks tema. Keduanya **tidak diberi kontrol tapi
+  disebutkan apa adanya** di panel, supaya daftar di registry dan apa yang
+  terlihat admin tidak menyimpang tanpa ada yang tahu.
+
+Ikut diperbaiki: `rsvp-inline` mengabaikan `closed_text` dan `show_message`
+dan tidak mengirim `data-max-headcount` — tiga opsi yang hanya setengah
+terpasang, hanya di satu dari dua varian RSVP.
+
+Catatan teknis: **jsonb PostgreSQL tidak menyimpan urutan kunci** (ia
+mengurutkannya sendiri menurut panjang lalu abjad), jadi test yang
+membandingkan opsi tersimpan memakai `toEqual`, bukan `toBe`.
+
+Menjalankan ulang `SectionVariantSeeder` wajib setelah perubahan ini: enam
+opsi yang dibuang masih ada di kolom `supports` sampai seeder dijalankan.

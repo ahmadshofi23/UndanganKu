@@ -5,7 +5,9 @@ import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-vue-next';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
+import UiInput from '../../../Components/Ui/UiInput.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
+import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
 
 const props = defineProps({
     theme: { type: Object, required: true },
@@ -174,6 +176,76 @@ function toggle(key) {
     kotor.value = true;
 }
 
+// --- Opsi ----------------------------------------------------------------
+/*
+ * `options` hanya menyimpan yang menyimpang dari bawaan varian. Menyalin
+ * seluruh bawaan ke dalam konfigurasi tema akan membekukannya: memperbaiki
+ * sebuah bawaan di registry nanti tidak akan sampai ke tema mana pun.
+ */
+function nilaiOpsi(section, field) {
+    return Object.hasOwn(section.options ?? {}, field.key)
+        ? section.options[field.key]
+        : field.default;
+}
+
+function pakaiBawaan(section, field) {
+    return !Object.hasOwn(section.options ?? {}, field.key);
+}
+
+function aturOpsi(key, field, nilai) {
+    const ubah = (daftar) =>
+        daftar.map((s) =>
+            s.key === key ? { ...s, options: { ...(s.options ?? {}), [field.key]: nilai } } : s,
+        );
+
+    urut.value = ubah(urut.value);
+    floating.value = ubah(floating.value);
+    kotor.value = true;
+}
+
+function kembalikanBawaan(key, field) {
+    const ubah = (daftar) =>
+        daftar.map((s) => {
+            if (s.key !== key) {
+                return s;
+            }
+
+            const { [field.key]: _buang, ...sisa } = s.options ?? {};
+
+            return { ...s, options: sisa };
+        });
+
+    urut.value = ubah(urut.value);
+    floating.value = ubah(floating.value);
+    kotor.value = true;
+}
+
+// Tujuan navigasi bawah hanya masuk akal untuk section yang benar-benar
+// terpasang dan menyala di tema ini.
+const tujuanNavigasi = computed(() =>
+    urut.value.filter((s) => s.enabled).map((s) => ({ value: s.key, label: s.label })),
+);
+
+function dalamDaftar(section, field, nilai) {
+    const daftar = nilaiOpsi(section, field);
+
+    return Array.isArray(daftar) && daftar.includes(nilai);
+}
+
+function togglePilihan(section, field, nilai) {
+    const daftar = nilaiOpsi(section, field);
+    const sekarang = Array.isArray(daftar) ? daftar : [];
+    const baru = sekarang.includes(nilai)
+        ? sekarang.filter((v) => v !== nilai)
+        : [...sekarang, nilai];
+
+    if (field.max && baru.length > field.max) {
+        return;
+    }
+
+    aturOpsi(section.key, field, baru);
+}
+
 function simpan() {
     menyimpan.value = true;
 
@@ -184,6 +256,7 @@ function simpan() {
                 key: s.key,
                 variant: s.variant,
                 enabled: s.enabled,
+                options: s.options ?? {},
             })),
         },
         {
@@ -201,6 +274,11 @@ function simpan() {
 const sectionTerpilih = computed(
     () => [...urut.value, ...floating.value].find((s) => s.key === terpilih.value) ?? null,
 );
+
+const opsiTerpilih = computed(() =>
+    sectionTerpilih.value ? (definisi(sectionTerpilih.value.key)?.options ?? []) : [],
+);
+
 </script>
 
 <template>
@@ -394,12 +472,16 @@ const sectionTerpilih = computed(
                             :key="s.key"
                             class="flex flex-wrap items-center gap-3 rounded-md bg-white p-3 ring-1 ring-inset ring-neutral-200"
                         >
-                            <span
-                                class="min-w-0 flex-1 font-medium"
+                            <!-- Dapat dipilih seperti baris biasa: section melayang
+                                 juga punya opsi (posisi, kerapatan, tujuan navigasi). -->
+                            <button
+                                type="button"
+                                class="min-w-0 flex-1 text-left font-medium"
                                 :class="s.enabled ? 'text-neutral-900' : 'text-neutral-400'"
+                                @click="terpilih = s.key"
                             >
                                 {{ s.label }}
-                            </span>
+                            </button>
 
                             <div class="w-48 shrink-0">
                                 <UiSelect
@@ -456,15 +538,131 @@ const sectionTerpilih = computed(
 
                 <UiCard v-if="sectionTerpilih">
                     <h2 class="font-display text-lg text-neutral-900">
-                        {{ sectionTerpilih.label }}
+                        Opsi {{ sectionTerpilih.label }}
                     </h2>
-                    <dl class="mt-3 flex flex-col gap-2 text-sm">
-                        <div>
-                            <dt class="text-neutral-600">Varian</dt>
-                            <dd class="text-neutral-800">
-                                {{ namaVarian(sectionTerpilih.key, sectionTerpilih.variant) }}
-                            </dd>
+                    <p class="mt-1 text-sm text-neutral-600">
+                        Varian {{ namaVarian(sectionTerpilih.key, sectionTerpilih.variant) }}
+                    </p>
+
+                    <div
+                        v-if="opsiTerpilih.length > 0"
+                        class="mt-4 flex flex-col gap-5"
+                        :inert="!version.editable || undefined"
+                    >
+                        <div v-for="field in opsiTerpilih" :key="field.key" class="flex flex-col gap-1.5">
+                            <!-- Sakelar: labelnya sendiri sudah kalimat, jadi tanpa label kedua. -->
+                            <label v-if="field.type === 'bool'" class="flex items-start gap-2.5">
+                                <input
+                                    type="checkbox"
+                                    class="mt-0.5 size-5 shrink-0 rounded border-neutral-200 text-sage-500"
+                                    :checked="nilaiOpsi(sectionTerpilih, field) === true"
+                                    @change="aturOpsi(sectionTerpilih.key, field, $event.target.checked)"
+                                />
+                                <span class="text-sm font-medium text-neutral-800">{{ field.label }}</span>
+                            </label>
+
+                            <UiSelect
+                                v-else-if="field.type === 'select'"
+                                :label="field.label"
+                                :options="field.choices"
+                                :model-value="nilaiOpsi(sectionTerpilih, field)"
+                                @update:model-value="aturOpsi(sectionTerpilih.key, field, $event)"
+                            />
+
+                            <UiTextarea
+                                v-else-if="field.type === 'textarea'"
+                                :label="field.label"
+                                :rows="3"
+                                :maxlength="1000"
+                                :model-value="nilaiOpsi(sectionTerpilih, field) ?? ''"
+                                @update:model-value="aturOpsi(sectionTerpilih.key, field, $event)"
+                            />
+
+                            <UiInput
+                                v-else-if="field.type === 'number'"
+                                type="number"
+                                :label="field.label"
+                                :min="field.min"
+                                :max="field.max"
+                                :model-value="nilaiOpsi(sectionTerpilih, field) ?? ''"
+                                @update:model-value="
+                                    aturOpsi(sectionTerpilih.key, field, Number($event))
+                                "
+                            />
+
+                            <div v-else-if="field.type === 'range'" class="flex flex-col gap-1.5">
+                                <label class="flex items-baseline justify-between text-sm font-medium text-neutral-800">
+                                    <span>{{ field.label }}</span>
+                                    <span class="tabular-nums text-neutral-600">
+                                        {{ nilaiOpsi(sectionTerpilih, field) }}
+                                    </span>
+                                </label>
+                                <input
+                                    type="range"
+                                    class="w-full accent-sage-500"
+                                    :min="field.min"
+                                    :max="field.max"
+                                    :step="field.step ?? 0.05"
+                                    :value="nilaiOpsi(sectionTerpilih, field)"
+                                    @input="
+                                        aturOpsi(sectionTerpilih.key, field, Number($event.target.value))
+                                    "
+                                />
+                            </div>
+
+                            <fieldset v-else-if="field.type === 'sections'" class="flex flex-col gap-1.5">
+                                <legend class="text-sm font-medium text-neutral-800">
+                                    {{ field.label }}
+                                </legend>
+                                <label
+                                    v-for="pilihan in tujuanNavigasi"
+                                    :key="pilihan.value"
+                                    class="flex items-center gap-2.5 text-sm text-neutral-800"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        class="size-5 rounded border-neutral-200 text-sage-500"
+                                        :checked="dalamDaftar(sectionTerpilih, field, pilihan.value)"
+                                        @change="togglePilihan(sectionTerpilih, field, pilihan.value)"
+                                    />
+                                    {{ pilihan.label }}
+                                </label>
+                            </fieldset>
+
+                            <UiInput
+                                v-else
+                                :label="field.label"
+                                :model-value="nilaiOpsi(sectionTerpilih, field) ?? ''"
+                                @update:model-value="aturOpsi(sectionTerpilih.key, field, $event)"
+                            />
+
+                            <p v-if="field.hint" class="text-sm text-neutral-600">{{ field.hint }}</p>
+
+                            <button
+                                v-if="version.editable && !pakaiBawaan(sectionTerpilih, field)"
+                                type="button"
+                                class="self-start text-sm text-sage-700 underline underline-offset-2"
+                                @click="kembalikanBawaan(sectionTerpilih.key, field)"
+                            >
+                                Kembalikan ke bawaan
+                            </button>
                         </div>
+                    </div>
+
+                    <p v-else class="mt-3 text-sm text-neutral-600">
+                        Section ini tidak punya opsi — tampilannya sepenuhnya ditentukan varian dan
+                        token tema.
+                    </p>
+
+                    <p
+                        v-if="definisi(sectionTerpilih.key)?.unsupportedOptions?.length"
+                        class="mt-4 rounded-md bg-warning/10 px-3 py-2 text-sm text-warning"
+                    >
+                        Belum didukung engine, jadi belum diberi kontrol:
+                        {{ definisi(sectionTerpilih.key).unsupportedOptions.join(', ') }}.
+                    </p>
+
+                    <dl class="mt-4 flex flex-col gap-2 border-t border-neutral-200 pt-4 text-sm">
                         <div v-if="definisi(sectionTerpilih.key)?.requires?.length">
                             <dt class="text-neutral-600">Butuh data</dt>
                             <dd class="text-neutral-800">
@@ -476,7 +674,7 @@ const sectionTerpilih = computed(
                             <dd class="text-neutral-800">{{ definisi(sectionTerpilih.key).minPhotos }}</dd>
                         </div>
                     </dl>
-                    <p class="mt-3 text-sm text-neutral-600">
+                    <p class="mt-2 text-sm text-neutral-600">
                         Section dilewati diam-diam saat render bila data yang dibutuhkan belum ada,
                         bukan menampilkan ruang kosong.
                     </p>

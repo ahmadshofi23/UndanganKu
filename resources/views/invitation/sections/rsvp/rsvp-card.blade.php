@@ -13,7 +13,8 @@
     @else
         <form class="uk-card uk-rsvp__form uk-reveal" data-uk-rsvp
               data-endpoint="{{ route('invitation.rsvp', ['slug' => $ctx->invitation->slug]) }}"
-              data-max-headcount="{{ $maxHeadcount }}">
+              data-max-headcount="{{ $maxHeadcount }}"
+              @isset($o['success_text']) data-success-text="{{ $o['success_text'] }}" @endisset>
 
             <p class="uk-rsvp__intro">{{ __('invitation.rsvp.intro') }}</p>
 

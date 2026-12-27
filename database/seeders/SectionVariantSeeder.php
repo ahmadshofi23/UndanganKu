@@ -133,10 +133,9 @@ class SectionVariantSeeder extends Seeder
                 ],
                 'requires' => ['events.primary.starts_at'],
                 'optional' => [],
-                'options' => ['show_calendar_button', 'labels', 'ongoing_text', 'finished_text'],
+                'options' => ['show_calendar_button', 'ongoing_text', 'finished_text'],
                 'defaults' => [
                     'show_calendar_button' => true,
-                    'labels' => 'id',
                     'ongoing_text' => 'Acara sedang berlangsung',
                     'finished_text' => 'Terima kasih atas doa dan restunya',
                 ],
@@ -171,12 +170,11 @@ class SectionVariantSeeder extends Seeder
                 ],
                 'requires' => ['media.gallery'],
                 'optional' => ['media.gallery.caption'],
-                'options' => ['columns', 'aspect', 'lightbox', 'autoplay', 'max_visible'],
+                'options' => ['columns', 'aspect', 'lightbox', 'max_visible'],
                 'defaults' => [
                     'columns' => 2,
                     'aspect' => 'portrait',
                     'lightbox' => true,
-                    'autoplay' => false,
                     'max_visible' => 9,
                 ],
             ],
@@ -272,8 +270,8 @@ class SectionVariantSeeder extends Seeder
                 ],
                 'requires' => ['settings.music.media_id'],
                 'optional' => [],
-                'options' => ['position', 'show_title', 'loop'],
-                'defaults' => ['position' => 'bottom-right', 'show_title' => false, 'loop' => true],
+                'options' => ['position', 'loop'],
+                'defaults' => ['position' => 'bottom-right', 'loop' => true],
             ],
             [
                 'key' => 'footer',
@@ -347,8 +345,8 @@ class SectionVariantSeeder extends Seeder
                 ],
                 'requires' => ['settings.video_url'],
                 'optional' => [],
-                'options' => ['provider', 'autoplay'],
-                'defaults' => ['provider' => 'youtube', 'autoplay' => false],
+                'options' => [],
+                'defaults' => [],
             ],
             [
                 'key' => 'instagram_filter',
@@ -383,8 +381,8 @@ class SectionVariantSeeder extends Seeder
                 ],
                 'requires' => [],
                 'optional' => [],
-                'options' => ['density', 'color'],
-                'defaults' => ['density' => 'low', 'color' => 'accent'],
+                'options' => ['density'],
+                'defaults' => ['density' => 'low'],
             ],
 
             // ------------------------------------------------------- Fase 4

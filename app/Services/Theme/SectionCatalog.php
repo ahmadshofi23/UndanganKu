@@ -47,7 +47,10 @@ class SectionCatalog
         'particles' => 'Partikel',
     ];
 
-    public function __construct(private readonly SectionRegistry $registry) {}
+    public function __construct(
+        private readonly SectionRegistry $registry,
+        private readonly OptionSchema $schema,
+    ) {}
 
     public function label(string $sectionKey): string
     {
@@ -83,6 +86,8 @@ class SectionCatalog
                 'minPhotos' => $first->min_photos,
                 'requires' => $this->registry->requirements($first),
                 'eventTypes' => $this->registry->eventTypes($first),
+                'options' => $this->options($key, $first),
+                'unsupportedOptions' => $this->unsupportedOptions($key, $first),
                 'variants' => $variants
                     ->map(fn (SectionVariant $v): array => [
                         'value' => $v->variant_key,
@@ -102,6 +107,92 @@ class SectionCatalog
         });
 
         return $sections;
+    }
+
+    /**
+     * Opsi satu section yang punya kontrol di builder.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function options(string $sectionKey, ?SectionVariant $variant = null): array
+    {
+        $variant ??= $this->registry->forSection($sectionKey)->first();
+
+        if ($variant === null) {
+            return [];
+        }
+
+        $fields = [];
+
+        foreach ($this->declared($variant) as $option) {
+            $field = $this->schema->for($sectionKey, $option, $variant->default_options[$option] ?? null);
+
+            if ($field !== null) {
+                $fields[] = $field;
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Opsi yang terdaftar tapi belum dibaca engine, disebutkan apa adanya.
+     *
+     * Menyembunyikannya diam-diam akan membuat daftar di registry dan apa
+     * yang terlihat admin menyimpang tanpa ada yang tahu.
+     *
+     * @return array<int, string>
+     */
+    public function unsupportedOptions(string $sectionKey, ?SectionVariant $variant = null): array
+    {
+        $variant ??= $this->registry->forSection($sectionKey)->first();
+
+        if ($variant === null) {
+            return [];
+        }
+
+        $belum = [];
+
+        foreach ($this->declared($variant) as $option) {
+            if (! $this->schema->supported($sectionKey, $option)) {
+                $belum[] = $this->schema->unsupportedLabel($sectionKey, $option);
+            }
+        }
+
+        return $belum;
+    }
+
+    /**
+     * Opsi yang sah saja, sudah dicocokkan jenisnya.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array<string, mixed>
+     */
+    public function sanitizeOptions(string $sectionKey, array $raw): array
+    {
+        $bersih = [];
+
+        foreach ($this->options($sectionKey) as $field) {
+            if (! array_key_exists($field['key'], $raw)) {
+                continue;
+            }
+
+            $nilai = $this->schema->coerce($field, $raw[$field['key']]);
+
+            if ($nilai !== null) {
+                $bersih[$field['key']] = $nilai;
+            }
+        }
+
+        return $bersih;
+    }
+
+    /** @return array<int, string> */
+    private function declared(SectionVariant $variant): array
+    {
+        $options = data_get($variant->supports, 'options', []);
+
+        return is_array($options) ? array_values(array_filter($options, 'is_string')) : [];
     }
 
     public function knows(string $sectionKey, string $variantKey): bool

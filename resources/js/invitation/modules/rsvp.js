@@ -49,7 +49,9 @@ function setup(form) {
         try {
             const response = await postJson(form.dataset.endpoint, payload);
 
-            say(response.message, 'success');
+            // Tema boleh menetapkan kalimat suksesnya sendiri; bila tidak,
+            // pesan dari server yang dipakai.
+            say(form.dataset.successText || response.message, 'success');
 
             const message = form.querySelector('textarea[name="message"]');
             if (message) message.value = '';

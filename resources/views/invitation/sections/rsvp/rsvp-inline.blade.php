@@ -7,10 +7,14 @@
     <h2 class="uk-section__title uk-reveal">{{ __('invitation.rsvp.title') }}</h2>
 
     @if (! $enabled)
-        <p class="uk-rsvp__closed">{{ $ctx->preview ? __('invitation.preview.notice') : __('invitation.rsvp.closed') }}</p>
+        <p class="uk-rsvp__closed">
+            {{ $ctx->preview ? __('invitation.preview.notice') : ($o['closed_text'] ?? __('invitation.rsvp.closed')) }}
+        </p>
     @else
         <form class="uk-rsvp__form uk-reveal" data-uk-rsvp
-              data-endpoint="{{ route('invitation.rsvp', ['slug' => $ctx->invitation->slug]) }}">
+              data-endpoint="{{ route('invitation.rsvp', ['slug' => $ctx->invitation->slug]) }}"
+              data-max-headcount="{{ $maxHeadcount }}"
+              @isset($o['success_text']) data-success-text="{{ $o['success_text'] }}" @endisset>
 
             <label class="uk-field">
                 <span class="uk-field__label">{{ __('invitation.rsvp.name') }}</span>
@@ -40,10 +44,12 @@
                 </label>
             @endif
 
-            <label class="uk-field">
-                <span class="uk-field__label">{{ __('invitation.rsvp.message') }}</span>
-                <textarea class="uk-input" name="message" rows="3" maxlength="1000"></textarea>
-            </label>
+            @if ($o['show_message'] ?? true)
+                <label class="uk-field">
+                    <span class="uk-field__label">{{ __('invitation.rsvp.message') }}</span>
+                    <textarea class="uk-input" name="message" rows="3" maxlength="1000"></textarea>
+                </label>
+            @endif
 
             <div class="uk-honeypot" aria-hidden="true">
                 <label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>

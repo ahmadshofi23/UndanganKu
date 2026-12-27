@@ -82,15 +82,17 @@ class ThemeBuilderController extends Controller
             'sections.*.key' => ['required', 'string', 'max:40'],
             'sections.*.variant' => ['required', 'string', 'max:60'],
             'sections.*.enabled' => ['required', 'boolean'],
+            'sections.*.options' => ['sometimes', 'array'],
         ]);
 
-        /** @var array<int, array{key: string, variant: string, enabled: bool}> $kiriman */
+        /** @var array<int, array{key: string, variant: string, enabled: bool, options?: array<string, mixed>}> $kiriman */
         $kiriman = $validated['sections'];
 
         $this->guardSections($kiriman);
 
-        // Opsi tidak ikut dikirim builder tahap ini, jadi diambil dari draf
-        // yang ada. Opsi melekat pada section, bukan pada varian — semua
+        // Section yang opsinya tidak dikirim mempertahankan yang tersimpan,
+        // supaya penyimpanan parsial tidak diam-diam mengembalikan semuanya
+        // ke bawaan. Opsi melekat pada section, bukan pada varian — semua
         // varian satu section menerima daftar opsi yang sama — sehingga
         // berganti varian tidak membuat opsinya basi.
         $lama = collect($themeVersion->sections())->keyBy(fn (array $s): string => (string) ($s['key'] ?? ''));
@@ -103,7 +105,9 @@ class ThemeBuilderController extends Controller
                 'variant' => $section['variant'],
                 'order' => $i + 1,
                 'enabled' => $section['enabled'],
-                'options' => $lama->get($section['key'])['options'] ?? [],
+                'options' => isset($section['options'])
+                    ? $this->catalog->sanitizeOptions($section['key'], $section['options'])
+                    : ($lama->get($section['key'])['options'] ?? []),
             ];
         }
 
@@ -171,12 +175,13 @@ class ThemeBuilderController extends Controller
                 'label' => $this->catalog->label((string) $s['key']),
                 'variant' => (string) $s['variant'],
                 'enabled' => ($s['enabled'] ?? true) !== false,
+                'options' => is_array($s['options'] ?? null) ? $s['options'] : [],
             ])
             ->all();
     }
 
     /**
-     * @param  array<int, array{key: string, variant: string, enabled: bool}>  $sections
+     * @param  array<int, array{key: string, variant: string, enabled: bool, options?: array<string, mixed>}>  $sections
      *
      * @throws ValidationException
      */
