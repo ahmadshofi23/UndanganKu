@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\CustomerEmailController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\GuestImportController;
@@ -209,6 +210,7 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::post('pesanan/{order}/status', OrderStatusController::class)->name('orders.status');
         Route::post('pesanan/{order}/pembayaran', PaymentRecordController::class)->name('orders.payment');
         Route::patch('pesanan/{order}/catatan', OrderNotesController::class)->name('orders.notes');
+        Route::post('pesanan/{order}/email', [CustomerEmailController::class, 'store'])->name('orders.email');
         Route::post('pesanan/{order}/tautan', [MagicLinkController::class, 'store'])->name('orders.links.store');
         Route::delete('pesanan/{order}/tautan/{link}', [MagicLinkController::class, 'destroy'])->name('orders.links.destroy');
 

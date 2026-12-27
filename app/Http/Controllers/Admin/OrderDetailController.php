@@ -11,6 +11,7 @@ use App\Models\InvitationLink;
 use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\PaymentRecord;
+use App\Services\Notification\CustomerEmail;
 use App\Services\Notification\CustomerMessages;
 use App\Services\Order\PhoneNormalizer;
 use App\Services\Order\WhatsAppMessage;
@@ -23,13 +24,14 @@ class OrderDetailController extends Controller
         Order $order,
         WhatsAppMessage $whatsapp,
         CustomerMessages $messages,
+        CustomerEmail $email,
     ): Response {
         $this->authorize('view', $order);
 
         $order->load(['client', 'package', 'theme', 'promoCode', 'invitation', 'payments.recorder', 'events.actor']);
 
         return Inertia::render('Admin/Orders/Detail', [
-            'order' => $this->summary($order, $whatsapp, $messages),
+            'order' => $this->summary($order, $whatsapp, $messages, $email),
             'timeline' => $this->timeline($order),
             'payments' => $this->payments($order),
             'warnings' => $this->warnings($order),
@@ -42,9 +44,14 @@ class OrderDetailController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function summary(Order $order, WhatsAppMessage $whatsapp, CustomerMessages $messages): array
-    {
+    private function summary(
+        Order $order,
+        WhatsAppMessage $whatsapp,
+        CustomerMessages $messages,
+        CustomerEmail $email,
+    ): array {
         $paid = (int) $order->payments->sum('amount');
+        $terkirim = $email->history($order);
 
         return [
             'id' => $order->id,
@@ -91,7 +98,22 @@ class OrderDetailController extends Controller
             ],
 
             'links' => $this->links($order),
-            'messages' => $messages->for($order),
+            /*
+             * Tiap pesan membawa keadaan emailnya: bisa dikirim atau tidak,
+             * dan kapan terakhir dikirim. Tanpa yang kedua, admin tidak
+             * punya cara membedakan "belum dikirim" dari "sudah dikirim
+             * kemarin", dan customer menerima pengingat yang sama tiga kali.
+             */
+            'messages' => array_map(
+                fn (array $message): array => [
+                    ...$message,
+                    'email_sendable' => $email->sendable($order, $message['key']),
+                    'email_sent' => $terkirim[$message['key']] ?? null,
+                ],
+                $messages->for($order),
+            ),
+
+            'customer_email' => $order->client->email,
         ];
     }
 

@@ -187,9 +187,9 @@ Email memakai tata letak tabel tanpa gambar latar dan tanpa pixel pelacak,
 dijalankan lewat antrean. Perintahnya `php artisan undanganku:kirim-pengingat`
 (ada `--dry-run`), dijadwalkan harian pukul 08.00 WIB.
 
-Belum dikerjakan dari rancangan dokumen 13: surat langsung ke alamat email
-customer (`clients.email` masih opsional dan kanal utamanya WhatsApp), serta
-rekap H+1 setelah acara.
+Belum dikerjakan dari rancangan dokumen 13: rekap H+1 setelah acara.
+~~Surat langsung ke alamat email customer~~ → **selesai**
+(28 Desember 2026), lihat bagian di bawah.
 
 ### 2.8 — SELESAI (27 Desember 2026)
 
@@ -1155,3 +1155,58 @@ Diverifikasi di peramban dengan XLSX sungguhan, di admin dan di portal:
 "Bpk. Hartono, S.H." masuk dengan komanya utuh, nomor yang tersimpan
 sebagai angka jadi `6281298765433`, kuota 6 bertahan, dan baris judul
 dilewati.
+
+
+## Email ke customer — SELESAI (28 Desember 2026)
+
+Tautan portal dan kabar status pesanan bisa dikirim ke alamat email
+customer, dari kartu "Pesan Siap Kirim" yang sudah ada di halaman pesanan.
+Rekap H+1 setelah acara tetap ditunda.
+
+Keputusan yang menentukan bentuknya:
+
+- **Dikirim admin, bukan otomatis saat status berubah.** Pada WhatsApp itu
+  keterpaksaan (tidak ada API); pada email itu pilihan. Alasannya dua.
+  Pertama, kanal utamanya tetap WhatsApp — kirim otomatis berarti customer
+  menerima hal yang sama dua kali dan admin kehilangan kendali kapan
+  masing-masing dikirim. Kedua, dan ini yang menentukan: **tautan portal
+  adalah tautan pembawa**. Siapa pun yang memegangnya bisa mengubah
+  undangan. Alamat email yang salah ketik saat pesanan masuk akan
+  menyerahkannya diam-diam, tanpa seorang pun tahu. Admin yang menekan
+  kirim berarti ada manusia yang melihat alamatnya lebih dulu — karena itu
+  pula ada dialog konfirmasi yang menyebut alamat tujuannya.
+- **Teks email ditulis terpisah dari teks WhatsApp**, memakai kunci dan
+  penggantian yang sama. Teks WhatsApp disusun untuk ruang chat: baris
+  pendek, emoji, tautan telanjang. Dipindah apa adanya ke email, tautannya
+  jadi baris mentah dan nadanya terbaca seperti pesan yang salah kamar.
+  Tautannya sendiri diambil lewat `CustomerMessages::actionUrl()`, dari
+  replacements yang sama, supaya email dan WhatsApp tidak pernah menunjuk
+  ke tempat berbeda.
+- **Tabel `order_emails` mencatat apa yang sudah dikirim**, beserta
+  alamatnya saat itu. Bukan untuk audit: tanpa ini tidak ada cara
+  membedakan "belum dikirim" dari "sudah dikirim kemarin", dan yang terjadi
+  adalah customer menerima pengingat yang sama tiga kali atau tidak sama
+  sekali. Alamatnya ikut disimpan karena alamat customer bisa diperbaiki
+  setelah email terkirim, dan catatan yang ikut berubah tidak lagi mencatat
+  apa pun.
+- **Tanpa alamat email, tombolnya tidak muncul** dan panel menjelaskan
+  kenapa, bukan menampilkan tombol yang gagal saat ditekan.
+
+Satu cacat lama yang ketahuan karena pekerjaan ini:
+
+- **Pesan WhatsApp `published` mengirim customer ke URL admin.** Teksnya
+  memuat `route('admin.guests.message')` — halaman di dalam grup admin,
+  dengan login dan 2FA. Customer yang menekannya mendarat di halaman login,
+  dan tidak ada yang pernah melaporkannya karena pesan itu dikirim manual
+  dan jarang dibaca ulang. Lebih dari itu, halaman tersebut memang bukan
+  urusan customer: di model bisnis ini **admin** yang menyiapkan dan
+  membagikan tautan per tamu. Barisnya diganti kalimat yang menyatakan
+  tautan tamu dikirim terpisah. Kalau maksud aslinya berbeda — customer
+  yang membagikan sendiri — baris itu perlu diganti tautan yang memang bisa
+  dibuka customer, bukan dikembalikan apa adanya.
+
+Diverifikasi di peramban dengan `MAIL_MAILER=log`: email terkirim ke alamat
+customer, subjeknya memuat kode pesanan, tombolnya menuju tautan portal
+yang sama dengan pesan WhatsApp, panel berubah jadi "Email terakhir ke …",
+dan di seluruh badan email hanya ada dua URL — tautan portal dan halaman
+cek pesanan. Tidak ada URL admin.

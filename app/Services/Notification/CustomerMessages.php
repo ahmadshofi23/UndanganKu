@@ -95,8 +95,34 @@ class CustomerMessages
             : "https://wa.me/{$phone}?text=".rawurlencode($text);
     }
 
+    /**
+     * Tautan utama yang dituju pesan ini.
+     *
+     * Di WhatsApp tautannya ikut di dalam teks; di email ia jadi tombol,
+     * jadi perlu diambil tersendiri. Kuncinya diambil dari replacements
+     * yang sama supaya WhatsApp dan email tidak pernah menunjuk ke tempat
+     * yang berbeda.
+     */
+    public function actionUrl(Order $order, string $key): ?string
+    {
+        $replacements = $this->replacements($order, $key);
+
+        if ($replacements === null) {
+            return null;
+        }
+
+        $field = match ($key) {
+            'paid', 'intake_reminder' => 'intake_url',
+            'review_ready' => 'review_url',
+            'published' => 'invitation_url',
+            default => null,
+        };
+
+        return $field === null ? null : ($replacements[$field] ?? null);
+    }
+
     /** @return array<string, string>|null */
-    private function replacements(Order $order, string $key): ?array
+    public function replacements(Order $order, string $key): ?array
     {
         $invitation = $order->invitation;
         $base = [
@@ -122,7 +148,6 @@ class CustomerMessages
             'published' => $invitation === null ? null : [
                 ...$base,
                 'invitation_url' => route('invitation.show', ['slug' => $invitation->slug]),
-                'guest_share_url' => route('admin.guests.message', $invitation),
                 'expires_at' => $invitation->expires_at?->translatedFormat('j F Y') ?? 'pemberitahuan berikutnya',
             ],
 

@@ -94,6 +94,35 @@ watch(notes, (value) => {
 /* --- magic link --- */
 const tersalin = ref(null);
 
+/*
+ * Email dikirim admin, bukan otomatis saat status berubah: kanal utamanya
+ * tetap WhatsApp, dan tautan portal adalah tautan pembawa — alamat yang
+ * salah ketik akan menyerahkan hak ubah undangan diam-diam.
+ */
+const mengirim = ref(null);
+const konfirmasiEmail = ref(null);
+
+/*
+ * Dikonfirmasi dulu: email terkirim tidak bisa ditarik kembali, dan yang
+ * dikirim memuat tautan yang memberi hak ubah undangan.
+ */
+function kirimEmail(message) {
+    konfirmasiEmail.value = message;
+}
+
+function lanjutkanEmail() {
+    const message = konfirmasiEmail.value;
+
+    mengirim.value = message.key;
+    konfirmasiEmail.value = null;
+
+    router.post(
+        route('admin.orders.email', props.order.code),
+        { key: message.key },
+        { preserveScroll: true, onFinish: () => (mengirim.value = null) },
+    );
+}
+
 async function salinPesan(message) {
     await navigator.clipboard.writeText(message.text);
     tersalin.value = message.key;
@@ -297,12 +326,36 @@ const METHODS = [
                                         @click="salinPesan(message)">
                                     {{ tersalin === message.key ? 'Tersalin' : 'Salin teks' }}
                                 </button>
+                                <button
+                                    v-if="message.email_sendable"
+                                    type="button"
+                                    class="min-h-11 rounded-md px-3 py-2 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50 disabled:opacity-50"
+                                    :disabled="mengirim === message.key"
+                                    @click="kirimEmail(message)"
+                                >
+                                    {{ mengirim === message.key ? 'Mengirim…' : 'Kirim email' }}
+                                </button>
                                 <a :href="message.url" target="_blank" rel="noopener"
                                    class="min-h-11 rounded-md bg-sage-500 px-3 py-2 text-sm text-white hover:bg-sage-600">
                                     Kirim WhatsApp
                                 </a>
                             </div>
                         </div>
+
+                        <!--
+                            Kapan terakhir dikirim, bukan sekadar "sudah":
+                            tanpa waktunya admin tetap tidak tahu apakah
+                            pengingat kemarin perlu diulang hari ini.
+                        -->
+                        <p v-if="message.email_sent"
+                           class="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-600">
+                            Email terakhir ke {{ message.email_sent.email }} ·
+                            {{ waktu(message.email_sent.at) }}
+                        </p>
+                        <p v-else-if="!message.email_sendable && !order.customer_email"
+                           class="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-600">
+                            Customer ini belum punya alamat email, jadi hanya bisa lewat WhatsApp.
+                        </p>
                         <pre class="max-h-44 overflow-auto px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap text-neutral-800">{{ message.text }}</pre>
                     </div>
                 </UiCard>
@@ -392,4 +445,29 @@ const METHODS = [
             <UiButton type="submit" form="cancel-form" variant="danger" :loading="statusForm.processing">Batalkan</UiButton>
         </template>
     </UiDialog>
+
+    <UiDialog
+        :open="konfirmasiEmail !== null"
+        title="Kirim email ke customer?"
+        size="sm"
+        @update:open="(terbuka) => terbuka || (konfirmasiEmail = null)"
+    >
+        <div v-if="konfirmasiEmail" class="flex flex-col gap-3 px-5 py-4">
+            <p class="text-sm text-neutral-800">
+                <span class="font-medium">{{ konfirmasiEmail.label }}</span>
+                akan dikirim ke
+                <span class="font-medium">{{ order.customer_email }}</span>.
+            </p>
+            <p class="text-sm text-neutral-600">
+                Email yang sudah terkirim tidak bisa ditarik kembali, dan isinya memuat
+                tautan yang memberi hak mengubah undangan. Pastikan alamatnya benar.
+            </p>
+        </div>
+
+        <template #footer>
+            <UiButton variant="ghost" @click="konfirmasiEmail = null">Batal</UiButton>
+            <UiButton @click="lanjutkanEmail">Kirim sekarang</UiButton>
+        </template>
+    </UiDialog>
+
 </template>

@@ -54,11 +54,74 @@ return [
         Link undangan:
         :invitation_url
 
-        Untuk membagikan ke tamu dengan nama masing-masing, gunakan halaman ini:
-        :guest_share_url
+        Tautan personal untuk tiap tamu kami siapkan dan kirimkan terpisah.
 
         Masa aktif sampai :expires_at. Terima kasih sudah mempercayakan undangannya kepada kami.
         TEKS,
+
+    ],
+
+    /*
+     * Versi email dari pesan yang sama.
+     *
+     * Ditulis terpisah, bukan memakai ulang teks WhatsApp: teks WhatsApp
+     * disusun untuk ruang chat — baris pendek, emoji, tautan telanjang.
+     * Dipindah apa adanya ke email, tautannya jadi baris mentah dan
+     * nadanya terbaca seperti pesan yang salah kamar.
+     */
+    'customer_email' => [
+
+        'paid' => [
+            'subject' => 'Pembayaran diterima — lengkapi data undangan :code',
+            'heading' => 'Pembayaran Anda sudah kami terima',
+            'body' => <<<'TEKS'
+            Terima kasih :client_name, pembayaran untuk pesanan :code sudah kami terima.
+
+            Langkah berikutnya tinggal melengkapi data undangan. Datanya tersimpan otomatis, jadi boleh diisi bertahap — tidak harus selesai sekali duduk.
+
+            Tautan ini berlaku sampai :expires_at.
+            TEKS,
+            'action' => 'Isi Data Undangan',
+        ],
+
+        'intake_reminder' => [
+            'subject' => 'Pengingat: data undangan :code belum lengkap',
+            'heading' => 'Data undangannya masih menunggu',
+            'body' => <<<'TEKS'
+            Halo :client_name, mengingatkan pesanan :code.
+
+            Baru terisi :completed dari :total langkah. Yang belum: :missing_steps.
+
+            Acara :couple tinggal :days_to_event hari lagi, jadi makin cepat datanya masuk makin lega waktu pengerjaannya. Tautan berlaku sampai :expires_at.
+            TEKS,
+            'action' => 'Lanjutkan Isi Data',
+        ],
+
+        'review_ready' => [
+            'subject' => 'Undangan :couple siap Anda cek',
+            'heading' => 'Undangan Anda sudah selesai disusun',
+            'body' => <<<'TEKS'
+            Halo :client_name, undangan :couple sudah selesai kami susun.
+
+            Silakan dicek. Kalau ada yang perlu diperbaiki, tekan tombol "Minta Revisi" di bagian yang bersangkutan — lebih mudah daripada dijelaskan lewat chat, dan tidak ada yang terlewat.
+
+            Jatah revisi paket :package: :revisions_left dari :revisions_quota.
+            TEKS,
+            'action' => 'Lihat Undangan',
+        ],
+
+        'published' => [
+            'subject' => 'Undangan :couple sudah aktif',
+            'heading' => 'Undangan Anda sudah aktif',
+            'body' => <<<'TEKS'
+            Undangan :couple sudah bisa dibagikan.
+
+            Tautan personal untuk tiap tamu kami siapkan dan kirimkan terpisah.
+
+            Masa aktif sampai :expires_at. Terima kasih sudah mempercayakan undangannya kepada kami.
+            TEKS,
+            'action' => 'Buka Undangan',
+        ],
 
     ],
 
