@@ -123,6 +123,15 @@ return [
             'action' => 'Buka Undangan',
         ],
 
+        'event_recap' => [
+            'subject' => 'Rekap acara :couple',
+            'heading' => 'Rekap acara :couple',
+            'intro' => <<<'TEKS'
+            Selamat :client_name, acara :couple sudah berlangsung kemarin. Berikut rangkuman dari undangan digitalnya.
+            TEKS,
+            'action' => 'Buka Halaman Undangan',
+        ],
+
     ],
 
     'labels' => [
@@ -157,6 +166,11 @@ return [
             'subject' => 'Masa aktif undangan :code berakhir :expires_at',
             'heading' => 'Masa aktif hampir habis',
         ],
+        'event_recap_sent' => [
+            'subject' => 'Rekap acara :couple sudah dikirim ke customer',
+            'heading' => 'Rekap H+1 terkirim',
+        ],
+
         'intake_stalled' => [
             'subject' => 'Pesanan :code belum ada datanya sejak :days hari lalu',
             'heading' => 'Pesanan tertahan',

@@ -6,9 +6,12 @@ namespace App\Console\Commands;
 
 use App\Enums\OrderStatus;
 use App\Mail\AdminOrderNotification;
+use App\Mail\CustomerEventRecap;
+use App\Models\Invitation;
 use App\Models\Order;
 use App\Models\OrderReminder;
 use App\Services\Notification\CustomerMessages;
+use App\Services\Notification\EventRecap;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -31,6 +34,14 @@ class SendScheduledRemindersCommand extends Command
 
     protected $description = 'Kirim pengingat untuk pesanan yang datanya belum masuk';
 
+    /**
+     * Sejauh mana ke belakang rekap masih dikirim.
+     *
+     * Rekap acara bulan lalu yang baru sampai hari ini bukan kabar baik,
+     * melainkan tanda sistemnya rusak. Lewat batas ini lebih baik diam.
+     */
+    private const RECAP_WINDOW = 7;
+
     /** Hari setelah masuk waiting_data → jenis pengingat. */
     private const STALLED_STEPS = [
         3 => 'intake_h3',
@@ -38,7 +49,7 @@ class SendScheduledRemindersCommand extends Command
         14 => 'intake_h14',
     ];
 
-    public function handle(CustomerMessages $messages): int
+    public function handle(CustomerMessages $messages, EventRecap $recap): int
     {
         $admin = config('undanganku.admin_email');
         $dry = (bool) $this->option('dry-run');
@@ -46,6 +57,7 @@ class SendScheduledRemindersCommand extends Command
         $sent += $this->stalledIntake($admin, $dry, $messages);
         $sent += $this->upcomingEvents($admin, $dry);
         $sent += $this->expiringInvitations($admin, $dry);
+        $sent += $this->postEventRecap($admin, $dry, $recap);
 
         $this->info($dry ? 'Selesai (dry-run, tidak ada yang dikirim).' : "Selesai. {$sent} pengingat dikirim.");
 
@@ -145,6 +157,105 @@ class SendScheduledRemindersCommand extends Command
                 .'tautannya berhenti bisa dibuka tamu.',
             ['expires_at' => $order->invitation?->expires_at?->translatedFormat('j F Y') ?? '-'],
         ]);
+    }
+
+    /**
+     * Rekap sehari setelah acara, dikirim ke customer.
+     *
+     * Satu-satunya surat ke customer yang berjalan sendiri. Itu disengaja:
+     * isinya tidak memuat tautan pembawa apa pun, hanya angka dan ucapan
+     * menuju halaman undangan yang memang publik — jadi alamat yang salah
+     * ketik tidak menyerahkan hak apa pun. Dan rekap yang baru dikirim
+     * seminggu kemudian karena menunggu admin menekan tombol bukan lagi
+     * rekap; momennya sudah lewat.
+     *
+     * Diambil semua acara yang sudah lewat dan belum pernah dikirimi,
+     * bukan hanya yang persis kemarin: perintah yang tidak berjalan sehari
+     * tidak boleh membuat rekap hilang selamanya.
+     */
+    private function postEventRecap(mixed $admin, bool $dry, EventRecap $recap): int
+    {
+        $orders = Order::query()
+            ->with(['client', 'package', 'invitation.persons', 'reminders'])
+            ->where('status', OrderStatus::Published)
+            ->whereNotNull('event_date')
+            ->whereDate('event_date', '<', now()->toDateString())
+            ->whereDate('event_date', '>=', now()->subDays(self::RECAP_WINDOW)->toDateString())
+            ->whereHas('invitation')
+            ->get();
+
+        $sent = 0;
+
+        foreach ($orders as $order) {
+            if ($this->alreadySent($order, 'post_event')) {
+                continue;
+            }
+
+            /** @var Invitation $invitation */
+            $invitation = $order->invitation;
+            $angka = $recap->for($invitation);
+            $email = $order->client->email;
+
+            $this->line("{$order->code}: rekap H+1 ({$angka['attending']} menyatakan hadir)");
+
+            if ($dry) {
+                continue;
+            }
+
+            if (filled($email)) {
+                Mail::to($email)->send(new CustomerEventRecap(
+                    $order,
+                    $angka,
+                    [
+                        'client_name' => $order->client->name,
+                        'couple' => $this->couple($order),
+                        'code' => $order->code,
+                    ],
+                    route('invitation.show', ['slug' => $invitation->slug]),
+                ));
+            }
+
+            /*
+             * Admin diberi tahu apa pun hasilnya, termasuk ketika
+             * customer tidak punya email: tanpa itu admin tidak pernah
+             * tahu bahwa ada rekap yang tidak sampai ke siapa pun.
+             */
+            if (is_string($admin) && $admin !== '') {
+                Mail::to($admin)->send(new AdminOrderNotification(
+                    $order,
+                    'event_recap_sent',
+                    [],
+                    filled($email)
+                        ? "Rekap sudah dikirim ke {$email}. "
+                            ."{$angka['attending']} tamu menyatakan hadir "
+                            ."({$angka['headcount']} orang), {$angka['wishes']} ucapan masuk."
+                        : 'Customer ini belum punya alamat email, jadi rekapnya tidak '
+                            .'terkirim. Angkanya bisa dilihat di dashboard tamu.',
+                ));
+            }
+
+            // Dicatat terkirim walau customer tidak punya email: yang
+            // ditandai adalah "tonggak ini sudah dilewati", bukan "surat
+            // ini sampai". Tanpa itu perintah mencoba lagi tiap hari.
+            OrderReminder::query()->create([
+                'order_id' => $order->id,
+                'kind' => 'post_event',
+                'sent_at' => now(),
+            ]);
+
+            $sent++;
+        }
+
+        return $sent;
+    }
+
+    private function couple(Order $order): string
+    {
+        $nicknames = $order->invitation?->persons->pluck('nickname')->filter();
+
+        return $nicknames === null || $nicknames->isEmpty()
+            ? $order->client->name
+            : $nicknames->implode(' & ');
     }
 
     /**

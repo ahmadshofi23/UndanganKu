@@ -187,8 +187,8 @@ Email memakai tata letak tabel tanpa gambar latar dan tanpa pixel pelacak,
 dijalankan lewat antrean. Perintahnya `php artisan undanganku:kirim-pengingat`
 (ada `--dry-run`), dijadwalkan harian pukul 08.00 WIB.
 
-Belum dikerjakan dari rancangan dokumen 13: rekap H+1 setelah acara.
-~~Surat langsung ke alamat email customer~~ → **selesai**
+Seluruh rancangan dokumen 13 sudah dikerjakan. ~~Surat langsung ke alamat
+email customer~~ dan ~~rekap H+1 setelah acara~~ → **selesai**
 (28 Desember 2026), lihat bagian di bawah.
 
 ### 2.8 — SELESAI (27 Desember 2026)
@@ -1210,3 +1210,54 @@ customer, subjeknya memuat kode pesanan, tombolnya menuju tautan portal
 yang sama dengan pesan WhatsApp, panel berubah jadi "Email terakhir ke …",
 dan di seluruh badan email hanya ada dua URL — tautan portal dan halaman
 cek pesanan. Tidak ada URL admin.
+
+
+## Rekap H+1 — SELESAI (28 Desember 2026)
+
+Sehari setelah acara, customer menerima rangkuman: berapa tamu diundang,
+berapa yang membuka undangan, berapa yang menyatakan hadir beserta jumlah
+orangnya, dan ucapan yang masuk. Dijalankan oleh
+`undanganku:kirim-pengingat` yang sudah terjadwal harian.
+
+Keputusan yang menentukan bentuknya:
+
+- **Yang dilaporkan adalah RSVP, bukan kehadiran.** Scanner check-in
+  (Fase 4.2) belum ada, jadi `guest_checkins` selalu kosong. Emailnya
+  menyatakan itu terang-terangan: "Angka di atas berasal dari balasan
+  RSVP tamu, yaitu siapa yang menyatakan akan datang — bukan catatan
+  kehadiran di lokasi." Tanpa kalimat itu customer akan memakai angkanya
+  untuk hal yang tidak ditopangnya, misalnya menagih katering. Baris
+  check-in **tidak ditampilkan sama sekali** ketika nol: baris bernilai
+  nol akan terbaca sebagai "tidak ada yang datang". Begitu Fase 4.2 ada,
+  barisnya muncul sendiri dan kalimat penjelasnya hilang — keduanya sudah
+  diuji.
+- **Ini satu-satunya surat ke customer yang berjalan sendiri**, berbeda
+  dari email tautan portal yang sengaja dibuat admin-triggered. Dua
+  alasan yang membedakan: isinya tidak memuat tautan pembawa apa pun —
+  hanya angka dan ucapan, menuju halaman undangan yang memang publik,
+  jadi alamat yang salah ketik tidak menyerahkan hak apa pun. Dan rekap
+  yang baru dikirim seminggu kemudian karena menunggu admin menekan
+  tombol bukan lagi rekap; momennya sudah lewat.
+- **Hanya ucapan yang sudah dimoderasi yang ikut.** Email tidak bisa
+  ditarik kembali, dan ucapan yang belum disetujui belum tentu layak
+  dibaca. Maksimal lima ditampilkan, sisanya dihitung dan diarahkan ke
+  halaman undangan.
+- **Acara yang lewat beberapa hari tetap dapat rekap** (`RECAP_WINDOW` =
+  7 hari), mengikuti prinsip yang sama dengan pengingat lain di perintah
+  ini: perintah yang tidak berjalan sehari tidak boleh membuat rekap
+  hilang selamanya. Lewat tujuh hari sistem diam — rekap acara bulan lalu
+  yang baru sampai hari ini bukan kabar baik, melainkan tanda sistemnya
+  rusak.
+- **Admin diberi tahu apa pun hasilnya**, termasuk ketika customer tidak
+  punya email. Tanpa itu admin tidak pernah tahu bahwa ada rekap yang
+  tidak sampai ke siapa pun. Tonggaknya tetap dicatat di
+  `order_reminders` supaya perintah tidak mencobanya lagi tiap hari: yang
+  ditandai adalah "tonggak ini sudah dilewati", bukan "surat ini sampai".
+
+Diverifikasi dengan menjalankan perintahnya pada data demo (UK-DEMO6,
+tanggal acara digeser ke kemarin): `--dry-run` melaporkan tanpa mengirim,
+jalan sungguhan menghasilkan email berjudul "Rekap acara Ayu & Rizky"
+berisi 6 tamu diundang, 4 balasan hadir untuk 7 orang, 4 ucapan terbaca
+utuh, kalimat penjelas RSVP muncul, baris check-in tidak muncul, dan hanya
+dua URL di seluruh badan email — halaman undangan dan cek pesanan.
+Dijalankan kedua kali, tidak ada yang dikirim ulang.
