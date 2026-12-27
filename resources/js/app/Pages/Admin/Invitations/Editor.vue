@@ -4,9 +4,11 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
+import UiDialog from '../../../Components/Ui/UiDialog.vue';
 import UiInput from '../../../Components/Ui/UiInput.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
 import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
+import MediaCropper from '../../../Components/MediaCropper.vue';
 
 const props = defineProps({
     invitation: { type: Object, required: true },
@@ -128,6 +130,40 @@ function upload(collection, event) {
     });
 
     event.target.value = '';
+}
+
+/*
+ * Potongan foto disimpan sebagai koordinat, jadi membetulkan bingkai yang
+ * meleset tidak menyentuh berkas aslinya. Customer yang salah membingkai
+ * fotonya tidak selalu sadar dan tidak selalu mau mengunggah ulang; di
+ * sini Anda bisa membetulkannya sendiri.
+ *
+ * Aspeknya sama dengan di portal: sampul memenuhi layar ponsel, galeri
+ * memakai 3:4. Angka itu hanya menentukan bingkai pemotong — tema tetap
+ * bebas menampilkannya dengan aspek lain.
+ */
+const ASPEK = { cover: 9 / 16, gallery: 3 / 4 };
+
+const potong = ref(null);
+
+function aturPotongan(item) {
+    potong.value = {
+        media: item,
+        aspect: ASPEK[item.collection] ?? 3 / 4,
+        crop: item.crop,
+    };
+}
+
+function simpanPotongan() {
+    router.patch(
+        route('admin.invitations.media.update', [props.invitation.slug, potong.value.media.id]),
+        { crop: potong.value.crop },
+        {
+            preserveScroll: true,
+            onSuccess: refreshPreview,
+            onFinish: () => (potong.value = null),
+        },
+    );
 }
 
 function removeMedia(id) {
@@ -293,6 +329,12 @@ function changeStatus(status) {
                                             :aria-label="`Hapus foto ${item.id}`"
                                             @click="removeMedia(item.id)"
                                         >×</button>
+                                        <button
+                                            v-if="item.processed"
+                                            type="button"
+                                            class="absolute inset-x-1 bottom-1 rounded bg-neutral-900/70 px-1 py-0.5 text-[10px] text-white"
+                                            @click="aturPotongan(item)"
+                                        >Atur potongan</button>
                                     </figure>
                                 </div>
                                 <p v-else class="mt-2 text-sm text-neutral-600">Belum ada foto.</p>
@@ -431,5 +473,31 @@ function changeStatus(status) {
                 </aside>
             </div>
         </div>
+
+        <UiDialog
+            :open="potong !== null"
+            title="Atur potongan foto"
+            @update:open="(terbuka) => terbuka || (potong = null)"
+        >
+            <div v-if="potong" class="flex flex-col gap-4">
+                <p class="text-sm text-neutral-600">
+                    Geser fotonya, lalu atur perbesarannya. Berkas aslinya tidak disentuh —
+                    potongan ini hanya koordinat, jadi bisa diubah lagi kapan saja.
+                </p>
+
+                <MediaCropper
+                    :src="potong.media.source_url"
+                    :aspect="potong.aspect"
+                    :crop="potong.media.crop"
+                    @update:crop="(crop) => (potong.crop = crop)"
+                />
+
+                <div class="flex justify-end gap-2">
+                    <UiButton variant="ghost" @click="potong = null">Batal</UiButton>
+                    <UiButton @click="simpanPotongan">Simpan potongan</UiButton>
+                </div>
+            </div>
+        </UiDialog>
+
     </div>
 </template>

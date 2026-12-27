@@ -11,6 +11,7 @@ use App\Jobs\GenerateOgImage;
 use App\Jobs\ProcessInvitationMedia;
 use App\Models\Invitation;
 use App\Models\InvitationMedia;
+use App\Services\Media\Crop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -67,6 +68,33 @@ class InvitationMediaController extends Controller
         }
 
         return back()->with('success', 'Foto diunggah dan sedang diproses.');
+    }
+
+    /**
+     * Ubah potongan foto.
+     *
+     * Customer yang salah membingkai fotonya tidak selalu sadar, dan tidak
+     * selalu mau mengunggah ulang. Karena potongan disimpan sebagai
+     * koordinat, admin bisa membetulkannya sendiri tanpa menyentuh berkas
+     * aslinya dan tanpa menghubungi siapa pun.
+     */
+    public function update(Request $request, Invitation $invitation, InvitationMedia $media): RedirectResponse
+    {
+        $this->authorize('update', $invitation);
+        abort_unless($media->invitation_id === $invitation->id, 404);
+
+        $validated = $request->validate(Crop::rules('crop'));
+
+        $media->forceFill(['crop' => Crop::from($validated['crop'] ?? null)])->save();
+
+        // force: varian lama dibuat dari potongan lama, jadi harus dibuat ulang.
+        ProcessInvitationMedia::dispatch($media->id, force: true);
+
+        if ($media->collection === MediaCollection::Cover) {
+            GenerateOgImage::dispatch($invitation->id);
+        }
+
+        return back()->with('success', 'Potongan foto diperbarui.');
     }
 
     public function destroy(Invitation $invitation, InvitationMedia $media): RedirectResponse

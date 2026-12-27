@@ -12,6 +12,7 @@ use App\Jobs\ProcessInvitationMedia;
 use App\Models\Invitation;
 use App\Models\InvitationLink;
 use App\Models\InvitationMedia;
+use App\Services\Media\Crop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -33,11 +34,7 @@ class IntakeMediaController extends Controller
             'files.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:min_width=800'],
             // Sejajar dengan files: crop.3 adalah potongan untuk files.3.
             'crop' => ['nullable', 'array'],
-            'crop.*' => ['nullable', 'array'],
-            'crop.*.x' => ['required_with:crop.*', 'numeric', 'between:0,1'],
-            'crop.*.y' => ['required_with:crop.*', 'numeric', 'between:0,1'],
-            'crop.*.w' => ['required_with:crop.*', 'numeric', 'between:0.05,1'],
-            'crop.*.h' => ['required_with:crop.*', 'numeric', 'between:0.05,1'],
+            ...Crop::rules('crop.*'),
         ], [
             'files.*.mimes' => 'Gunakan foto JPG, PNG, atau WebP.',
             'files.*.max' => 'Ukuran foto melebihi 10 MB. Perkecil dulu, lalu unggah lagi.',
@@ -68,7 +65,7 @@ class IntakeMediaController extends Controller
                 'disk' => $disk,
                 'path' => $path,
                 'variants' => [],
-                'crop' => $this->potongan($validated['crop'][$i] ?? null),
+                'crop' => Crop::from($validated['crop'][$i] ?? null),
                 'bytes' => Storage::disk($disk)->size($path),
                 'sort_order' => ++$next,
             ]);
@@ -97,15 +94,9 @@ class IntakeMediaController extends Controller
 
         abort_unless($media->invitation_id === $invitation->id, 404);
 
-        $validated = $request->validate([
-            'crop' => ['nullable', 'array'],
-            'crop.x' => ['required_with:crop', 'numeric', 'between:0,1'],
-            'crop.y' => ['required_with:crop', 'numeric', 'between:0,1'],
-            'crop.w' => ['required_with:crop', 'numeric', 'between:0.05,1'],
-            'crop.h' => ['required_with:crop', 'numeric', 'between:0.05,1'],
-        ]);
+        $validated = $request->validate(Crop::rules('crop'));
 
-        $media->forceFill(['crop' => $this->potongan($validated['crop'] ?? null)])->save();
+        $media->forceFill(['crop' => Crop::from($validated['crop'] ?? null)])->save();
 
         // force: varian lama dibuat dari potongan lama, jadi harus dibuat ulang.
         ProcessInvitationMedia::dispatch($media->id, force: true);
@@ -115,24 +106,6 @@ class IntakeMediaController extends Controller
         }
 
         return back()->with('success', 'Potongan foto diperbarui.');
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $raw
-     * @return array{x: float, y: float, w: float, h: float}|null
-     */
-    private function potongan(?array $raw): ?array
-    {
-        if ($raw === null) {
-            return null;
-        }
-
-        return [
-            'x' => (float) $raw['x'],
-            'y' => (float) $raw['y'],
-            'w' => (float) $raw['w'],
-            'h' => (float) $raw['h'],
-        ];
     }
 
     public function destroy(Request $request, string $token, InvitationMedia $media): RedirectResponse

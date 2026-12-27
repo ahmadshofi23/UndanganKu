@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import GuestImportStatus from '../../Components/GuestImportStatus.vue';
-import MediaCropper from '../../Components/Portal/MediaCropper.vue';
+import MediaCropper from '../../Components/MediaCropper.vue';
 import StepEvents from '../../Components/Portal/StepEvents.vue';
 import StepGift from '../../Components/Portal/StepGift.vue';
 import StepPersons from '../../Components/Portal/StepPersons.vue';

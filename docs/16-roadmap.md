@@ -1078,3 +1078,27 @@ Dua cacat lama yang ketahuan karena pekerjaan ini:
 Diverifikasi di peramban: bingkai 9:16 di portal, geser dan perbesar bekerja,
 dan setelah worker jalan varian sampulnya jadi 505×898 — rasio 0,562
 terhadap target 0,5625.
+
+### Tombol atur potongan di admin (28 Desember 2026)
+
+Pemotong yang sama dipasang di editor undangan admin, pada sampul dan tiap
+foto galeri. Alur portal tidak berubah.
+
+Inilah yang dibayar oleh keputusan menyimpan potongan sebagai koordinat:
+customer yang salah membingkai fotonya tidak selalu sadar, dan tidak selalu
+mau mengunggah ulang. Admin bisa membetulkannya sendiri tanpa menyentuh
+berkas aslinya dan tanpa menghubungi siapa pun.
+
+Aturan potongan dipusatkan di `App\Services\Media\Crop` — rentang yang
+diterima dan pembacaan koordinatnya. Portal dan admin sama-sama menerima
+potongan; kalau aturannya ditulis dua kali, cepat atau lambat salah satunya
+bergeser, dan yang bergeser itu biasanya ketahuan dari foto yang pecah di
+undangan orang. `MediaCropper.vue` ikut pindah keluar dari folder `Portal/`
+karena sekarang dipakai keduanya.
+
+Tombolnya hanya muncul setelah foto selesai diproses: sebelum itu belum ada
+`width`/`height` untuk memperingatkan potongan yang terlalu kecil.
+
+Diverifikasi di peramban: bingkai 3:4 di galeri, peringatan "Potongan ini
+hanya 511 piksel" muncul saat diperbesar berlebihan, dan setelah worker
+jalan variannya jadi 511×682 — rasio 0,749 terhadap target 0,75.

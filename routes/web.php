@@ -222,6 +222,7 @@ Route::middleware(['auth', 'active', '2fa'])
             Route::post('status', InvitationStatusController::class)->name('invitations.status');
 
             Route::post('media', [InvitationMediaController::class, 'store'])->name('invitations.media.store');
+            Route::patch('media/{media}', [InvitationMediaController::class, 'update'])->name('invitations.media.update');
             Route::delete('media/{media}', [InvitationMediaController::class, 'destroy'])->name('invitations.media.destroy');
             Route::post('media/urutan', [InvitationMediaController::class, 'reorder'])->name('invitations.media.reorder');
 

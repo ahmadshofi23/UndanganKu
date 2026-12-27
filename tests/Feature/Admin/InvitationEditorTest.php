@@ -227,3 +227,119 @@ it('menyembunyikan draf dari publik tapi menampilkannya di pratinjau admin', fun
 it('menolak pratinjau untuk tamu', function () {
     $this->get(route('admin.invitations.preview', siapTerbit()))->assertRedirect('/masuk');
 });
+
+// ------------------------------------------------- potongan foto di admin
+
+it('mengubah potongan foto dari editor admin', function () {
+    Queue::fake();
+
+    $invitation = Invitation::factory()->create();
+    $media = $invitation->media()->create([
+        'type' => 'image',
+        'collection' => MediaCollection::Gallery,
+        'disk' => 'public',
+        'path' => 'undangan/x/g.jpg',
+        'variants' => [],
+        'bytes' => 100,
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->patch(route('admin.invitations.media.update', [$invitation, $media]), [
+            'crop' => ['x' => 0.1, 'y' => 0.2, 'w' => 0.5, 'h' => 0.6],
+        ])->assertRedirect();
+
+    // jsonb Postgres tidak menjaga urutan kunci.
+    expect($media->refresh()->crop)
+        ->toEqual(['x' => 0.1, 'y' => 0.2, 'w' => 0.5, 'h' => 0.6]);
+});
+
+it('membuat ulang varian setelah admin mengubah potongan', function () {
+    Queue::fake();
+
+    $invitation = Invitation::factory()->create();
+    $media = $invitation->media()->create([
+        'type' => 'image',
+        'collection' => MediaCollection::Cover,
+        'disk' => 'public',
+        'path' => 'undangan/x/c.jpg',
+        'variants' => [],
+        'bytes' => 100,
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->patch(route('admin.invitations.media.update', [$invitation, $media]), [
+            'crop' => ['x' => 0.0, 'y' => 0.0, 'w' => 0.5, 'h' => 0.5],
+        ]);
+
+    // Varian lama dibuat dari potongan lama, jadi harus dipaksa ulang.
+    Queue::assertPushed(
+        ProcessInvitationMedia::class,
+        fn (ProcessInvitationMedia $job): bool => $job->mediaId === $media->id && $job->force,
+    );
+
+    // Sampul berubah berarti kartu pratinjau WhatsApp ikut digambar ulang.
+    Queue::assertPushed(GenerateOgImage::class);
+});
+
+it('menolak potongan yang terlalu sempit dari admin', function () {
+    Queue::fake();
+
+    $invitation = Invitation::factory()->create();
+    $media = $invitation->media()->create([
+        'type' => 'image',
+        'collection' => MediaCollection::Gallery,
+        'disk' => 'public',
+        'path' => 'undangan/x/g.jpg',
+        'variants' => [],
+        'bytes' => 100,
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->patch(route('admin.invitations.media.update', [$invitation, $media]), [
+            'crop' => ['x' => 0.0, 'y' => 0.0, 'w' => 0.01, 'h' => 0.5],
+        ])->assertSessionHasErrors('crop.w');
+});
+
+it('menolak mengubah potongan milik undangan lain', function () {
+    Queue::fake();
+
+    $invitation = Invitation::factory()->create();
+    $asing = Invitation::factory()->create();
+    $media = $asing->media()->create([
+        'type' => 'image',
+        'collection' => MediaCollection::Gallery,
+        'disk' => 'public',
+        'path' => 'undangan/y/g.jpg',
+        'variants' => [],
+        'bytes' => 100,
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->patch(route('admin.invitations.media.update', [$invitation, $media]), [
+            'crop' => ['x' => 0.0, 'y' => 0.0, 'w' => 0.5, 'h' => 0.5],
+        ])->assertNotFound();
+});
+
+it('mengirim potongan dan berkas asli ke editor', function () {
+    $invitation = Invitation::factory()->create();
+    $invitation->media()->create([
+        'type' => 'image',
+        'collection' => MediaCollection::Cover,
+        'disk' => 'public',
+        'path' => 'undangan/x/c.jpg',
+        'variants' => ['800' => 'undangan/x/c-800.webp'],
+        'crop' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.5, 'h' => 0.5],
+        'bytes' => 100,
+        'processed_at' => now(),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('admin.invitations.edit', $invitation))
+        ->assertInertia(function ($page) {
+            // Pemotong menggeser bingkai di atas foto utuh, bukan di atas
+            // varian yang sudah dipotong.
+            $page->where('media.cover.0.collection', 'cover')
+                ->where('media.cover.0.crop.w', 0.5)
+                ->where('media.cover.0.source_url', fn ($url) => str_contains((string) $url, 'c.jpg'));
+        });
+});

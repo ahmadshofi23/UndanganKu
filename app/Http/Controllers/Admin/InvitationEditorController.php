@@ -115,6 +115,11 @@ class InvitationEditorController extends Controller
                 'sort_order' => $m->sort_order,
                 'processed' => $m->isProcessed(),
                 'bytes' => $m->bytes,
+                'collection' => $m->collection->value,
+                'crop' => $m->crop,
+                // Pemotong perlu berkas aslinya, bukan varian yang sudah
+                // dipotong: bingkainya digeser di atas foto utuh.
+                'source_url' => $m->url(),
             ])->all())
             ->all();
     }
