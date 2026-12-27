@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\ThemeBuilderController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\ThemeListController;
 use App\Http\Controllers\Admin\ThemePreviewController;
+use App\Http\Controllers\Admin\ThemePublishController;
 use App\Http\Controllers\Api\SlugCheckController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
@@ -192,6 +193,12 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::post('tema/{theme}/versi/{version}/pratinjau', ThemePreviewController::class)
             ->whereNumber('version')
             ->name('themes.preview');
+        Route::post('tema/{theme}/versi/{version}/periksa', [ThemePublishController::class, 'check'])
+            ->whereNumber('version')
+            ->name('themes.check');
+        Route::post('tema/{theme}/versi/{version}/terbitkan', [ThemePublishController::class, 'store'])
+            ->whereNumber('version')
+            ->name('themes.publish');
 
         Route::get('pesanan', OrderBoardController::class)->name('orders.index');
         Route::get('pesanan/{order}', OrderDetailController::class)->name('orders.show');

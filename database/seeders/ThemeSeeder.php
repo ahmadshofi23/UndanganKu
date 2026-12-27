@@ -53,12 +53,19 @@ class ThemeSeeder extends Seeder
                 'sort_order' => 1,
                 'config' => $this->config(
                     colors: [
-                        'primary' => '#8A9A5B', 'secondary' => '#BCC9AC', 'accent' => '#C9A227',
+                        /*
+                         * Sage dipertua dari #8A9A5B ke sage-700: putih di atas
+                         * #8A9A5B hanya 3,06:1, gagal aturan 7 dokumen 07 —
+                         * tema ini tidak akan bisa diterbitkan oleh validatornya
+                         * sendiri. #5F6C3C memberi 5,68:1 tanpa mengubah warna
+                         * teks tombol. muted juga dipertua: 4,37:1 di atas latar.
+                         */
+                        'primary' => '#5F6C3C', 'secondary' => '#BCC9AC', 'accent' => '#C9A227',
                         'bg' => '#FAF7F2', 'surface' => '#FFFFFF', 'text' => '#2E2A26',
-                        'muted' => '#7A736B', 'on_primary' => '#FFFFFF', 'overlay' => '#1A1613',
+                        'muted' => '#6E6760', 'on_primary' => '#FFFFFF', 'overlay' => '#1A1613',
                     ],
                     fonts: ['display' => 'Cormorant Garamond', 'body' => 'Inter', 'script' => 'Great Vibes'],
-                    style: ['frame' => 'arch', 'ornament_set' => 'floral-sage', 'animation' => 'fade-up', 'divider' => 'gold-line'],
+                    style: ['frame' => 'arch', 'ornament_set' => 'floral-sage', 'animation' => 'fade-up'],
                     sections: [
                         ['cover', 'cover-arch', ['overlay_opacity' => 0.35, 'overlay_gradient' => 'bottom']],
                         ['opening', 'opening-verse', ['preset' => 'qs_arrum_21']],
@@ -96,7 +103,7 @@ class ThemeSeeder extends Seeder
                         'muted' => '#7A736B', 'on_primary' => '#FFFFFF', 'overlay' => '#000000',
                     ],
                     fonts: ['display' => 'Cormorant Garamond', 'body' => 'Inter', 'script' => null],
-                    style: ['frame' => 'none', 'ornament_set' => 'none', 'animation' => 'fade', 'divider' => 'thin-line'],
+                    style: ['frame' => 'none', 'ornament_set' => 'none', 'animation' => 'fade'],
                     sections: [
                         ['cover', 'cover-fullbleed', ['overlay_opacity' => 0.45, 'overlay_gradient' => 'full']],
                         ['opening', 'opening-plain', []],
@@ -132,7 +139,7 @@ class ThemeSeeder extends Seeder
                         'muted' => '#B3A897', 'on_primary' => '#1A1613', 'overlay' => '#000000',
                     ],
                     fonts: ['display' => 'Playfair Display', 'body' => 'Inter', 'script' => 'Great Vibes'],
-                    style: ['frame' => 'gold-border', 'ornament_set' => 'art-deco', 'animation' => 'fade-up', 'divider' => 'gold-line'],
+                    style: ['frame' => 'gold-border', 'ornament_set' => 'art-deco', 'animation' => 'fade-up'],
                     sections: [
                         ['cover', 'cover-split', ['overlay_opacity' => 0.5, 'overlay_gradient' => 'bottom']],
                         ['opening', 'opening-quote', []],
@@ -205,7 +212,6 @@ class ThemeSeeder extends Seeder
                 'frame' => $style['frame'],
                 'ornament_set' => $style['ornament_set'],
                 'animation' => $style['animation'],
-                'divider' => $style['divider'],
             ],
             'sections' => $ordered,
             'assets' => [],

@@ -150,6 +150,31 @@ Versi tema tidak boleh di-publish bila:
 Poin 6 dan 7 **memblokir publish**, bukan sekadar peringatan. Tema yang tidak
 terbaca adalah cacat produk, bukan selera.
 
+Kesembilan aturan dijalankan `PublishValidator`, dan dipanggil dua kali: oleh
+builder dengan debounce yang sama dengan pratinjau, supaya kontras yang gagal
+terlihat **saat warnanya disetel**, bukan saat tombol publish ditekan dan
+pekerjaannya sudah selesai; dan sekali lagi saat publish, atas isi draf yang
+**tersimpan** — menerbitkan sesuatu yang berbeda dari isi draf berarti versi
+terbit tidak sama dengan yang terakhir dilihat admin.
+
+### Peringatan yang tidak memblokir
+
+Dua pasangan lagi diperiksa dan dilaporkan, tapi tidak menghentikan publish:
+
+| Pasangan | Alasan tidak memblokir |
+|---|---|
+| `muted` terhadap `bg` | Teks berukuran normal juga, tapi menaikkannya jadi aturan memblokir berarti mengubah syarat publish tanpa diputuskan siapa pun |
+| `text` terhadap `surface` | Sama; `surface` sering hampir sama dengan `bg` sehingga jarang berbeda hasilnya |
+
+### Yang terbuka saat publish berhasil
+
+Versi terbit sebelumnya **diarsipkan, bukan dihapus** — undangan lama
+menyematkan `theme_version_id` dan tetap harus bisa dirender. Tema yang masih
+berstatus draf **naik ke katalog** saat versi pertamanya terbit; tanpa ini tema
+baru tidak akan pernah bisa dipilih pelanggan, karena tidak ada jalan lain yang
+mengubah `themes.status`. Tema pensiun tetap pensiun: itu keputusan yang
+sengaja diambil.
+
 ## Tiga tema Fase 1
 
 | Tema | Slug | Kategori | Tier | Nuansa |
@@ -200,7 +225,16 @@ music-floating · particles-sparkle
 
 Tema gelap wajib diperiksa ulang kontrasnya: `text` `#F2EDE4` di atas `bg`
 `#1A1613` = 13,9:1 (lolos), `on_primary` `#1A1613` di atas `primary` `#C9A227`
-= 8,1:1 (lolos).
+= 7,4:1 (lolos).
+
+### Sage Arch dipertua di Fase 3.6
+
+Saat `PublishValidator` dijalankan atas ketiga tema, **Sage Arch gagal aturan
+7-nya sendiri**: putih di atas `#8A9A5B` hanya 3,06:1. Tema andalan katalog
+tidak akan bisa diterbitkan oleh validatornya sendiri, dan teks tombolnya
+memang sulit dibaca. `primary` dipertua ke sage-700 `#5F6C3C` (putih jadi
+5,68:1) dan `muted` dari `#7A736B` ke `#6E6760` (4,37 → 5,21:1). Warna teks
+tombol tidak berubah, jadi watak temanya tetap.
 
 ## Menambah tema baru (Fase 1–2, sebelum builder jadi)
 

@@ -288,6 +288,12 @@ class TokenSchema
         return ['family' => $family, 'weights' => self::FONTS[$family]['weights']];
     }
 
+    /** Dipakai validator publish (aturan 8 dokumen 07). */
+    public function fontTersedia(string $role, string $family): bool
+    {
+        return $this->fontCocok($role, $family);
+    }
+
     private function fontCocok(string $role, string $family): bool
     {
         return isset(self::FONTS[$family])

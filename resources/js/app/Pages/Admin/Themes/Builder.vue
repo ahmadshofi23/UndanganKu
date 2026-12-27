@@ -1,11 +1,12 @@
 <script setup>
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-vue-next';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
 import UiInput from '../../../Components/Ui/UiInput.vue';
+import UiDialog from '../../../Components/Ui/UiDialog.vue';
 import UiPhoneFrame from '../../../Components/Ui/UiPhoneFrame.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
 import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
@@ -457,15 +458,67 @@ async function muatPratinjau() {
     }
 }
 
+// --- Pemeriksaan publish -------------------------------------------------
+/*
+ * Dijalankan server, bukan dihitung ulang di sini. Rumus kontras yang
+ * disalin ke klien akan menyimpang dari yang memblokir publish, dan yang
+ * menyimpang diam-diam adalah yang paling mahal.
+ */
+const temuan = ref([]);
+
+const temuanMemblokir = computed(() => temuan.value.filter((t) => t.level === 'blocking'));
+const temuanPeringatan = computed(() => temuan.value.filter((t) => t.level === 'warning'));
+
+async function periksa() {
+    try {
+        const respons = await fetch(
+            route('admin.themes.check', [props.theme.slug, props.version.version]),
+            {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': csrf(),
+                },
+                body: JSON.stringify(muatan()),
+            },
+        );
+
+        temuan.value = respons.ok ? ((await respons.json()).findings ?? []) : [];
+    } catch {
+        temuan.value = [];
+    }
+}
+
 function jadwalkanPratinjau() {
     clearTimeout(timerPratinjau);
-    timerPratinjau = setTimeout(muatPratinjau, 500);
+    timerPratinjau = setTimeout(() => {
+        muatPratinjau();
+        periksa();
+    }, 500);
 }
 
 watch([urut, floating, token], jadwalkanPratinjau, { deep: true });
 
-onMounted(muatPratinjau);
+onMounted(() => {
+    muatPratinjau();
+    periksa();
+});
 onBeforeUnmount(() => clearTimeout(timerPratinjau));
+
+// --- Publish -------------------------------------------------------------
+const dialogPublish = ref(false);
+const formPublish = useForm({ changelog: '' });
+
+function terbitkan() {
+    formPublish.post(route('admin.themes.publish', [props.theme.slug, props.version.version]), {
+        onSuccess: () => {
+            dialogPublish.value = false;
+            formPublish.reset();
+        },
+    });
+}
 
 function simpan() {
     menyimpan.value = true;
@@ -518,11 +571,19 @@ const opsiTerpilih = computed(() =>
             <div class="flex items-center gap-2">
                 <UiButton
                     v-if="version.editable"
+                    variant="ghost"
                     :loading="menyimpan"
                     :disabled="!kotor"
                     @click="simpan"
                 >
                     {{ kotor ? 'Simpan Draf' : 'Tersimpan' }}
+                </UiButton>
+                <UiButton
+                    v-if="version.editable"
+                    :disabled="kotor || temuanMemblokir.length > 0"
+                    @click="dialogPublish = true"
+                >
+                    Publish Versi
                 </UiButton>
                 <UiButton
                     v-else
@@ -565,6 +626,41 @@ const opsiTerpilih = computed(() =>
                 v{{ v.version }} · {{ v.statusLabel }}
             </Link>
         </nav>
+
+        <section
+            v-if="temuan.length > 0"
+            class="mt-4 rounded-md px-4 py-3"
+            :class="temuanMemblokir.length > 0 ? 'bg-danger/10' : 'bg-warning/10'"
+            aria-live="polite"
+        >
+            <h2
+                class="font-sans text-sm font-medium"
+                :class="temuanMemblokir.length > 0 ? 'text-danger' : 'text-warning'"
+            >
+                {{
+                    temuanMemblokir.length > 0
+                        ? `${temuanMemblokir.length} hal menghalangi publish`
+                        : `${temuanPeringatan.length} hal perlu diperhatikan`
+                }}
+            </h2>
+            <ul class="mt-1.5 flex flex-col gap-1 text-sm">
+                <li
+                    v-for="(t, i) in [...temuanMemblokir, ...temuanPeringatan]"
+                    :key="`${t.rule}-${i}`"
+                    :class="t.level === 'blocking' ? 'text-danger' : 'text-warning'"
+                >
+                    {{ t.message }}
+                </li>
+            </ul>
+        </section>
+
+        <p
+            v-if="version.editable && kotor && temuanMemblokir.length === 0"
+            class="mt-4 text-sm text-neutral-600"
+        >
+            Simpan draf dulu sebelum menerbitkan — yang diterbitkan adalah isi draf yang
+            tersimpan, bukan yang sedang di layar.
+        </p>
 
         <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div class="min-w-0">
@@ -1095,5 +1191,31 @@ const opsiTerpilih = computed(() =>
                 </div>
             </div>
         </div>
+
+        <UiDialog v-model:open="dialogPublish" title="Publish versi">
+            <form class="flex flex-col gap-4" novalidate @submit.prevent="terbitkan">
+                <p class="text-sm text-neutral-600">
+                    Versi {{ version.version }} jadi versi yang dipakai undangan baru. Versi
+                    terbit sebelumnya diarsipkan — undangan yang sudah memakainya tidak berubah
+                    sedikit pun.
+                </p>
+
+                <UiTextarea
+                    v-model="formPublish.changelog"
+                    label="Apa yang berubah?"
+                    hint="Dibaca saat membandingkan versi dan saat menawarkan pembaruan ke undangan lama."
+                    :rows="3"
+                    :maxlength="500"
+                    :error="formPublish.errors.changelog"
+                />
+
+                <div class="flex justify-end gap-2">
+                    <UiButton type="button" variant="ghost" @click="dialogPublish = false">
+                        Batal
+                    </UiButton>
+                    <UiButton type="submit" :disabled="formPublish.processing">Publish</UiButton>
+                </div>
+            </form>
+        </UiDialog>
     </div>
 </template>

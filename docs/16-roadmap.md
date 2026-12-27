@@ -841,3 +841,48 @@ Dua hal yang hanya ketahuan di peramban:
 Ikut berubah: `RenderContextFactory::make()` menerima `?array $config` untuk
 merender konfigurasi pengganti, dan `UiPhoneFrame` menerima slot supaya
 bingkainya bisa diisi iframe, bukan hanya gambar.
+
+### 3.6 — SELESAI (28 Desember 2026)
+
+Sembilan aturan publish dokumen 07 dijalankan `PublishValidator`, dipanggil
+dua kali: oleh builder dengan debounce yang sama dengan pratinjau, dan sekali
+lagi saat publish. Publish menaikkan draf jadi versi terbit, mengarsipkan
+versi terbit sebelumnya, dan menyimpan changelog.
+
+Keputusan:
+
+- **Kontras dihitung server, bukan disalin ke klien.** Rumus yang disalin
+  akan menyimpang dari yang memblokir publish, dan yang menyimpang diam-diam
+  adalah yang paling mahal. Builder memanggil endpoint `periksa` dengan
+  debounce yang sama dengan pratinjau, supaya kontras yang gagal terlihat
+  **saat warnanya disetel** — bukan saat tombol publish ditekan dan
+  pekerjaannya sudah selesai.
+- **Yang divalidasi saat publish adalah isi draf yang tersimpan**, bukan yang
+  dikirim bersama permintaan. Tombol publish mati selama ada perubahan yang
+  belum disimpan, dengan alasannya tertulis: menerbitkan sesuatu yang berbeda
+  dari isi draf berarti versi terbit tidak sama dengan yang terakhir dilihat
+  admin.
+- **Endpoint `periksa` sengaja tidak lewat `TokenSchema::sanitize`.**
+  Sanitizer mengembalikan hex yang salah ke nilai tersimpan, sehingga aturan 5
+  tidak akan pernah berbunyi. Pemeriksaan harus melaporkan apa yang admin
+  benar-benar ketik.
+- **Dua pemeriksaan kontras lagi ditambahkan sebagai peringatan, bukan
+  penghalang** (`muted` terhadap `bg`, `text` terhadap `surface`). Keduanya
+  teks berukuran normal juga, tapi menaikkannya jadi aturan memblokir berarti
+  mengubah syarat publish tanpa diputuskan siapa pun.
+
+Dua hal yang ketahuan karena validatornya dijalankan atas tema yang sudah ada:
+
+- **Sage Arch gagal aturan 7-nya sendiri.** Putih di atas `#8A9A5B` hanya
+  3,06:1 — tema andalan katalog tidak akan bisa diterbitkan oleh validatornya
+  sendiri, dan teks tombolnya memang sulit dibaca. `primary` dipertua ke
+  sage-700 `#5F6C3C` (5,68:1) dan `muted` ke `#6E6760` (4,37 → 5,21:1). Warna
+  teks tombol tidak berubah, jadi watak temanya tetap.
+- **Tema draf tidak punya jalan apa pun ke katalog.** `scopeSelectable`
+  menyaring `status = published`, tapi tidak ada satu pun aksi yang mengubah
+  `themes.status` dari draf — tema baru tidak akan pernah bisa dipilih
+  pelanggan. Publish versi pertama kini menaikkannya. Tema pensiun tetap
+  pensiun: itu keputusan yang sengaja diambil.
+
+Ikut dibersihkan: `tokens.divider` yang sudah dihapus di 3.4 ternyata masih
+ditulis `ThemeSeeder`.
