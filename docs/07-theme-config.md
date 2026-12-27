@@ -166,6 +166,27 @@ Dua pasangan lagi diperiksa dan dilaporkan, tapi tidak menghentikan publish:
 | `muted` terhadap `bg` | Teks berukuran normal juga, tapi menaikkannya jadi aturan memblokir berarti mengubah syarat publish tanpa diputuskan siapa pun |
 | `text` terhadap `surface` | Sama; `surface` sering hampir sama dengan `bg` sehingga jarang berbeda hasilnya |
 
+### Membandingkan versi dan memindahkan undangan lama
+
+Changelog menceritakan niatnya, `VersionDiff` menunjukkan akibatnya: section
+yang ditambah, dihapus, berganti varian, dinyalakan/dimatikan, berpindah
+urutan, dan opsi serta token yang berubah — semuanya dengan nama yang dipakai
+panel builder, bukan kunci konfigurasi.
+
+Undangan **tidak pernah ikut pindah sendiri**. Sematan `theme_version_id`
+adalah janji bahwa undangan yang sudah dibagikan ke tamu tidak berubah tanpa
+diputuskan. Halaman versi mendaftar undangan yang masih tertinggal, dan admin
+memilih mana yang ikut.
+
+Dua hal yang dijaga di sana:
+
+- Undangan yang **sedang tayang** ditandai, dan pilihan yang memuatnya
+  memunculkan peringatan: tamu akan langsung melihat tampilan barunya.
+- Undangan yang `theme_overrides`-nya memuat `sections` **tidak bisa
+  dipilih**. Penggabungan mengganti array secara total, jadi pindah versi
+  tidak akan mengubah susunannya sama sekali — memindahkannya hanya akan
+  membuat admin mengira tata letaknya ikut berubah.
+
 ### Yang terbuka saat publish berhasil
 
 Versi terbit sebelumnya **diarsipkan, bukan dihapus** — undangan lama

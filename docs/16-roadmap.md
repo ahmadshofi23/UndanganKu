@@ -886,3 +886,41 @@ Dua hal yang ketahuan karena validatornya dijalankan atas tema yang sudah ada:
 
 Ikut dibersihkan: `tokens.divider` yang sudah dihapus di 3.4 ternyata masih
 ditulis `ThemeSeeder`.
+
+### 3.7 — SELESAI (28 Desember 2026)
+
+Halaman versi per tema: riwayat dengan changelog, banding dua versi, dan
+daftar undangan yang masih tertinggal di versi lama berikut tombol untuk
+memindahkannya.
+
+Keputusan:
+
+- **Undangan tidak pernah ikut pindah sendiri.** Sematan `theme_version_id`
+  adalah janji bahwa undangan yang sudah dibagikan ke tamu tidak berubah
+  tanpa diputuskan; publish versi baru tidak menyentuhnya. Pemindahan selalu
+  pilihan admin, per undangan atau borongan — borongan hanyalah banyak
+  keputusan yang sama, jadi keduanya lewat jalan yang sama.
+- **Beda versi diterjemahkan ke bahasa panel builder**, bukan kunci
+  konfigurasi: "Varian Grid → Masonry", "Lengkung → Garis emas", "Kepekatan
+  lapisan gelap: 0.35 → 0.6". Changelog menceritakan niatnya, daftar beda
+  menunjukkan akibatnya.
+- **Varian yang sudah dinonaktifkan tetap bisa disebut namanya.** Registry
+  menyimpan baris nonaktif juga, jadi versi lama yang memakainya tidak
+  berubah jadi kunci mentah saat dibandingkan. Yang benar-benar terhapus baru
+  jatuh ke kunci mentah.
+- **Pemindahan menolak versi terbit yang tidak lolos `PublishValidator`.**
+  Versi bisa jadi tidak sah setelah terbit — misalnya varian yang dipakainya
+  dinonaktifkan — dan memindahkan undangan ke sana berarti merusaknya.
+
+Dua hal yang dijaga di layar:
+
+- Undangan yang **sedang tayang** ditandai, dan memilihnya memunculkan
+  peringatan bahwa tamu akan langsung melihat tampilan barunya.
+- Undangan yang `theme_overrides`-nya memuat `sections` **tidak bisa
+  dipilih**, dengan alasannya tertulis di barisnya. Penggabungan mengganti
+  array secara total (dokumen 07), jadi pindah versi tidak akan mengubah
+  susunannya sama sekali — memindahkannya hanya akan membuat admin mengira
+  tata letaknya ikut berubah.
+
+**Fase 3 selesai.** Builder tema lengkap: susunan section, opsi per section,
+token, pratinjau langsung, validator publish, dan versioning.

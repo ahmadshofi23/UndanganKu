@@ -77,7 +77,7 @@ class TokenSchema
     ];
 
     /** @var array<string, array{label: string, hint: string, optional: bool}> */
-    private const FONT_ROLES = [
+    public const FONT_ROLES = [
         'display' => [
             'label' => 'Font judul',
             'hint' => 'Nama mempelai, judul section, angka hitung mundur.',
@@ -286,6 +286,44 @@ class TokenSchema
         }
 
         return ['family' => $family, 'weights' => self::FONTS[$family]['weights']];
+    }
+
+    /**
+     * Nama manusiawi sebuah pilihan gaya; nilai mentahnya bila tidak dikenal.
+     *
+     * Halaman banding versi berbicara dalam bahasa panel token, bukan dalam
+     * kunci konfigurasi: "Lengkung → Garis emas", bukan "arch → gold-border".
+     */
+    public function styleLabel(string $token, mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $peta = match ($token) {
+            'radius' => self::RADIUS,
+            'frame' => self::FRAME,
+            'ornament_set' => self::ORNAMENT,
+            'animation' => self::ANIMATION,
+            default => [],
+        };
+
+        $kunci = is_string($value) ? $value : (string) $value;
+
+        return $peta[$kunci] ?? $kunci;
+    }
+
+    /**
+     * Nama manusiawi tiap warna, dipakai saat membandingkan dua versi.
+     *
+     * @return array<string, string>
+     */
+    public function colorLabels(): array
+    {
+        return array_map(
+            fn (array $meta): string => $meta['label'],
+            self::COLORS,
+        );
     }
 
     /** Dipakai validator publish (aturan 8 dokumen 07). */

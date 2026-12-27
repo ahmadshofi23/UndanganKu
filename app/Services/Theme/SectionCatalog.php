@@ -195,6 +195,36 @@ class SectionCatalog
         return is_array($options) ? array_values(array_filter($options, 'is_string')) : [];
     }
 
+    /**
+     * Nama manusiawi sebuah varian; kunci mentahnya bila sudah tidak ada —
+     * varian yang dinonaktifkan tetap harus bisa disebut saat membandingkan
+     * versi lama dengan versi baru.
+     */
+    public function variantLabel(string $sectionKey, string $variantKey): string
+    {
+        $variant = $this->registry->find($sectionKey, $variantKey);
+
+        if ($variant === null) {
+            return $variantKey;
+        }
+
+        return $variant->name;
+    }
+
+    /** Nama manusiawi sebuah opsi; kunci mentahnya bila tidak ada di skema. */
+    public function optionLabel(string $sectionKey, string $option): string
+    {
+        $field = $this->schema->for($sectionKey, $option, null);
+
+        if ($field !== null) {
+            return $field['label'];
+        }
+
+        $belum = $this->schema->unsupportedLabel($sectionKey, $option);
+
+        return $belum !== '' ? $belum : $option;
+    }
+
     public function knows(string $sectionKey, string $variantKey): bool
     {
         $variant = $this->registry->find($sectionKey, $variantKey);

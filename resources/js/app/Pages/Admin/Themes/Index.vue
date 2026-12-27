@@ -167,6 +167,12 @@ function saring(value) {
                                 Builder
                             </button>
                             <Link
+                                :href="route('admin.themes.versions', theme.slug)"
+                                class="text-sm font-medium text-sage-700 underline underline-offset-2"
+                            >
+                                Versi
+                            </Link>
+                            <Link
                                 v-if="theme.demoSlug"
                                 :href="`/${theme.demoSlug}`"
                                 target="_blank"

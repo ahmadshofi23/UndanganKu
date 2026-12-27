@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\ThemeListController;
 use App\Http\Controllers\Admin\ThemePreviewController;
 use App\Http\Controllers\Admin\ThemePublishController;
+use App\Http\Controllers\Admin\ThemeVersionController;
 use App\Http\Controllers\Api\SlugCheckController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
@@ -184,6 +185,8 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::post('tema/{theme}/pensiun', [ThemeController::class, 'retire'])->name('themes.retire');
         Route::post('tema/{theme}/aktifkan', [ThemeController::class, 'restore'])->name('themes.restore');
         Route::post('tema/{theme}/draf', [ThemeBuilderController::class, 'draft'])->name('themes.draft');
+        Route::get('tema/{theme}/versi', [ThemeVersionController::class, 'show'])->name('themes.versions');
+        Route::post('tema/{theme}/versi/pindah', [ThemeVersionController::class, 'move'])->name('themes.versions.move');
         Route::get('tema/{theme}/versi/{version}', [ThemeBuilderController::class, 'show'])
             ->whereNumber('version')
             ->name('themes.builder');
