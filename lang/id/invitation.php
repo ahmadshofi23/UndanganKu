@@ -105,6 +105,13 @@ return [
         'title' => 'Perjalanan Kami',
     ],
 
+    'seating' => [
+        'label' => 'Nomor Meja',
+        'quota' => 'Disediakan untuk :count orang',
+        'hint' => 'Nomor meja ini khusus untuk Anda. Petugas di lokasi siap '
+            .'mengantar bila kesulitan menemukannya.',
+    ],
+
     'qr_guest' => [
         'title' => 'QR Check-in',
         'quota' => 'Berlaku untuk :count orang',

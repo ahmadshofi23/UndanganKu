@@ -244,7 +244,7 @@ kode, selama variannya sudah ada.
 |---|---|---|---|
 | 4.1 | QR per tamu + section `qr_guest` | 1 | **selesai** |
 | 4.2 | Scanner check-in + PIN petugas + tahan sinyal buruk | 2,5 | **selesai** |
-| 4.3 | Nomor meja + section `seating` | 0,5 | — |
+| 4.3 | Nomor meja + section `seating` | 0,5 | **selesai** |
 | 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | **selesai** |
 | 4.5 | Analitik per undangan untuk customer | 1,5 | — |
 | 4.6 | Ekspor PDF ucapan | 1 | — |
@@ -1548,3 +1548,46 @@ membuat angka katering meleset.
 
 Analitik customer (Fase 4.5) ditunda sesuai permintaan. Layar ini untuk
 admin, bukan untuk customer.
+
+
+## Fase 4.3 — Nomor meja — SELESAI (28 Desember 2026)
+
+Section `seating` / varian `seating-badge`: kartu bernomor meja yang
+tampil di undangan tamu yang sudah diberi meja. Sub-fase terpendek di
+Fase 4, dan sebagian besar pekerjaannya sudah ada sebelumnya —
+`guests.table_number` sejak Fase 1, `guest.table_number` di
+`RequirementChecker` sejak awal, dan barisnya di seeder sejak Fase 0.
+Yang kurang hanya partial Blade-nya.
+
+Keputusan yang menentukan bentuknya:
+
+- **Angkanya besar dengan sengaja** (2,8rem, `tabular-nums`). Yang
+  membacanya sedang berdiri di pintu aula sambil dipandu petugas, bukan
+  duduk tenang membaca undangan — nomornya harus terbaca sekali lihat
+  dari jarak satu lengan. `tabular-nums` supaya "11" dan "77" tidak
+  melompat lebarnya.
+- **Nomor meja diperlakukan sebagai teks, bukan angka.** Di lapangan
+  nomornya sering bukan angka sama sekali: "VIP-2", "Teras B",
+  "Pelaminan". Kolomnya memang `varchar`, dan test menjaga itu tetap
+  begitu.
+- **Badge hilang sepenuhnya kalau tamunya belum diberi meja**, bukan
+  tampil kosong. Badge kosong lebih buruk daripada tidak ada badge: tamu
+  akan mengira nomornya belum dimuat dan menunggu.
+- Nama tamu dan jumlah orang ikut ditampilkan, supaya tamu bisa
+  memastikan ini memang mejanya sebelum duduk.
+
+Dua hal yang sudah disiapkan di 4.1 langsung terpakai tanpa perubahan:
+alasan `needs_guest` membuat section ini tidak muncul sebagai peringatan
+palsu di editor undangan, dan tamu contoh di pratinjau builder sudah
+punya `table_number`, jadi admin bisa melihat badge-nya saat merancang
+tema. Keduanya memang dirancang untuk digeneralisasi ke section
+berikutnya, dan ini buktinya.
+
+Penjaga di `SectionVariantViewTest` kini mengharapkan `['qr_guest',
+'seating']` sebagai section fase 4 yang aktif. `seating` adalah yang
+terakhir dari dua section berbasis tamu di Fase 4; sisa sub-fasenya tidak
+menambah section.
+
+Diverifikasi di peramban: badge tampil dengan "NOMOR MEJA", "A-12", nama
+tamu, dan "Disediakan untuk 2 orang"; tamu lain yang belum diberi meja
+tidak memuat elemen `uk-seating` sama sekali di HTML-nya.

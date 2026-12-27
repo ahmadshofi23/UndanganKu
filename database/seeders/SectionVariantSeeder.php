@@ -402,6 +402,7 @@ class SectionVariantSeeder extends Seeder
             [
                 'key' => 'seating',
                 'phase' => 4,
+                'active' => true,
                 'variants' => ['seating-badge' => 'Badge Nomor Meja'],
                 'requires' => ['guest.table_number'],
                 'optional' => [],

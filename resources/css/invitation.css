@@ -1299,3 +1299,56 @@ body:not(.is-locked) .uk-footer { padding-bottom: calc(72px + env(safe-area-inse
         border: 1px solid #ddd;
     }
 }
+
+/* ---------------------------------------------------------------- seating */
+
+.uk-seating__card {
+    max-width: 280px;
+    margin: 0 auto;
+    padding: 20px 18px;
+    border: 1px solid var(--uk-color-accent);
+    border-radius: var(--uk-radius-card, 12px);
+    text-align: center;
+}
+
+.uk-seating__label {
+    margin: 0;
+    font-size: .76rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+.uk-seating__number {
+    /*
+     * Besar dengan sengaja. Yang membaca ini sedang berdiri di pintu
+     * aula sambil dipandu petugas, bukan duduk tenang membaca undangan —
+     * angkanya harus terbaca sekali lihat, dari jarak satu lengan.
+     */
+    margin: 6px 0 0;
+    font-family: var(--uk-font-heading);
+    font-size: 2.8rem;
+    line-height: 1.1;
+    /* tabular-nums: "11" dan "77" tidak melompat lebarnya. */
+    font-variant-numeric: tabular-nums;
+}
+
+.uk-seating__name {
+    margin: 10px 0 0;
+    font-size: .95rem;
+}
+
+.uk-seating__meta {
+    margin: 2px 0 0;
+    font-size: .82rem;
+    opacity: .7;
+}
+
+.uk-seating__hint {
+    max-width: 320px;
+    margin: 14px auto 0;
+    font-size: .84rem;
+    line-height: 1.6;
+    text-align: center;
+    opacity: .8;
+}

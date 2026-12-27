@@ -41,7 +41,7 @@ it('tidak mengaktifkan section fase 4 yang belum dikerjakan', function () {
         ->sort()
         ->values();
 
-    expect($aktif->all())->toBe(['qr_guest']);
+    expect($aktif->all())->toBe(['qr_guest', 'seating']);
 });
 
 it('mengaktifkan seluruh section fase 2 yang dirancang dokumen 06', function () {

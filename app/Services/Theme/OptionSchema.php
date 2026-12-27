@@ -168,6 +168,9 @@ class OptionSchema
             'choices' => ['dashed' => 'Putus-putus', 'solid' => 'Menerus', 'none' => 'Tanpa garis'],
         ],
 
+        // -------------------------------------------------------- seating
+        'seating.label' => ['type' => 'text', 'label' => 'Judul badge'],
+
         // ------------------------------------------------------- qr_guest
         'qr_guest.show_instruction' => [
             'type' => 'bool', 'label' => 'Tampilkan petunjuk pemakaian',
