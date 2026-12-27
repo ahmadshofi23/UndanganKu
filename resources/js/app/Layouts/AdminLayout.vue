@@ -9,6 +9,7 @@ const open = ref(false);
 const NAV = [
     { label: 'Ringkasan', route: 'admin.dashboard', exact: true },
     { label: 'Pesanan', route: 'admin.orders.index' },
+    { label: 'Tema', route: 'admin.themes.index' },
 ];
 
 function logout() {

@@ -13,6 +13,14 @@ use Illuminate\Support\Facades\Storage;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    /*
+     * Seeder demo memakai now()->addMonths(4), jadi tanggal acaranya
+     * bergerak tiap hari. Tanpa membekukan waktu, assertion apa pun atas
+     * tanggal hanya lulus di sekitar hari test itu ditulis — dan gagal
+     * tiba-tiba di hari lain tanpa ada kode yang berubah.
+     */
+    $this->travelTo('2026-12-26 09:00:00');
+
     $this->seed();
     $this->invitation = Invitation::where('slug', 'sage-arch')->firstOrFail();
 });

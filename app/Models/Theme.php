@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
@@ -26,10 +27,11 @@ use Illuminate\Support\Carbon;
  * @property ThemeStatus $status
  * @property string|null $demo_slug
  * @property int $sort_order
- * @property int $usage_count
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read ThemeVersion|null $publishedVersion
+ * @property-read Collection<int, Invitation> $invitations
+ * @property-read int|null $invitations_count
  * @property-read Collection<int, ThemeVersion> $versions
  * @property-read int|null $versions_count
  *
@@ -102,6 +104,21 @@ class Theme extends Model
         return $this->hasOne(ThemeVersion::class)
             ->published()
             ->latestOfMany('version');
+    }
+
+    /**
+     * Undangan yang memakai tema ini, lewat versinya.
+     *
+     * Jumlah pemakaian dihitung dari sini, bukan dari kolom penghitung:
+     * penghitung yang tidak ada yang memperbaruinya akan menampilkan nol
+     * selamanya, dan nol yang terlihat resmi lebih menyesatkan daripada
+     * tidak ada angka sama sekali.
+     *
+     * @return HasManyThrough<Invitation, ThemeVersion, $this>
+     */
+    public function invitations(): HasManyThrough
+    {
+        return $this->hasManyThrough(Invitation::class, ThemeVersion::class);
     }
 
     /** Tampil di katalog publik. */

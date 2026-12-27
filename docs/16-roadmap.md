@@ -223,7 +223,7 @@ yang menyebut `order` tetap menang.
 
 | # | Pekerjaan | Hari |
 |---|---|---|
-| 3.1 | Daftar tema + buat/duplikat/pensiunkan | 1 |
+| 3.1 | Daftar tema + buat/duplikat/pensiunkan | 1 | ✅ |
 | 3.2 | Builder: daftar section dapat diseret, toggle, pilih varian | 2,5 |
 | 3.3 | Panel opsi per section (dibangkitkan dari `supports`) | 1,5 |
 | 3.4 | Panel token: warna, font, radius, ornamen, animasi | 1,5 |
@@ -596,3 +596,40 @@ bilang cadangan yang belum pernah dipulihkan bukan cadangan.
 Monitoring luar (Sentry, uptime, notifikasi WhatsApp/Telegram untuk ambang di
 dokumen 15 §8) adalah urusan infrastruktur, bukan kode aplikasi, jadi
 ditunda sampai ada server sungguhan.
+
+
+### 3.1 — SELESAI (27 Desember 2026)
+
+`/admin/tema`: grid kartu dengan thumbnail, kategori, tier, status, versi
+terbit, dan jumlah pemakaian; saringan status; buat, duplikat, pensiunkan,
+aktifkan lagi.
+
+Keputusan:
+
+- **Duplikat adalah cara utama membuat tema.** Menyalin tema yang sudah jadi
+  lalu mengubahnya jauh lebih jarang salah daripada menyusun konfigurasi dari
+  nol, dan titik awalnya sudah pernah lolos validator.
+- **Salinan dan tema baru selalu lahir sebagai draf.** Tema yang langsung
+  terbit akan muncul di katalog sebelum sempat diperiksa. `demo_slug` tidak
+  ikut disalin karena menunjuk undangan demo milik tema asal.
+- **Tema baru lahir berisi satu section cover**, karena validator publish
+  mewajibkannya (dokumen 07).
+- **Pensiun tidak mengganggu undangan yang memakainya**: undangan menyematkan
+  `theme_version_id`, jadi halaman tamu tidak berubah sedikit pun. Tema
+  pensiun disembunyikan dari daftar secara bawaan.
+- **Mengaktifkan kembali mengembalikannya sebagai draf**, bukan langsung
+  terbit: tema dipensiunkan karena suatu alasan.
+
+Dua temuan di luar rencana, keduanya diperbaiki di sini:
+
+- **`themes.usage_count` dibuang.** Kolom denormalisasi untuk "tema terlaris"
+  itu tidak pernah ditulis maupun dibaca satu pun kode, jadi nilainya nol
+  untuk semua tema sejak hari pertama. Penghitung yang tidak dipelihara lebih
+  berbahaya daripada tidak ada penghitung: angkanya terlihat resmi dan cepat
+  atau lambat ada yang memakainya untuk mengambil keputusan. Jumlah pemakaian
+  kini dihitung lewat relasi `Theme::invitations()`.
+- **Test og:description tidak lagi bergantung pada tanggal hari ini.** Seeder
+  demo memakai `now()->addMonths(4)` sementara testnya membandingkan dengan
+  tanggal yang ditulis mati, jadi ia hanya lulus di sekitar hari test itu
+  ditulis — dan memang gagal hari ini tanpa ada kode yang berubah. Waktu kini
+  dibekukan di `beforeEach`.
