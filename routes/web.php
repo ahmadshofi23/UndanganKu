@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\PaymentRecordController;
 use App\Http\Controllers\Admin\ThemeBuilderController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\ThemeListController;
+use App\Http\Controllers\Admin\ThemePreviewController;
 use App\Http\Controllers\Api\SlugCheckController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
@@ -188,6 +189,9 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::put('tema/{theme}/versi/{version}', [ThemeBuilderController::class, 'update'])
             ->whereNumber('version')
             ->name('themes.builder.update');
+        Route::post('tema/{theme}/versi/{version}/pratinjau', ThemePreviewController::class)
+            ->whereNumber('version')
+            ->name('themes.preview');
 
         Route::get('pesanan', OrderBoardController::class)->name('orders.index');
         Route::get('pesanan/{order}', OrderDetailController::class)->name('orders.show');

@@ -793,3 +793,51 @@ membawa `fallback` — warna yang benar-benar tampil, bukan tebakan.
 Jalur token diperiksa ujung ke ujung lewat `CssTokenBuilder`: menyimpan
 `primary` `#B03A2E` dan `frame` `gold-border` menghasilkan
 `--uk-color-primary:#B03A2E` dan kelas `uk-frame-gold-border`.
+
+### 3.5 — SELESAI (28 Desember 2026)
+
+Kolom pratinjau menempel di kanan builder: `UiPhoneFrame` berisi iframe yang
+merender draf yang sedang dikerjakan di atas data undangan contoh, diperbarui
+500 ms setelah perubahan terakhir.
+
+Keputusan:
+
+- **Dikirim lewat POST dan disuntikkan sebagai `srcdoc`, bukan dimuat dari
+  URL.** Yang dipratinjau adalah susunan yang belum tersimpan, jadi tidak ada
+  alamat yang bisa menunjuknya; menaruh konfigurasi di URL berarti seluruh
+  tema ikut ke log peramban dan server. Satu perjalanan bolak-balik, tanpa
+  menyimpan apa pun ke basis data — pratinjau tidak boleh berarti menyimpan
+  diam-diam.
+- **Data dipinjam dari undangan demo, bukan dibangun dari `sample_data`
+  langsung.** Undangan demo memang dibangun dari `sample_data` (lewat
+  `DemoInvitationSeeder`) dan sudah punya foto, cerita, dan hadiah sungguhan.
+  Karena data undangan tidak terikat tema (arsitektur tiga lapis), demo tema
+  mana pun bisa merender konfigurasi tema mana pun — jadi tema baru yang
+  belum punya demo sendiri meminjam demo yang jenis acaranya cocok. Ini
+  pemakaian arsitekturnya, bukan tambalan.
+- **Pratinjau disaring lewat jalur yang sama dengan penyimpanan**
+  (`SectionCatalog::sanitizeOptions`, `TokenSchema::sanitize`), supaya tidak
+  pernah menunjukkan sesuatu yang tidak akan pernah bisa disimpan.
+- **Jawaban yang sudah ketinggalan dibuang** lewat nomor urut permintaan:
+  mengetik cepat bisa membuat jawaban lama tiba setelah yang baru.
+- **Pemeriksa kontras sengaja tidak ada di sini** — tetap milik 3.6.
+
+Dua hal yang hanya ketahuan di peramban:
+
+- **`sandbox="allow-scripts"` tanpa `allow-same-origin` membuat pratinjau
+  tampil polos tanpa gaya sama sekali.** Iframe `srcdoc` beralamat
+  `about:srcdoc`, sehingga URL berawalan `/` tidak bisa diurai dan stylesheet
+  maupun foto undangan tidak termuat. `allow-same-origin` wajib ada. Jadi
+  sandbox di sini bukan batas kepercayaan — isinya render server kami sendiri
+  atas draf admin — tapi tetap berguna: tanpa `allow-top-navigation` satu
+  tautan di undangan tidak bisa membawa admin keluar dari builder, dan tanpa
+  `allow-forms` formulir RSVP tidak bisa terkirim dari pratinjau.
+- **Pratinjau kembali ke sampul terkunci setiap kali dimuat ulang.** Artinya
+  menyetel opsi section hadiah berarti menekan "Buka Undangan" dan menggulir
+  ke bawah lagi setiap kali — sectionnya praktis tidak bisa dilihat sambil
+  disetel. Keadaan terbuka dan posisi gulir kini direkam sebelum dokumen
+  ditukar lalu dipulihkan setelah termuat.
+
+Ikut berubah: `RenderContextFactory::make()` menerima `?array $config` untuk
+merender konfigurasi pengganti, dan `UiPhoneFrame` menerima slot supaya
+bingkainya bisa diisi iframe, bukan hanya gambar.

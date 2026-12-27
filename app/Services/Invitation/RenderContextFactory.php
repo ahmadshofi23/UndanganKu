@@ -14,10 +14,17 @@ class RenderContextFactory
         private readonly ThemeResolver $resolver,
     ) {}
 
+    /**
+     * @param  array<string, mixed>|null  $config  Konfigurasi tema pengganti.
+     *                                             Dipakai pratinjau builder, yang
+     *                                             merender draf yang belum tersimpan
+     *                                             di atas data undangan contoh.
+     */
     public function make(
         Invitation $invitation,
         ?GuestResolution $guest = null,
         bool $preview = false,
+        ?array $config = null,
     ): RenderContext {
         $invitation->loadMissing([
             'eventType',
@@ -33,7 +40,7 @@ class RenderContextFactory
 
         $context = new RenderContext(
             invitation: $invitation,
-            config: $invitation->resolvedConfig(),
+            config: $config ?? $invitation->resolvedConfig(),
             persons: $invitation->persons,
             events: $invitation->events,
             primaryEvent: $invitation->events->firstWhere('is_primary', true)

@@ -1,11 +1,12 @@
 <script setup>
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-vue-next';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
 import UiInput from '../../../Components/Ui/UiInput.vue';
+import UiPhoneFrame from '../../../Components/Ui/UiPhoneFrame.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
 import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
 
@@ -342,20 +343,136 @@ function skala(peran) {
     return token.value.scale?.[peran] ?? 1;
 }
 
+function muatan() {
+    return {
+        sections: [...urut.value, ...floating.value].map((s) => ({
+            key: s.key,
+            variant: s.variant,
+            enabled: s.enabled,
+            options: s.options ?? {},
+        })),
+        tokens: token.value,
+    };
+}
+
+// --- Pratinjau -----------------------------------------------------------
+/*
+ * Dirender server lalu disuntikkan lewat srcdoc, bukan dimuat dari URL:
+ * yang dipratinjau adalah susunan yang belum tersimpan, jadi tidak ada
+ * alamat yang bisa menunjuknya.
+ *
+ * allow-same-origin wajib ada: tanpanya iframe beralamat about:srcdoc dan
+ * URL berawalan / tidak bisa diurai, sehingga stylesheet dan foto undangan
+ * tidak termuat sama sekali. Jadi sandbox di sini bukan batas kepercayaan —
+ * isinya memang render server kami atas draf admin sendiri — tapi tetap
+ * berguna: tanpa allow-top-navigation satu tautan di undangan tidak bisa
+ * membawa admin keluar dari builder, dan tanpa allow-forms formulir RSVP
+ * tidak bisa terkirim dari pratinjau.
+ */
+const pratinjau = ref('');
+const memuatPratinjau = ref(false);
+const pratinjauGagal = ref(false);
+const bingkai = ref(null);
+
+/*
+ * Tiap pemuatan ulang menukar seluruh dokumen, jadi pratinjau kembali ke
+ * sampul yang terkunci. Tanpa ini, menyetel opsi section hadiah berarti
+ * menekan "Buka Undangan" dan menggulir ke bawah lagi setiap kali —
+ * sectionnya praktis tidak bisa dilihat sambil disetel.
+ */
+let keadaan = { terbuka: false, scrollY: 0 };
+
+function rekamKeadaan() {
+    const dokumen = bingkai.value?.contentDocument;
+
+    if (!dokumen?.body) {
+        return;
+    }
+
+    keadaan = {
+        terbuka: !dokumen.body.classList.contains('is-locked'),
+        scrollY: bingkai.value.contentWindow?.scrollY ?? 0,
+    };
+}
+
+function pulihkanKeadaan() {
+    const dokumen = bingkai.value?.contentDocument;
+
+    if (!dokumen?.body || !keadaan.terbuka) {
+        return;
+    }
+
+    dokumen.body.classList.remove('is-locked');
+    dokumen.querySelector('.uk-shell')?.classList.add('is-open');
+    bingkai.value.contentWindow?.scrollTo(0, keadaan.scrollY);
+}
+
+let timerPratinjau = null;
+let permintaanKe = 0;
+
+function csrf() {
+    const cookie = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
+
+    return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : '';
+}
+
+async function muatPratinjau() {
+    const ini = ++permintaanKe;
+    memuatPratinjau.value = true;
+
+    try {
+        const respons = await fetch(
+            route('admin.themes.preview', [props.theme.slug, props.version.version]),
+            {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'text/html',
+                    'X-XSRF-TOKEN': csrf(),
+                },
+                body: JSON.stringify(muatan()),
+            },
+        );
+
+        const html = respons.ok ? await respons.text() : '';
+
+        // Jawaban yang sudah ketinggalan dibuang: mengetik cepat bisa
+        // membuat jawaban lama tiba setelah yang baru.
+        if (ini !== permintaanKe) {
+            return;
+        }
+
+        rekamKeadaan();
+        pratinjau.value = html;
+        pratinjauGagal.value = !respons.ok;
+    } catch {
+        if (ini === permintaanKe) {
+            pratinjauGagal.value = true;
+        }
+    } finally {
+        if (ini === permintaanKe) {
+            memuatPratinjau.value = false;
+        }
+    }
+}
+
+function jadwalkanPratinjau() {
+    clearTimeout(timerPratinjau);
+    timerPratinjau = setTimeout(muatPratinjau, 500);
+}
+
+watch([urut, floating, token], jadwalkanPratinjau, { deep: true });
+
+onMounted(muatPratinjau);
+onBeforeUnmount(() => clearTimeout(timerPratinjau));
+
 function simpan() {
     menyimpan.value = true;
 
     router.put(
         route('admin.themes.builder.update', [props.theme.slug, props.version.version]),
-        {
-            sections: [...urut.value, ...floating.value].map((s) => ({
-                key: s.key,
-                variant: s.variant,
-                enabled: s.enabled,
-                options: s.options ?? {},
-            })),
-            tokens: token.value,
-        },
+        muatan(),
         {
             preserveScroll: true,
             onSuccess: () => {
@@ -381,7 +498,7 @@ const opsiTerpilih = computed(() =>
 <template>
     <Head :title="`Builder ${theme.name} v${version.version}`" />
 
-    <div class="mx-auto max-w-[1200px] px-5 py-8">
+    <div class="mx-auto max-w-[1400px] px-5 py-8">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
                 <Link
@@ -449,7 +566,9 @@ const opsiTerpilih = computed(() =>
             </Link>
         </nav>
 
-        <div class="mt-6 flex gap-1 border-b border-neutral-200" role="tablist">
+        <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div class="min-w-0">
+        <div class="flex gap-1 border-b border-neutral-200" role="tablist">
             <button
                 v-for="t in [
                     { key: 'section', label: 'Section' },
@@ -471,7 +590,7 @@ const opsiTerpilih = computed(() =>
             </button>
         </div>
 
-        <div v-show="tab === 'section'" class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div v-show="tab === 'section'" class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
             <!-- Kolom kiri: susunan section -->
             <div class="min-w-0">
                 <UiCard>
@@ -930,6 +1049,50 @@ const opsiTerpilih = computed(() =>
                         </div>
                     </div>
                 </UiCard>
+            </div>
+        </div>
+        </div>
+
+            <!-- ------------------------------------------------ Pratinjau -->
+            <div class="min-w-0">
+                <div class="lg:sticky lg:top-6">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <h2 class="font-display text-lg text-neutral-900">Pratinjau</h2>
+                        <span
+                            class="text-sm text-neutral-600"
+                            aria-live="polite"
+                            :class="memuatPratinjau ? '' : 'invisible'"
+                        >
+                            memuat…
+                        </span>
+                    </div>
+                    <p class="mb-3 text-sm text-neutral-600">
+                        Data undangan contoh, susunan yang sedang Anda kerjakan.
+                    </p>
+
+                    <UiPhoneFrame max-width="max-w-[260px]">
+                        <iframe
+                            v-if="pratinjau"
+                            ref="bingkai"
+                            :srcdoc="pratinjau"
+                            title="Pratinjau undangan"
+                            sandbox="allow-scripts allow-same-origin"
+                            class="size-full border-0 bg-white"
+                            @load="pulihkanKeadaan"
+                        ></iframe>
+                        <div
+                            v-else
+                            class="flex size-full items-center justify-center px-4 text-center text-sm"
+                            :class="pratinjauGagal ? 'text-danger' : 'text-neutral-400'"
+                        >
+                            {{ pratinjauGagal ? 'Pratinjau gagal dimuat.' : 'Menyiapkan pratinjau…' }}
+                        </div>
+                    </UiPhoneFrame>
+
+                    <p class="mt-3 text-sm text-neutral-600">
+                        Konfirmasi kehadiran dan ucapan dimatikan di pratinjau.
+                    </p>
+                </div>
             </div>
         </div>
     </div>
