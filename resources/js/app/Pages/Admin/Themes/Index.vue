@@ -157,6 +157,15 @@ function saring(value) {
                         </p>
 
                         <div class="mt-auto flex flex-wrap gap-2 pt-2">
+                            <!-- Membuka draf yang ada, atau membuatkannya dari versi
+                                 terakhir: versi terbit tidak boleh disunting di tempat. -->
+                            <button
+                                type="button"
+                                class="text-sm font-medium text-sage-700 underline underline-offset-2"
+                                @click="router.post(route('admin.themes.draft', theme.slug))"
+                            >
+                                Builder
+                            </button>
                             <Link
                                 v-if="theme.demoSlug"
                                 :href="`/${theme.demoSlug}`"

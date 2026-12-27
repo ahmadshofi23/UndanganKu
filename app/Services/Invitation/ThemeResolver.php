@@ -29,7 +29,7 @@ class ThemeResolver
      *
      * @var array<int, string>
      */
-    private const CANONICAL_ORDER = [
+    public const CANONICAL_ORDER = [
         'cover', 'opening', 'profile', 'countdown', 'events', 'story',
         'gallery', 'video', 'livestream', 'dresscode', 'protocol', 'rsvp',
         'wishes', 'gift', 'turut_mengundang', 'instagram_filter', 'closing',
@@ -158,13 +158,6 @@ class ThemeResolver
     }
 
     /**
-     * Opsi tema menimpa default registry; kunci yang tidak disebut tetap
-     * memakai default.
-     *
-     * @param  array<string, mixed>  $definition
-     * @return array<string, mixed>
-     */
-    /**
      * Angka urut tiap section, termasuk yang tidak menyebutnya.
      *
      * Tema lama menulis `order` di semua sectionnya. Ketika satu section
@@ -247,6 +240,9 @@ class ThemeResolver
     }
 
     /**
+     * Opsi tema menimpa default registry; kunci yang tidak disebut tetap
+     * memakai default.
+     *
      * @param  array<string, mixed>  $definition
      * @return array<string, mixed>
      */

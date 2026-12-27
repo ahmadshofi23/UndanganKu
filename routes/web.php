@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\OrderDetailController;
 use App\Http\Controllers\Admin\OrderNotesController;
 use App\Http\Controllers\Admin\OrderStatusController;
 use App\Http\Controllers\Admin\PaymentRecordController;
+use App\Http\Controllers\Admin\ThemeBuilderController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\ThemeListController;
 use App\Http\Controllers\Api\SlugCheckController;
@@ -180,6 +181,13 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::post('tema/{theme}/duplikat', [ThemeController::class, 'duplicate'])->name('themes.duplicate');
         Route::post('tema/{theme}/pensiun', [ThemeController::class, 'retire'])->name('themes.retire');
         Route::post('tema/{theme}/aktifkan', [ThemeController::class, 'restore'])->name('themes.restore');
+        Route::post('tema/{theme}/draf', [ThemeBuilderController::class, 'draft'])->name('themes.draft');
+        Route::get('tema/{theme}/versi/{version}', [ThemeBuilderController::class, 'show'])
+            ->whereNumber('version')
+            ->name('themes.builder');
+        Route::put('tema/{theme}/versi/{version}', [ThemeBuilderController::class, 'update'])
+            ->whereNumber('version')
+            ->name('themes.builder.update');
 
         Route::get('pesanan', OrderBoardController::class)->name('orders.index');
         Route::get('pesanan/{order}', OrderDetailController::class)->name('orders.show');

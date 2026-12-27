@@ -633,3 +633,46 @@ Dua temuan di luar rencana, keduanya diperbaiki di sini:
   tanggal yang ditulis mati, jadi ia hanya lulus di sekitar hari test itu
   ditulis — dan memang gagal hari ini tanpa ada kode yang berubah. Waktu kini
   dibekukan di `beforeEach`.
+
+### 3.2 — SELESAI (27 Desember 2026)
+
+`/admin/tema/{theme}/versi/{version}`: susunan section yang bisa diseret,
+ditoggle, diganti variannya, dan ditambah/dibuang; disimpan ke draf.
+
+Keputusan:
+
+- **Hanya draf yang bisa disunting.** Versi terbit dibuka hanya-baca: undangan
+  yang sudah tayang menyematkan `theme_version_id`, jadi mengubah versi terbit
+  di tempat akan mengubah undangan orang lain tanpa pemiliknya tahu. Tombol
+  "Buat Draf Baru" menyalin versi terakhir ke draf berikutnya — tanpa ini tema
+  yang sudah di katalog tidak bisa disunting sama sekali.
+- **Urutan diambil dari posisi array, bukan dari angka yang dikirim klien.**
+  Apa yang terlihat di layar adalah apa yang disimpan, sehingga tidak ada
+  angka `order` yang bisa menyimpang dari urutan yang dilihat admin.
+- **Opsi section ikut terbawa saat variannya diganti.** Daftar opsi melekat
+  pada section, bukan pada varian — semua varian satu section menerima opsi
+  yang sama — jadi memindahkannya tidak membuat opsinya basi. (Panel opsinya
+  sendiri baru di 3.3.)
+- **Satu section hanya boleh terpasang sekali.** Konfigurasi memang berupa
+  daftar, jadi dua sampul bisa saja tertulis — dan akan dirender dua kali di
+  halaman tamu. Ditolak di server, bukan hanya disembunyikan di UI.
+- **Section melayang dipisah ke daftarnya sendiri.** Musik, navigasi bawah,
+  dan partikel menempel di layar, bukan di urutan halaman, jadi menyeretnya
+  tidak berarti apa-apa.
+- **Section baru disisipkan menurut urutan baku dokumen 06**, bukan ditempel
+  di ujung: section yang mendarat sesudah penutup adalah kesalahan yang harus
+  dibetulkan dengan menyeret setiap kali.
+- **Varian yang sudah dinonaktifkan dibuang dari tampilan builder**, karena
+  menawarkannya berarti menawarkan pilihan yang akan dilewati saat render.
+
+Catatan teknis:
+
+- **Seret memakai HTML5 drag native, tanpa dependensi baru.** Percobaan
+  pertama memasang `draggable` hanya saat pegangan ditekan; itu tidak bekerja
+  — peramban memutuskan akan menyeret atau menyorot teks pada saat `mousedown`
+  itu juga, sebelum Vue sempat memperbarui atributnya, sehingga yang terjadi
+  adalah menyorot teks. Seluruh baris kini `draggable`, dengan kontrol di
+  dalamnya ditandai `data-nodrag`. Tombol panah naik/turun tetap ada karena
+  seret saja tidak bisa dipakai lewat papan ketik.
+- `ThemeResolver::CANONICAL_ORDER` dijadikan publik dan dipakai ulang oleh
+  `SectionCatalog`, bukan disalin.

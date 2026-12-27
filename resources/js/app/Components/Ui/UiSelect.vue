@@ -7,6 +7,7 @@ defineProps({
     error: { type: String, default: null },
     hint: { type: String, default: null },
     placeholder: { type: String, default: null },
+    disabled: { type: Boolean, default: false },
 });
 
 const model = defineModel({ type: [String, Number], default: '' });
@@ -21,8 +22,9 @@ const id = useId();
         <select
             :id="id"
             v-model="model"
+            :disabled="disabled"
             :aria-invalid="error ? 'true' : undefined"
-            class="min-h-11 w-full rounded-md bg-white px-3 text-base text-neutral-800 ring-1 ring-inset focus:outline-none"
+            class="min-h-11 w-full rounded-md bg-white px-3 text-base text-neutral-800 ring-1 ring-inset focus:outline-none disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-600"
             :class="error ? 'ring-danger' : 'ring-neutral-200 focus:ring-sage-500'"
         >
             <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
