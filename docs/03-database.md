@@ -196,6 +196,14 @@ UNIQUE `(section_key, variant_key)`.
 > portal customer membaca `invitation->order` sementara dashboard membaca
 > `order->invitation` — kalau hanya satu sisi terisi, separuh aplikasi tidak
 > melihat apa-apa tanpa satu pun pesan error.
+>
+> Kedua kolom **unik**. Sinkronisasi di model hanya berlaku untuk tulisan
+> yang lewat model; pembaruan borongan, seeder, dan perbaikan manual lewat
+> SQL bisa membuat dua pesanan mengaku memiliki undangan yang sama, dan
+> separuh aplikasi akan menampilkan pesanan yang berbeda untuk undangan yang
+> sama — lagi-lagi tanpa satu pun pesan error. Postgres memperlakukan tiap
+> NULL sebagai unik, jadi pesanan yang belum punya undangan tidak saling
+> menghalangi.
 | promo_code_id | bigint | FK, nullable |
 | requested_slug | varchar(140) | Slug yang diminta saat pemesanan |
 | slug_reserved_until | timestamptz | nullable |

@@ -924,3 +924,29 @@ Dua hal yang dijaga di layar:
 
 **Fase 3 selesai.** Builder tema lengkap: susunan section, opsi per section,
 token, pratinjau langsung, validator publish, dan versioning.
+
+### Data demo dirapikan (28 Desember 2026)
+
+Dua sisa dari pengujian manual Fase 2 dibereskan.
+
+**Section tambahan `sage-arch` sudah hilang sendiri**: konfigurasinya ditimpa
+ulang saat `ThemeSeeder` dijalankan di 3.6. Tinggal 15 section sesuai seeder,
+tidak ada yang perlu dikerjakan.
+
+**Enam pesanan demo berbagi tiga undangan.** `invitations.order_id` sudah
+menunjuk pasangan yang benar; yang timpang hanya sisi `orders.invitation_id`,
+tempat tiga pesanan lain ikut mengaku. Pesanan demo ini tidak dibuat seeder
+mana pun — sisa percobaan manual — jadi tidak ada seeder yang perlu diubah.
+
+Perbaikannya ditaruh di migrasi, bukan dikerjakan manual, supaya bisa
+diulang: lengkapi dulu sisi yang kosong jika pasangannya tidak ambigu, baru
+lepas rujukan yang benar-benar bertabrakan, dengan sisi undangan yang menang
+karena itu yang dibaca portal customer. Hasilnya tiga pasangan saling
+menunjuk dan tiga pesanan tanpa undangan — keadaan yang wajar untuk pesanan
+yang undangannya memang belum dibuat.
+
+Setelah itu **indeks unik dipasang di kedua kolom**. Sinkronisasi dua arah di
+`Order::booted()` dan `Invitation::booted()` hanya berlaku untuk tulisan yang
+lewat model; pembaruan borongan dan SQL manual bisa melewatinya, dan
+akibatnya tidak pernah memunculkan pesan error — hanya separuh aplikasi yang
+menampilkan pesanan berbeda untuk undangan yang sama.
