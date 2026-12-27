@@ -98,7 +98,7 @@ menyentuh database secara manual.
 | 2.6 | Notifikasi email + template WhatsApp (dokumen 13) | 1,5 | ✅ |
 | 2.7 | Pengingat terjadwal (H+3/7/14, H−7, perpanjangan) | 0,5 | ✅ |
 | 2.8 | Section Fase 2: story, dresscode, turut mengundang, livestream, video, filter IG, particles | 2 | ✅ |
-| 2.9 | 2FA admin, Horizon, backup terjadwal | 0,5 | — |
+| 2.9 | 2FA admin, Horizon, backup terjadwal | 0,5 | ✅ |
 
 **Selesai bila:** satu pesanan bisa berjalan dari bayar sampai terbit tanpa Anda
 mengetik ulang data apa pun dari WhatsApp.
@@ -221,15 +221,15 @@ yang menyebut `order` tetap menang.
 
 ## Fase 3 — Theme builder (10 hari)
 
-| # | Pekerjaan | Hari |
-|---|---|---|
+| # | Pekerjaan | Hari | Status |
+|---|---|---|---|
 | 3.1 | Daftar tema + buat/duplikat/pensiunkan | 1 | ✅ |
-| 3.2 | Builder: daftar section dapat diseret, toggle, pilih varian | 2,5 |
-| 3.3 | Panel opsi per section (dibangkitkan dari `supports`) | 1,5 |
-| 3.4 | Panel token: warna, font, radius, ornamen, animasi | 1,5 |
-| 3.5 | Pratinjau `sample_data` dalam iframe + debounce | 1 |
-| 3.6 | Validator publish + pemeriksa kontras + versioning + changelog | 1,5 |
-| 3.7 | Bandingkan versi + tawarkan pembaruan ke undangan lama | 1 |
+| 3.2 | Builder: daftar section dapat diseret, toggle, pilih varian | 2,5 | ✅ |
+| 3.3 | Panel opsi per section (dibangkitkan dari `supports`) | 1,5 | ✅ |
+| 3.4 | Panel token: warna, font, radius, ornamen, animasi | 1,5 | ✅ |
+| 3.5 | Pratinjau `sample_data` dalam iframe + debounce | 1 | ✅ |
+| 3.6 | Validator publish + pemeriksa kontras + versioning + changelog | 1,5 | ✅ |
+| 3.7 | Bandingkan versi + tawarkan pembaruan ke undangan lama | 1 | ✅ |
 
 **Selesai bila:** tema baru dapat dibuat dan diterbitkan tanpa menulis satu baris
 kode, selama variannya sudah ada.
@@ -238,16 +238,16 @@ kode, selama variannya sudah ada.
 
 ## Fase 4 — Nilai tambah (10 hari)
 
-| # | Pekerjaan | Hari |
-|---|---|---|
-| 4.1 | QR per tamu + section `qr_guest` | 1 |
-| 4.2 | Scanner check-in + PIN petugas + tahan sinyal buruk | 2,5 |
-| 4.3 | Nomor meja + section `seating` | 0,5 |
-| 4.4 | Rekap hadir realtime + ekspor XLSX | 1 |
-| 4.5 | Analitik per undangan untuk customer | 1,5 |
-| 4.6 | Ekspor PDF ucapan | 1 |
-| 4.7 | Perpanjangan masa aktif + alur pembayarannya (manual) | 1 |
-| 4.8 | Custom domain per undangan | 1,5 |
+| # | Pekerjaan | Hari | Status |
+|---|---|---|---|
+| 4.1 | QR per tamu + section `qr_guest` | 1 | — |
+| 4.2 | Scanner check-in + PIN petugas + tahan sinyal buruk | 2,5 | — |
+| 4.3 | Nomor meja + section `seating` | 0,5 | — |
+| 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | — |
+| 4.5 | Analitik per undangan untuk customer | 1,5 | — |
+| 4.6 | Ekspor PDF ucapan | 1 | — |
+| 4.7 | Perpanjangan masa aktif + alur pembayarannya (manual) | 1 | — |
+| 4.8 | Custom domain per undangan | 1,5 | — |
 
 Program reseller dan payment gateway sengaja **tidak** dijadwalkan — keduanya
 baru masuk akal setelah volume pesanan terbukti.
