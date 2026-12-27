@@ -8,6 +8,7 @@ use App\Enums\Attendance;
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
 use App\Models\GuestCategory;
+use App\Models\GuestImport;
 use App\Models\Invitation;
 use App\Services\Order\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,11 +61,38 @@ class GuestController extends Controller
                 'links' => $guests->linkCollection()->all(),
                 'total' => $guests->total(),
             ],
+            'import' => $this->impor($invitation),
             'categories' => $invitation->guestCategories()->orderBy('sort_order')->get()
                 ->map(fn (GuestCategory $c) => ['id' => $c->id, 'name' => $c->name, 'color' => $c->color]),
             'filters' => $filters,
             'summary' => $this->summary($invitation),
         ]);
+    }
+
+    /**
+     * Impor terakhir, hanya selagi masih relevan.
+     *
+     * Impor besar berjalan di antrean, jadi hasilnya tidak bisa dibawa
+     * respons unggahannya. Yang sudah lama selesai disembunyikan: panel
+     * yang menetap akan jadi perabot, bukan kabar.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function impor(Invitation $invitation): ?array
+    {
+        $import = GuestImport::query()
+            ->where('invitation_id', $invitation->id)
+            ->latest('id')
+            ->first();
+
+        if ($import === null) {
+            return null;
+        }
+
+        $baru = $import->finished_at === null
+            || $import->finished_at->gt(now()->subMinutes(10));
+
+        return $baru ? $import->toPanel() : null;
     }
 
     /** @return array<string, mixed> */

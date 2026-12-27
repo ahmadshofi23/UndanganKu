@@ -132,8 +132,8 @@ bersaudara"), dan gelar depan/belakang tidak pernah ikut tersimpan dari editor
 admin.
 
 Belum dikerjakan dari rancangan 2.3/2.4: pemotongan foto (crop) di sisi
-customer, impor XLSX, dan antrean job untuk impor di atas 100 baris — impor
-saat ini berjalan sinkron.
+customer, dan impor XLSX. ~~Antrean job untuk impor di atas 100 baris~~ →
+**selesai** (28 Desember 2026), lihat bagian di bawah.
 
 ### 2.5 — SELESAI (27 Desember 2026)
 
@@ -985,3 +985,43 @@ Ikut diperbaiki: `ThemeVersionFactory::baseConfig()` masih memakai sage lama
 `#8A9A5B` dengan teks putih (3,06:1), sehingga config bawaan factory tidak
 akan pernah lolos `PublishValidator` — ketahuan karena test pemindahan versi
 ditolak validator. Disamakan dengan seeder: `#5F6C3C` dan muted `#6E6760`.
+
+
+## Antrean impor tamu — SELESAI (28 Desember 2026)
+
+Impor di atas `GuestImporter::AMBANG_ANTREAN` (100 baris) pindah ke job
+`ImportGuests`. Di bawah ambang impor tetap sinkron: menunggu antrean untuk
+20 nama hanya menambah langkah tanpa menambah apa pun. XLSX belum ikut —
+masih tempelan teks dan CSV.
+
+Alasannya bukan kerapian. Daftar tamu sungguhan bisa 500 baris dan tiap baris
+berarti satu INSERT; dikerjakan di dalam permintaan, impor sebesar itu
+menabrak batas waktu PHP, dan pelanggan melihatnya sebagai undangan yang
+rusak — bukan sebagai batas yang wajar.
+
+Keputusan:
+
+- **Satu pintu untuk portal dan admin** (`GuestImporter::run()`). Ambang yang
+  diputuskan dua kali akan menyimpang, dan yang menyimpang di sini berarti
+  customer dan admin melihat perilaku berbeda untuk daftar yang sama.
+- **Hasilnya disimpan di tabel `guest_imports`, bukan di cache.** Begitu
+  impor pindah ke antrean, hasilnya tidak bisa lagi dikembalikan sebagai
+  pesan di respons: customer menutup tab, admin pindah halaman, dan "tadi
+  berapa tamu yang masuk?" adalah pertanyaan yang muncul berhari-hari
+  kemudian.
+- **Teks mentahnya disimpan di baris impor, bukan dibawa muatan antrean.**
+  Muatan job cukup satu id, dan job bisa diulang tanpa menyeret 200 KB
+  tempelan. Begitu selesai teks itu **dikosongkan**: isinya nomor telepon
+  tamu, dan setelah barisnya jadi tidak ada gunanya disimpan dua kali.
+- **Halaman menanyakan sendiri tiap 3 detik selama impor berjalan**, lalu
+  berhenti. Tanpa itu "sedang diproses di latar belakang" adalah jalan
+  buntu — tidak ada yang memberi tahu kapan selesai.
+- **Panel disembunyikan 10 menit setelah selesai.** Panel yang menetap akan
+  jadi perabot, bukan kabar.
+- **Pesan galat aslinya tidak ditampilkan.** Isinya bisa memuat potongan SQL
+  dan nama kolom, dan yang membacanya bisa saja customer.
+
+Diverifikasi di peramban dengan 150 nama: panel muncul sebagai "Menunggu
+giliran", jumlah tamu tetap 6, lalu berubah sendiri jadi "150 tamu
+ditambahkan" dan 156 begitu worker dijalankan — tanpa disentuh. Empat kali
+penanyaan, lalu berhenti.

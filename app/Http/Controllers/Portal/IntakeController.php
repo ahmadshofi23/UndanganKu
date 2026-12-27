@@ -9,6 +9,7 @@ use App\Enums\MediaCollection;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateOgImage;
+use App\Models\GuestImport;
 use App\Models\Invitation;
 use App\Models\InvitationEvent;
 use App\Models\InvitationGift;
@@ -48,6 +49,7 @@ class IntakeController extends Controller
                 'optional' => $step->isOptional(),
             ])->all(),
             'data' => $this->data($invitation),
+            'import' => $this->impor($invitation),
             'completeness' => $this->wizard->completeness($invitation),
             'blockers' => $this->wizard->blockers($invitation),
             'locked' => $this->isLocked($invitation),
@@ -122,6 +124,28 @@ class IntakeController extends Controller
         }
 
         return back()->with('success', 'Terima kasih. Data Anda sudah kami terima.');
+    }
+
+    /**
+     * Impor tamu terakhir, hanya selagi masih relevan.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function impor(Invitation $invitation): ?array
+    {
+        $import = GuestImport::query()
+            ->where('invitation_id', $invitation->id)
+            ->latest('id')
+            ->first();
+
+        if ($import === null) {
+            return null;
+        }
+
+        $baru = $import->finished_at === null
+            || $import->finished_at->gt(now()->subMinutes(10));
+
+        return $baru ? $import->toPanel() : null;
     }
 
     private function invitation(Request $request): Invitation

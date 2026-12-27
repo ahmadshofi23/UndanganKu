@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import GuestImportStatus from '../../Components/GuestImportStatus.vue';
 import StepEvents from '../../Components/Portal/StepEvents.vue';
 import StepGift from '../../Components/Portal/StepGift.vue';
 import StepPersons from '../../Components/Portal/StepPersons.vue';
@@ -20,6 +21,7 @@ const props = defineProps({
     blockers: { type: Array, required: true },
     locked: { type: Boolean, required: true },
     urls: { type: Object, required: true },
+    import: { type: Object, default: null },
 });
 
 const current = ref(props.steps[0].key);
@@ -288,6 +290,11 @@ function submit() {
                             Boleh dilewati dan dikirim belakangan. Sudah ada
                             <strong>{{ data.guests_count }}</strong> tamu tersimpan.
                         </p>
+
+                        <GuestImportStatus
+                            :import="props.import"
+                            :only="['import', 'data']"
+                        />
 
                         <form class="flex flex-col gap-4" @submit.prevent="guestForm.post(urls.guests, { preserveScroll: true, onSuccess: () => guestForm.reset() })">
                             <UiTextarea

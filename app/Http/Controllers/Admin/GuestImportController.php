@@ -56,16 +56,20 @@ class GuestImportController extends Controller
             return back()->withErrors(['raw' => 'Tempelkan daftar tamu atau unggah berkas CSV.']);
         }
 
-        $result = $this->importer->import(
-            $invitation,
-            $this->importer->parse($raw),
-            $validated['category_id'] ?? null,
-        );
+        $import = $this->importer->run($invitation, $raw, $validated['category_id'] ?? null, 'admin');
 
-        $message = "{$result['imported']} tamu ditambahkan.";
+        if ($import->status->isRunning()) {
+            return back()->with(
+                'success',
+                "Daftar {$import->total} tamu sedang diproses di latar belakang. "
+                    .'Halaman ini akan memberi tahu begitu selesai.',
+            );
+        }
 
-        if ($result['skipped'] > 0) {
-            $message .= " {$result['skipped']} dilewati karena namanya sudah ada.";
+        $message = "{$import->imported} tamu ditambahkan.";
+
+        if ($import->skipped > 0) {
+            $message .= " {$import->skipped} dilewati karena namanya sudah ada.";
         }
 
         return back()->with('success', $message);

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import GuestImportStatus from '../../../Components/GuestImportStatus.vue';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
@@ -17,6 +18,7 @@ const props = defineProps({
     categories: { type: Array, required: true },
     filters: { type: Object, required: true },
     summary: { type: Object, required: true },
+    import: { type: Object, default: null },
 });
 
 const search = ref(props.filters.search ?? '');
@@ -183,6 +185,12 @@ const RSVP = [
                 <UiButton @click="openCreate">Tambah Tamu</UiButton>
             </div>
         </div>
+
+        <GuestImportStatus
+            :import="props.import"
+            :only="['import', 'guests', 'summary']"
+            class="mt-4"
+        />
 
         <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <UiStat label="Total tamu" :value="summary.total" />

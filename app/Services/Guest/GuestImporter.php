@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Guest;
 
+use App\Enums\GuestImportStatus;
+use App\Jobs\ImportGuests;
 use App\Models\Guest;
+use App\Models\GuestImport;
 use App\Models\Invitation;
 use App\Services\Order\PhoneNormalizer;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +22,60 @@ use Illuminate\Support\Facades\DB;
  */
 class GuestImporter
 {
+    /**
+     * Di atas jumlah baris ini impor pindah ke antrean.
+     *
+     * Daftar tamu sungguhan bisa 500 baris, dan tiap baris berarti satu
+     * INSERT: dikerjakan di dalam permintaan, impor sebesar itu menabrak
+     * batas waktu PHP dan pelanggan melihatnya sebagai undangan yang rusak,
+     * bukan sebagai batas yang wajar. Di bawah ambang impor tetap sinkron,
+     * karena menunggu antrean untuk 20 nama hanya menambah langkah.
+     */
+    public const AMBANG_ANTREAN = 100;
+
+    /**
+     * Jalankan sekarang bila kecil, antrekan bila besar.
+     *
+     * Satu pintu untuk portal dan admin: ambang yang diputuskan dua kali
+     * akan menyimpang, dan yang menyimpang di sini berarti customer dan
+     * admin melihat perilaku berbeda untuk daftar yang sama.
+     */
+    public function run(
+        Invitation $invitation,
+        string $raw,
+        ?int $categoryId = null,
+        string $source = 'portal',
+    ): GuestImport {
+        $rows = $this->parse($raw);
+
+        $import = GuestImport::create([
+            'invitation_id' => $invitation->id,
+            'status' => GuestImportStatus::Pending,
+            'source' => $source,
+            'total' => count($rows),
+            'category_id' => $categoryId,
+            'raw' => count($rows) >= self::AMBANG_ANTREAN ? $raw : null,
+        ]);
+
+        if (count($rows) >= self::AMBANG_ANTREAN) {
+            ImportGuests::dispatch($import->id);
+
+            return $import;
+        }
+
+        $hasil = $this->import($invitation, $rows, $categoryId);
+
+        $import->forceFill([
+            'status' => GuestImportStatus::Done,
+            'imported' => $hasil['imported'],
+            'skipped' => $hasil['skipped'],
+            'duplicates' => $hasil['duplicates'],
+            'finished_at' => now(),
+        ])->save();
+
+        return $import;
+    }
+
     /**
      * @return array<int, array{name: string, phone: ?string, quota: int, category: ?string}>
      */
