@@ -242,7 +242,7 @@ kode, selama variannya sudah ada.
 
 | # | Pekerjaan | Hari | Status |
 |---|---|---|---|
-| 4.1 | QR per tamu + section `qr_guest` | 1 | — |
+| 4.1 | QR per tamu + section `qr_guest` | 1 | **selesai** |
 | 4.2 | Scanner check-in + PIN petugas + tahan sinyal buruk | 2,5 | — |
 | 4.3 | Nomor meja + section `seating` | 0,5 | — |
 | 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | — |
@@ -1261,3 +1261,95 @@ berisi 6 tamu diundang, 4 balasan hadir untuk 7 orang, 4 ucapan terbaca
 utuh, kalimat penjelas RSVP muncul, baris check-in tidak muncul, dan hanya
 dua URL di seluruh badan email — halaman undangan dan cek pesanan.
 Dijalankan kedua kali, tidak ada yang dikirim ulang.
+
+
+## Fase 4.1 — QR per tamu — SELESAI (28 Desember 2026)
+
+Section `qr_guest` / varian `qr-card`: kartu QR yang tampil di undangan
+tamu terdaftar, prasyarat pemindai check-in Fase 4.2.
+
+### Isi QR: token, bukan URL
+
+`App\Services\Guest\GuestQr` menyandikan `UK1:<token tamu>`. Dua
+keputusan di situ:
+
+- **Bukan URL.** QR berisi URL yang dipindai kamera bawaan ponsel akan
+  *membuka* sesuatu. Kalau itu URL undangan, petugas yang memindai malah
+  membuka undangan tamu — lambat dan membingungkan di pintu masuk. Kalau
+  itu URL check-in, siapa pun yang memotret layar tamu bisa menembaknya
+  dari mana saja; check-in harus dilakukan petugas yang sudah masuk
+  dengan PIN (Fase 4.2), jadi URL tidak menambah apa pun selain permukaan
+  serang.
+- **Ada penanda skema `UK1:`.** Token telanjang pun tidak cukup. Petugas
+  memindai dalam keadaan terburu-buru, cahaya remang, dan di sekitarnya
+  ada QR lain — tiket parkir, barcode minuman, QR sistem lain. Tanpa
+  penanda, pemindai hanya bisa bilang "tamu tidak ditemukan" untuk
+  barcode sekaleng teh. Dengan penanda, ia bisa bilang "ini bukan QR
+  tamu", yang memberi tahu petugas apa yang harus dilakukan berikutnya.
+  Angka `1` adalah versinya: kalau isi QR berubah bentuk nanti, QR lama
+  yang sudah dicetak tetap bisa dikenali sebagai QR lama.
+
+`GuestQr::tokenFrom()` membaca arah sebaliknya dan sudah siap dipakai
+pemindai 4.2.
+
+SVG inline, bukan berkas: tidak ada permintaan tambahan, tidak ada yang
+perlu disimpan, dan QR tetap tampil setelah halaman dimuat meski sinyal
+di gedung resepsi hilang — persis saat ia dibutuhkan. Koreksi kesalahan
+tinggi (30%) dan zona tenang 4 modul sesuai spesifikasi; isinya hanya 14
+karakter, jadi keduanya praktis gratis, dan yang dipindai adalah layar
+ponsel berisi sidik jari dan pantulan lampu.
+
+Kartunya **berlatar putih dengan modul hampir hitam, bukan warna tema**.
+QR sage di atas krem punya kontras yang cantik dan tidak terbaca
+pemindai — dan kegagalannya baru ketahuan di pintu masuk, saat antrean
+sudah mengular.
+
+### Dua hal yang ikut diperbaiki
+
+Keduanya muncul begitu `qr_guest` jadi section pertama yang syaratnya
+bergantung pada **siapa yang membuka halaman**, bukan pada kelengkapan
+data undangan.
+
+1. **Peringatan palsu di editor undangan.** Daftar "Section tidak tampil"
+   dibuat supaya admin tidak mengira temanya rusak. Pratinjau dirender
+   tanpa tamu, jadi `guest.is_registered` tidak akan pernah terpenuhi di
+   sana, dan `qr_guest` akan selamanya terdaftar sebagai "data belum
+   lengkap" — menyuruh admin memperbaiki sesuatu yang sudah benar.
+   `ThemeResolver` kini membedakan alasan `needs_guest` dari
+   `missing_data`, dan pesannya berbunyi "hanya tampil untuk tamu
+   terdaftar, jadi tidak muncul di pratinjau".
+2. **Pratinjau builder tema yang kosong.** Pratinjau memakai nama mentah
+   (`Bapak/Ibu Budi Santoso`), dan undangan demo tema tidak punya pesanan
+   sehingga tidak punya paket. Akibatnya admin yang baru memasang kartu
+   QR melihat halaman kosong lalu menyimpulkan temanya rusak.
+   Dua perbaikan: `ThemePreviewController` memakai tamu contoh
+   **terdaftar** (model yang tidak disimpan, token `PratinjauA` sepanjang
+   token sungguhan supaya ukuran QR-nya jujur), dan `RequirementChecker`
+   memperlakukan undangan tanpa pesanan sebagai demo tema yang tidak
+   terikat batasan paket — yang dirancang di builder adalah tampilannya,
+   bukan hak paket customer. Ini juga menyiapkan jalan untuk section
+   berfitur lain di 4.5 dan 4.8.
+
+Selain itu `SectionVariantSeeder` tidak lagi menyalakan varian
+berdasarkan nomor fase. Fase 4 dikerjakan satu section per satu, jadi
+tiap section menyatakan sendiri lewat `'active'`, dan test penjaganya
+memeriksa daftar section fase 4 yang aktif, bukan daftar nomor fase.
+`seating` (4.3) tetap mati sampai partialnya ditulis.
+
+### Verifikasi
+
+Di peramban, undangan tamu terdaftar menampilkan kartunya: QR 244×244 px
+pada layar 375 px (≈10 px per modul), nama tamu, "Berlaku untuk 2 orang",
+dan petunjuk pemakaian. **QR-nya dibaca balik dengan `BarcodeDetector`
+peramban dan menghasilkan `UK1:8r5LMdjghF`** — token tamu itu persis.
+Di builder tema, section muncul bernama "QR Check-in" dengan opsi
+"Tampilkan petunjuk pemakaian", dan kartunya tampil di pratinjau. Di
+editor undangan, `music` tetap berbunyi "data belum lengkap" sementara
+`qr_guest` berbunyi "hanya tampil untuk tamu terdaftar".
+
+### Belum dikerjakan
+
+Admin belum bisa mengunduh atau mencetak QR tamu dari dashboard. Dalam
+model bisnis ini tamu membuka undangannya sendiri dan menunjukkan
+layarnya, jadi cetakan baru perlu kalau ada acara yang ingin
+mengirim kartu fisik — biarkan sampai ada yang memintanya.

@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guest;
 use App\Models\Invitation;
 use App\Models\Theme;
 use App\Models\ThemeVersion;
-use App\Services\Guest\GuestResolver;
+use App\Services\Guest\GuestResolution;
 use App\Services\Invitation\RenderContextFactory;
 use App\Services\Theme\SectionCatalog;
 use App\Services\Theme\TokenSchema;
@@ -27,7 +28,6 @@ class ThemePreviewController extends Controller
     public function __construct(
         private readonly SectionCatalog $catalog,
         private readonly TokenSchema $tokens,
-        private readonly GuestResolver $guestResolver,
         private readonly RenderContextFactory $contextFactory,
     ) {}
 
@@ -55,12 +55,39 @@ class ThemePreviewController extends Controller
 
         $context = $this->contextFactory->make(
             invitation: $invitation,
-            guest: $this->guestResolver->resolve($invitation, 'Bapak/Ibu Budi Santoso'),
+            guest: $this->sampleGuest(),
             preview: true,
             config: $this->config($themeVersion, $validated),
         );
 
         return response()->view('invitation.show', ['ctx' => $context]);
+    }
+
+    /**
+     * Tamu contoh untuk pratinjau: terdaftar, bukan nama mentah.
+     *
+     * Section seperti `qr_guest` dan `seating` hanya tampil untuk tamu
+     * terdaftar. Pratinjau yang memakai nama mentah akan melewatkannya,
+     * dan admin yang baru saja memasang kartu QR melihat halaman kosong
+     * lalu menyimpulkan temanya rusak. Yang sedang dirancang di builder
+     * adalah tampilannya, jadi pratinjau harus menunjukkannya.
+     *
+     * Model ini tidak disimpan: tidak ada tamu palsu yang menetap di
+     * basis data undangan demo.
+     */
+    private function sampleGuest(): GuestResolution
+    {
+        $guest = new Guest([
+            'name' => 'Bapak/Ibu Budi Santoso',
+            'quota' => 2,
+            'table_number' => '7',
+        ]);
+
+        // Token contoh, panjangnya sama dengan token sungguhan supaya QR
+        // yang tampil di pratinjau sebesar QR yang akan dicetak.
+        $guest->token = 'PratinjauA';
+
+        return new GuestResolution($guest, $guest->name, isRegistered: true);
     }
 
     /**

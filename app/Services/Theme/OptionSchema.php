@@ -168,6 +168,11 @@ class OptionSchema
             'choices' => ['dashed' => 'Putus-putus', 'solid' => 'Menerus', 'none' => 'Tanpa garis'],
         ],
 
+        // ------------------------------------------------------- qr_guest
+        'qr_guest.show_instruction' => [
+            'type' => 'bool', 'label' => 'Tampilkan petunjuk pemakaian',
+        ],
+
         // ------------------------------------------------------ dresscode
         'dresscode.show_swatches' => ['type' => 'bool', 'label' => 'Tampilkan contoh warna'],
 

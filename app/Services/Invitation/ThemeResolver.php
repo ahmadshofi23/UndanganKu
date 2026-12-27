@@ -85,7 +85,18 @@ class ThemeResolver
             $missing = $this->checker->missing($this->registry->requirements($variant), $context);
 
             if ($missing !== []) {
-                $skipped[] = new SkippedSection($key, $variantKey, 'missing_data', $missing);
+                /*
+                 * Syarat `guest.*` tidak bisa dipenuhi konteks tanpa tamu,
+                 * dan itu bukan kesalahan: pratinjau memang tidak punya
+                 * tamu. Dibedakan supaya daftar peringatan admin tidak
+                 * selamanya memuat section yang sehat.
+                 */
+                $reason = $context->guest === null
+                    && array_all($missing, fn (string $path) => str_starts_with($path, 'guest.'))
+                    ? 'needs_guest'
+                    : 'missing_data';
+
+                $skipped[] = new SkippedSection($key, $variantKey, $reason, $missing);
 
                 continue;
             }

@@ -1239,3 +1239,63 @@ body:not(.is-locked) .uk-footer { padding-bottom: calc(72px + env(safe-area-inse
 @media (prefers-reduced-motion: reduce) {
     .uk-particles { display: none; }
 }
+
+/* --------------------------------------------------------------- qr_guest */
+
+.uk-qr__card {
+    /*
+     * Plat putih dengan modul hampir hitam, bukan warna tema. QR sage di
+     * atas krem punya kontras yang cantik dan tidak terbaca pemindai —
+     * dan kegagalannya baru ketahuan di pintu masuk, saat antrean sudah
+     * mengular.
+     */
+    background: #fff;
+    color: #111;
+    max-width: 280px;
+    margin: 0 auto;
+    padding: 18px 18px 16px;
+    border-radius: var(--uk-radius-card, 12px);
+    box-shadow: 0 2px 14px rgb(0 0 0 / 8%);
+    text-align: center;
+}
+
+.uk-qr__code svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* Modul QR harus hitam pekat apa pun temanya. */
+    fill: #111;
+}
+
+.uk-qr__name {
+    margin: 12px 0 0;
+    font-family: var(--uk-font-heading);
+    font-size: 1.05rem;
+    line-height: 1.3;
+}
+
+.uk-qr__meta {
+    margin: 4px 0 0;
+    font-size: .82rem;
+    opacity: .7;
+}
+
+.uk-qr__instruction {
+    max-width: 320px;
+    margin: 14px auto 0;
+    font-size: .84rem;
+    line-height: 1.6;
+    text-align: center;
+    opacity: .8;
+}
+
+/*
+ * Dicetak: kartu tamu kadang diprint. Bayangan dan latar halaman hanya
+ * menghabiskan tinta dan menurunkan kontras QR.
+ */
+@media print {
+    .uk-qr__card {
+        box-shadow: none;
+        border: 1px solid #ddd;
+    }
+}

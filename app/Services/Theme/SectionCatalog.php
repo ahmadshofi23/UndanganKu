@@ -45,6 +45,8 @@ class SectionCatalog
         'music' => 'Musik Latar',
         'bottomnav' => 'Navigasi Bawah',
         'particles' => 'Partikel',
+        'qr_guest' => 'QR Check-in',
+        'seating' => 'Nomor Meja',
     ];
 
     public function __construct(

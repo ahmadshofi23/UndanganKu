@@ -25,12 +25,23 @@ it('punya partial Blade untuk setiap varian yang aktif', function () {
     expect($missing)->toBe([]);
 });
 
-it('tidak mengaktifkan varian fase yang partialnya belum ditulis', function () {
+it('tidak mengaktifkan section fase 4 yang belum dikerjakan', function () {
     $this->seed(SectionVariantSeeder::class);
 
-    $phases = SectionVariant::query()->where('is_active', true)->pluck('phase')->unique()->sort()->values();
+    /*
+     * Fase 4 dikerjakan satu section per satu, jadi yang dijaga bukan
+     * nomor fasenya melainkan daftarnya: section yang partialnya belum
+     * ditulis tidak boleh bisa dipasang admin di builder.
+     */
+    $aktif = SectionVariant::query()
+        ->where('phase', 4)
+        ->where('is_active', true)
+        ->pluck('section_key')
+        ->unique()
+        ->sort()
+        ->values();
 
-    expect($phases->all())->toBe([1, 2]);
+    expect($aktif->all())->toBe(['qr_guest']);
 });
 
 it('mengaktifkan seluruh section fase 2 yang dirancang dokumen 06', function () {

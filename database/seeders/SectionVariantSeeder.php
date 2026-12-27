@@ -50,11 +50,14 @@ class SectionVariantSeeder extends Seeder
                     'min_photos' => $section['min_photos'] ?? 0,
                     'phase' => $section['phase'],
                     /*
-                     * Fase 1 dan 2 sudah punya partial Blade-nya; fase 4 belum.
-                     * Varian tanpa partial akan melempar saat dirender, jadi
-                     * daftar ini harus mengikuti apa yang benar-benar ada.
+                     * Varian tanpa partial Blade akan dilewati saat render,
+                     * jadi daftar ini harus mengikuti apa yang benar-benar
+                     * ada — bukan nomor fasenya. Fase 4 dikerjakan satu per
+                     * satu, jadi tiap section menyatakan sendiri lewat
+                     * 'active'.
                      */
-                    'is_active' => in_array($section['phase'], [1, 2], strict: true),
+                    'is_active' => $section['active']
+                        ?? in_array($section['phase'], [1, 2], strict: true),
                 ];
             }
         }
@@ -389,6 +392,7 @@ class SectionVariantSeeder extends Seeder
             [
                 'key' => 'qr_guest',
                 'phase' => 4,
+                'active' => true,
                 'variants' => ['qr-card' => 'Kartu QR'],
                 'requires' => ['guest.is_registered', 'package.features.qr_checkin'],
                 'optional' => [],

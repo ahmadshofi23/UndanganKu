@@ -27,6 +27,14 @@ final readonly class SkippedSection
             'view_missing' => "Varian '{$this->variant}' belum punya partial Blade.",
             'event_type_unsupported' => "Section '{$this->key}' tidak didukung jenis acara ini.",
             'missing_data' => "Section '{$this->key}' belum tampil karena data belum lengkap: ".implode(', ', $this->missing).'.',
+            /*
+             * Bukan cacat data. Syarat ini soal siapa yang membuka halaman,
+             * dan pratinjau tidak dibuka tamu mana pun — melaporkannya
+             * sebagai "data belum lengkap" menyuruh admin memperbaiki
+             * sesuatu yang sebenarnya sudah benar.
+             */
+            'needs_guest' => "Section '{$this->key}' hanya tampil untuk tamu terdaftar, "
+                .'jadi tidak muncul di pratinjau.',
             default => "Section '{$this->key}' dilewati.",
         };
     }

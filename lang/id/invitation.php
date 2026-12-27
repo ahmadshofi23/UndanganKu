@@ -105,6 +105,14 @@ return [
         'title' => 'Perjalanan Kami',
     ],
 
+    'qr_guest' => [
+        'title' => 'QR Check-in',
+        'quota' => 'Berlaku untuk :count orang',
+        'instruction' => 'Tunjukkan QR ini kepada petugas di pintu masuk. '
+            .'Simpan layarnya atau tangkap layar, supaya tetap bisa ditunjukkan '
+            .'kalau sinyal di lokasi sedang sulit.',
+    ],
+
     'dresscode' => [
         'title' => 'Dress Code',
     ],

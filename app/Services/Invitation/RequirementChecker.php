@@ -46,11 +46,20 @@ class RequirementChecker
                 data_get($context->invitation->settings, substr($path, 9)),
             ),
 
-            str_starts_with($path, 'package.features.') => (bool) data_get(
-                $context->invitation->order?->package?->features,
-                substr($path, 17),
-                false,
-            ),
+            /*
+             * Undangan tanpa pesanan adalah undangan demo tema, bukan
+             * milik customer — ia tidak punya paket, jadi batasan paket
+             * tidak berlaku padanya. Tanpa ini, section berfitur seperti
+             * `qr_guest` tidak pernah bisa dilihat di builder tema, dan
+             * admin yang merancangnya melihat halaman kosong lalu
+             * menyimpulkan temanya rusak.
+             */
+            str_starts_with($path, 'package.features.') => $context->invitation->order === null
+                || (bool) data_get(
+                    $context->invitation->order->package->features,
+                    substr($path, 17),
+                    false,
+                ),
 
             default => true,
         };
