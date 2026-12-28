@@ -18,6 +18,14 @@ return [
     'admin_email' => env('ADMIN_EMAIL', ''),
 
     /*
+     * Zona waktu untuk apa pun yang dikelompokkan per hari dan dibaca
+     * orang. Aplikasi berjalan di UTC, tapi tamu membuka undangan malam
+     * hari — setelah 17.00 WIB itu sudah tanggal berikutnya menurut UTC,
+     * dan grafik harian akan menaruhnya di hari yang salah.
+     */
+    'display_timezone' => env('DISPLAY_TIMEZONE', 'Asia/Jakarta'),
+
+    /*
     |---------------------------------------------------------------------
     | Keamanan masuk
     |---------------------------------------------------------------------

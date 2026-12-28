@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Invitation\InvitationAnalytics;
 use App\Services\Order\OrderTimeline;
 use App\Services\Order\PhoneNormalizer;
 use Illuminate\Http\Request;
@@ -19,8 +20,11 @@ class TrackOrderController extends Controller
         return Inertia::render('Public/TrackOrder', ['order' => null]);
     }
 
-    public function lookup(Request $request, OrderTimeline $timeline): Response
-    {
+    public function lookup(
+        Request $request,
+        OrderTimeline $timeline,
+        InvitationAnalytics $analytics,
+    ): Response {
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:16'],
             'phone' => ['required', 'string', 'max:30'],
@@ -57,6 +61,18 @@ class TrackOrderController extends Controller
                  * revisi dan identitas petugas tidak pernah ikut ke sini.
                  */
                 'timeline' => $timeline->forClient($order),
+
+                /*
+                 * Hanya setelah terbit. Sebelum itu semua angkanya nol,
+                 * dan deretan nol membuat customer mengira ada yang
+                 * rusak padahal undangannya memang belum dibagikan.
+                 */
+                'analytics' => $order->invitation?->published_at === null
+                    ? null
+                    : [
+                        'summary' => $analytics->summary($order->invitation),
+                        'daily' => $analytics->daily($order->invitation),
+                    ],
             ],
             'notFound' => $order === null,
             'submitted' => ['code' => $validated['code']],

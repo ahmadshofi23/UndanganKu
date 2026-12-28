@@ -246,7 +246,7 @@ kode, selama variannya sudah ada.
 | 4.2 | Scanner check-in + PIN petugas + tahan sinyal buruk | 2,5 | **selesai** |
 | 4.3 | Nomor meja + section `seating` | 0,5 | **selesai** |
 | 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | **selesai** |
-| 4.5 | Analitik per undangan untuk customer | 1,5 | — |
+| 4.5 | Analitik per undangan untuk customer | 1,5 | **selesai** |
 | 4.6 | Ekspor PDF ucapan | 1 | — |
 | 4.7 | Perpanjangan masa aktif + alur pembayarannya (manual) | 1 | — |
 | 4.8 | Custom domain per undangan | 1,5 | — |
@@ -1778,3 +1778,79 @@ yang sama dan baris pelacakannya masih ada.
 `MAIL_MAILER` masih `log`, jadi seperti semua surat lain di proyek ini,
 pemberitahuan ini belum pernah benar-benar terkirim lewat SMTP. Dan
 pemberitahuan ini butuh pekerja antrean hidup di server.
+
+
+## Fase 4.5 — Analitik untuk customer — SELESAI (28 Desember 2026)
+
+Blok "Undangan Anda" di `/cek-pesanan`, muncul hanya setelah undangan
+terbit.
+
+### Di halaman cek pesanan, bukan tautan ajaib baru
+
+Pilihan yang menentukan sisanya. Menambah jenis magic link ketiga berarti
+satu tautan lagi yang harus diterbitkan, dikirim, dicabut, diperpanjang
+dan dijelaskan — padahal customer sudah punya kunci permanen yang tidak
+bisa hilang: kode pesanan dan nomornya sendiri. Halaman itu juga yang
+sudah mereka buka untuk melihat status.
+
+Konsekuensinya: **angka boleh, daftar tamu tidak.** Halaman ini dijaga
+kode pesanan — pendek dan bisa ditebak — bersama nomor telepon, bukan
+token rahasia. Jadi yang ditampilkan hanya agregat; siapa yang membuka
+dan siapa yang belum tetap di dashboard admin. Ada test yang memastikan
+tidak ada nama tamu yang bocor ke halaman ini.
+
+### Hanya setelah terbit
+
+Sebelum itu semua angkanya nol, dan deretan nol membuat customer mengira
+ada yang rusak padahal undangannya memang belum dibagikan.
+
+### Angka yang dipilih
+
+Yang paling berguna adalah **belum membuka** — satu-satunya angka di
+halaman ini yang masih bisa ditindaklanjuti. Sisanya: sudah membuka dari
+total diundang, total kunjungan seumur hidup, menyatakan hadir beserta
+jumlah orangnya, ucapan, lalu pecahan tidak hadir / masih ragu / belum
+menjawab.
+
+Dua kehalusan yang gampang salah:
+
+- **Total kunjungan diambil dari `invitations.view_count`, bukan dari
+  jumlah baris `invitation_visits`.** Barisnya dipangkas setelah 90 hari,
+  penghitungnya tidak — mengambil dari tabel akan membuat angka seumur
+  hidup menyusut sendiri.
+- **"Belum menjawab" dihitung dari tamu yang tidak punya balasan, bukan
+  dari pengurangan.** Balasan bisa datang dari nama yang diketik sendiri
+  dan tidak ada di daftar tamu, jadi `diundang − balasan` bisa minus.
+
+Perangkat dan referrer sengaja tidak ditampilkan: keduanya tersimpan,
+tapi tidak ada tindakan yang bisa diambil customer dari keduanya.
+
+### Grafik harian dan soal zona waktu
+
+Empat belas hari kunjungan, termasuk hari-hari nol — melewati hari sepi
+akan memampatkan grafik dan memberi kesan ramai merata. Tinggi batang
+diukur terhadap hari tersibuk, supaya undangan 20 tamu dan 500 tamu
+sama-sama terbaca bentuknya.
+
+Yang penting: **dikelompokkan menurut tanggal WIB, bukan UTC.** Aplikasi
+berjalan di UTC, dan undangan paling sering dibuka malam hari — setelah
+17.00 WIB itu sudah tanggal berikutnya menurut jam server, jadi
+pengelompokan apa adanya akan menaruh justru jam-jam tersibuk di hari
+yang salah. Ditambahkan `undanganku.display_timezone` untuk ini.
+
+Zona waktunya **diikat sebagai parameter kueri**, tidak disisipkan ke
+teks SQL. Nilainya memang datang dari konfigurasi, tapi konfigurasi bukan
+alasan membangun kueri dengan sambungan teks.
+
+### Satu jebakan yang ketahuan lewat test
+
+Test pertama untuk pengelompokan zona waktu **lulus tanpa menguji apa
+pun**. Carbon berzona WIB disimpan jam dindingnya apa adanya oleh driver:
+`23.00 WIB` masuk ke basis data sebagai `23.00 UTC`, bukan `16.00 UTC`.
+Jadi barisnya tidak pernah menyeberang tanggal, dan test-nya hijau karena
+alasan yang salah. Versi sekarang membangun waktunya dalam UTC dan
+menegaskan lebih dulu bahwa tanggal UTC dan tanggal WIB-nya memang
+berbeda, baru memeriksa di hari mana kunjungannya jatuh.
+
+Kode produksi tidak terkena: `RecordInvitationVisit` membiarkan Eloquent
+mengisi `created_at` dengan `now()` di UTC.

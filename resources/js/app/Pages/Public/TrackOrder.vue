@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import UiAlert from '../../Components/Ui/UiAlert.vue';
 import UiBadge from '../../Components/Ui/UiBadge.vue';
@@ -6,6 +7,7 @@ import UiButton from '../../Components/Ui/UiButton.vue';
 import UiCard from '../../Components/Ui/UiCard.vue';
 import UiCopyField from '../../Components/Ui/UiCopyField.vue';
 import UiInput from '../../Components/Ui/UiInput.vue';
+import UiStat from '../../Components/Ui/UiStat.vue';
 import { ORDER_TONE, toneOf } from '../../Lib/tone';
 import { tanggalPanjang as tanggal, waktu } from '../../Lib/format';
 
@@ -19,6 +21,23 @@ const form = useForm({
     code: props.submitted?.code ?? '',
     phone: '',
 });
+
+const analytics = computed(() => props.order?.analytics ?? null);
+
+/*
+ * Tinggi batang diukur terhadap hari tersibuk, bukan terhadap angka
+ * tetap: undangan dengan 20 tamu dan undangan dengan 500 tamu sama-sama
+ * perlu terbaca bentuk sebarannya.
+ */
+const puncak = computed(
+    () => Math.max(1, ...(analytics.value?.daily ?? []).map((d) => d.visits)),
+);
+
+function tinggi(visits) {
+    // Minimal 2% supaya hari dengan satu kunjungan tetap terlihat ada,
+    // tapi hari nol benar-benar kosong.
+    return visits === 0 ? 0 : Math.max(2, Math.round((visits / puncak.value) * 100));
+}
 
 const STATUS = {
     inquiry: { note: 'Kami akan menghubungi Anda lewat WhatsApp' },
@@ -98,6 +117,70 @@ function submit() {
                     <dd class="text-neutral-900">{{ tanggal(order.created_at) }}</dd>
                 </div>
             </dl>
+
+            <div v-if="analytics" class="border-t border-neutral-200 pt-5">
+                <h2 class="font-sans text-sm font-medium text-neutral-900">Undangan Anda</h2>
+
+                <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <UiStat
+                        label="Sudah membuka"
+                        :value="`${analytics.summary.opened} / ${analytics.summary.invited}`"
+                        :hint="`${analytics.summary.views} kali dibuka seluruhnya`"
+                    />
+                    <UiStat
+                        label="Belum membuka"
+                        :value="analytics.summary.not_opened"
+                        :tone="analytics.summary.not_opened > 0 ? 'warning' : 'neutral'"
+                        hint="Bisa diingatkan lagi"
+                    />
+                    <UiStat
+                        label="Menyatakan hadir"
+                        :value="analytics.summary.attending"
+                        :hint="`${analytics.summary.headcount} orang`"
+                    />
+                    <UiStat label="Ucapan" :value="analytics.summary.wishes" />
+                </div>
+
+                <dl class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-neutral-600">
+                    <div class="flex gap-1.5">
+                        <dt>Tidak hadir</dt>
+                        <dd class="text-neutral-900">{{ analytics.summary.declined }}</dd>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <dt>Masih ragu</dt>
+                        <dd class="text-neutral-900">{{ analytics.summary.unsure }}</dd>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <dt>Belum menjawab</dt>
+                        <dd class="text-neutral-900">{{ analytics.summary.no_reply }}</dd>
+                    </div>
+                </dl>
+
+                <div v-if="analytics.daily?.length" class="mt-6">
+                    <h3 class="font-sans text-xs text-neutral-600">Kunjungan 14 hari terakhir</h3>
+
+                    <div class="mt-3 flex h-24 items-end gap-1">
+                        <!-- Batangnya anak langsung: tinggi persen hanya
+                             terpakai kalau induknya punya tinggi pasti, dan
+                             pembungkus setinggi-auto membuat semuanya rata
+                             nol. -->
+                        <div
+                            v-for="hari in analytics.daily"
+                            :key="hari.date"
+                            class="flex-1 rounded-t-sm bg-brand-700"
+                            :style="{ height: `${tinggi(hari.visits)}%` }"
+                            :title="`${hari.label}: ${hari.visits} kunjungan`"
+                        />
+                    </div>
+
+                    <!-- Hanya ujung-ujungnya yang diberi label: empat belas
+                         tanggal berdempetan tidak terbaca di layar ponsel. -->
+                    <div class="mt-1.5 flex justify-between text-xs text-neutral-600">
+                        <span>{{ analytics.daily[0].label }}</span>
+                        <span>{{ analytics.daily[analytics.daily.length - 1].label }}</span>
+                    </div>
+                </div>
+            </div>
 
             <div v-if="order.timeline?.length" class="border-t border-neutral-200 pt-5">
                 <h2 class="font-sans text-sm font-medium text-neutral-900">Riwayat Pesanan</h2>
