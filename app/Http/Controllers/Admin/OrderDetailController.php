@@ -28,19 +28,52 @@ class OrderDetailController extends Controller
     ): Response {
         $this->authorize('view', $order);
 
-        $order->load(['client', 'package', 'theme', 'promoCode', 'invitation', 'payments.recorder', 'events.actor']);
+        $order->load([
+            'client', 'package', 'theme', 'promoCode', 'invitation',
+            'payments.recorder', 'events.actor',
+            'invitation.extensions.extender',
+        ]);
 
         return Inertia::render('Admin/Orders/Detail', [
             'order' => $this->summary($order, $whatsapp, $messages, $email),
             'timeline' => $this->timeline($order),
             'payments' => $this->payments($order),
+            'extensions' => $this->extensions($order),
             'warnings' => $this->warnings($order),
             'can' => [
                 'transition' => request()->user()?->can('transition', $order),
                 'recordPayment' => request()->user()?->can('recordPayment', $order),
+                'extend' => $order->invitation !== null
+                    && (bool) request()->user()?->can('extend', $order->invitation),
                 'cancel' => request()->user()?->can('cancel', $order),
             ],
         ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function extensions(Order $order): array
+    {
+        $invitation = $order->invitation;
+
+        if ($invitation === null) {
+            return [];
+        }
+
+        $daftar = [];
+
+        foreach ($invitation->extensions as $extension) {
+            $daftar[] = [
+                'id' => $extension->id,
+                'days' => $extension->days,
+                'from' => $extension->from_expires_at?->toIso8601String(),
+                'to' => $extension->to_expires_at->toIso8601String(),
+                'by' => $extension->extender?->name,
+                'note' => $extension->note,
+                'at' => $extension->created_at?->toIso8601String(),
+            ];
+        }
+
+        return $daftar;
     }
 
     /** @return array<string, mixed> */
@@ -95,6 +128,16 @@ class OrderDetailController extends Controller
                 'status' => $order->invitation->status->label(),
                 'edit_url' => route('admin.invitations.edit', $order->invitation),
                 'public_url' => url('/'.$order->invitation->slug),
+
+                'expires_at' => $order->invitation->expires_at?->toIso8601String(),
+
+                /*
+                 * Negatif berarti sudah lewat. Admin perlu melihat
+                 * bedanya "tinggal 3 hari" dan "mati 3 hari lalu":
+                 * yang kedua berarti tamu sudah menemui halaman 410.
+                 */
+                'expires_in_days' => $order->invitation->expiresInDays(),
+                'expired' => $order->invitation->isExpired(),
             ],
 
             'links' => $this->links($order),

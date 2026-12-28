@@ -218,3 +218,26 @@ it('tidak membocorkan nama tamu mana pun', function () {
 
     cek($this->order)->assertDontSee('Bapak Rahasia Sekali');
 });
+
+// ---------------------------------------------------- masa aktif (§4.7)
+
+it('menunjukkan masa aktif ke customer sebelum habis', function () {
+    /*
+     * Halaman 410 sudah mengajak menghubungi WhatsApp, tapi saat itu
+     * tamu sudah telanjur menemuinya — dan itu yang paling mahal.
+     */
+    $this->invitation->forceFill(['expires_at' => now()->addDays(12)])->save();
+
+    cek($this->order)->assertInertia(fn (Assert $page) => $page
+        ->where('order.expired', false)
+        ->where('order.expires_in_days', 12)
+        ->has('order.expires_at'));
+});
+
+it('menandai undangan yang masa aktifnya sudah lewat', function () {
+    $this->invitation->forceFill(['expires_at' => now()->subDays(3)])->save();
+
+    cek($this->order)->assertInertia(fn (Assert $page) => $page
+        ->where('order.expired', true)
+        ->where('order.expires_in_days', -3));
+});

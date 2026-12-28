@@ -6,12 +6,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Order\RecordPayment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class PaymentRecordController extends Controller
 {
-    public function __invoke(Request $request, Order $order): RedirectResponse
+    public function __invoke(Request $request, Order $order, RecordPayment $recorder): RedirectResponse
     {
         $this->authorize('recordPayment', $order);
 
@@ -25,23 +26,17 @@ class PaymentRecordController extends Controller
             'paid_at.before_or_equal' => 'Tanggal pembayaran tidak bisa di masa depan.',
         ]);
 
-        /*
-         * Bukti transfer memuat nama dan nomor rekening pelanggan, jadi
-         * disimpan di disk privat — bukan storage/app/public yang bisa
-         * dibuka siapa saja yang menebak pathnya.
-         */
-        $proofPath = $request->hasFile('proof')
-            ? $request->file('proof')->store("bukti/{$order->id}", 'local')
-            : null;
-
-        $order->payments()->create([
-            'amount' => $validated['amount'],
-            'method' => $validated['method'],
-            'paid_at' => $validated['paid_at'],
-            'proof_path' => $proofPath,
-            'recorded_by' => $request->user()->id,
-            'note' => $validated['note'] ?? null,
-        ]);
+        $recorder->handle(
+            $order,
+            [
+                'amount' => (int) $validated['amount'],
+                'method' => (string) $validated['method'],
+                'paid_at' => (string) $validated['paid_at'],
+                'note' => $validated['note'] ?? null,
+            ],
+            $request->user(),
+            $request->file('proof'),
+        );
 
         return back()->with('success', 'Pembayaran dicatat.');
     }

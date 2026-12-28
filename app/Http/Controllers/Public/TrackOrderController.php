@@ -73,6 +73,16 @@ class TrackOrderController extends Controller
                  * tanda tangannya hanya terbit untuk orang yang baru saja
                  * lolos kode dan nomor, dan mati dalam dua jam.
                  */
+                /*
+                 * Masa aktif ditunjukkan sebelum habis, bukan sesudah.
+                 * Halaman 410 sudah mengajak menghubungi WhatsApp, tapi
+                 * saat itu tamu sudah telanjur menemuinya — dan itu yang
+                 * paling mahal bagi customer.
+                 */
+                'expires_at' => $order->invitation?->expires_at?->toIso8601String(),
+                'expires_in_days' => $order->invitation?->expiresInDays(),
+                'expired' => (bool) $order->invitation?->isExpired(),
+
                 'wish_book_url' => $order->invitation?->published_at === null
                     ? null
                     : URL::temporarySignedRoute(

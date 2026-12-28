@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\GuestImportController;
 use App\Http\Controllers\Admin\GuestMessageController;
 use App\Http\Controllers\Admin\InvitationDataController;
 use App\Http\Controllers\Admin\InvitationEditorController;
+use App\Http\Controllers\Admin\InvitationExtensionController;
 use App\Http\Controllers\Admin\InvitationMediaController;
 use App\Http\Controllers\Admin\InvitationPreviewController;
 use App\Http\Controllers\Admin\InvitationSettingsController;
@@ -248,6 +249,10 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::get('pesanan/{order}', OrderDetailController::class)->name('orders.show');
         Route::post('pesanan/{order}/status', OrderStatusController::class)->name('orders.status');
         Route::post('pesanan/{order}/pembayaran', PaymentRecordController::class)->name('orders.payment');
+
+        // Perpanjangan masa aktif, dengan atau tanpa uang (dokumen 16 §4.7)
+        Route::post('pesanan/{order}/perpanjang', InvitationExtensionController::class)
+            ->name('orders.extend');
         Route::patch('pesanan/{order}/catatan', OrderNotesController::class)->name('orders.notes');
         Route::post('pesanan/{order}/email', [CustomerEmailController::class, 'store'])->name('orders.email');
         Route::post('pesanan/{order}/pin', [CheckinPinController::class, 'store'])->name('orders.pin.store');

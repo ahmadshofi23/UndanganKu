@@ -248,7 +248,7 @@ kode, selama variannya sudah ada.
 | 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | **selesai** |
 | 4.5 | Analitik per undangan untuk customer | 1,5 | **selesai** |
 | 4.6 | Ekspor PDF ucapan | 1 | **selesai** |
-| 4.7 | Perpanjangan masa aktif + alur pembayarannya (manual) | 1 | — |
+| 4.7 | Perpanjangan masa aktif + alur pembayarannya (manual) | 1 | **selesai** |
 | 4.8 | Custom domain per undangan | 1,5 | — |
 
 Program reseller dan payment gateway sengaja **tidak** dijadwalkan — keduanya
@@ -1920,3 +1920,73 @@ Ketahuan hanya karena PDF-nya benar-benar dibuka dan dibaca isinya; test
 Berkasnya ~500 KB apa pun jumlah ucapannya: hampir seluruhnya font
 DejaVu yang ditanam dompdf. Wajar untuk unduhan sesekali, tapi jangan
 dikirim sebagai lampiran email tanpa dipikir ulang.
+
+
+## Fase 4.7 — Perpanjangan masa aktif — SELESAI (28 Desember 2026)
+
+Admin memperpanjang masa aktif dari halaman pesanan, dengan atau tanpa
+uang. Customer melihat sisa masa aktifnya di `/cek-pesanan`.
+
+### Dari kapan hari-hari baru dihitung
+
+Keputusan terpenting di sub-fase ini, dan yang paling mudah salah.
+Aturannya: **dari masa aktif yang masih berjalan, tapi dari hari ini
+kalau sudah telanjur mati.**
+
+Menjumlahkan begitu saja ke `expires_at` lama terlihat benar sampai
+pelanggan terlambat. Yang terlambat sebulan lalu membayar 30 hari akan
+mendapat undangan yang tetap mati — uangnya habis untuk waktu yang sudah
+lewat. Sebaliknya, memakai hari ini untuk undangan yang masih hidup akan
+memotong sisa yang sudah dibayar. Keduanya salah, dan hanya aturan
+`max(sekarang, expires_at)` yang benar di dua keadaan itu.
+
+Dialog admin menghitung ulang aturan yang sama di peramban dan
+menampilkan tanggal hasilnya **sebelum** disimpan, beserta alasannya
+("dihitung dari hari ini karena masa aktifnya sudah lewat"). Angka yang
+mengejutkan lebih baik ditemukan sebelum tombol ditekan.
+
+### Riwayat, bukan sekadar menimpa tanggal
+
+Tabel `invitation_extensions` menyimpan keadaan sebelum dan sesudah tiap
+perpanjangan, berapa hari, siapa yang melakukannya, dan catatan bayar
+mana yang menyertainya. Begitu `expires_at` ditimpa tanpa jejak, tidak
+ada lagi cara menjawab "saya bayar untuk setahun, kenapa mati bulan
+depan?".
+
+Pembayarannya **opsional**: perpanjangan karena itikad baik — permintaan
+maaf atas gangguan — tetap harus tercatat sebagai perpanjangan walau
+tidak ada uang masuk. Tapi kalau ada, keduanya masuk dalam satu
+transaksi: catatan bayar tanpa perpanjangan berarti pelanggan membayar
+dan undangannya tetap mati, dan perpanjangan tanpa catatan bayar
+menghapus jejak uangnya.
+
+Logika penyimpanan bukti transfer dipindah ke `Services\Order\RecordPayment`
+supaya aturan disk privatnya hanya ada di satu tempat, sekarang dipakai
+dua pemanggil.
+
+### `expiresInDays()` ternyata terbalik
+
+Metode yang sudah ada menghitung selisih **dari** tanggal mati **ke**
+sekarang, jadi undangan yang masih hidup dua belas hari lagi melaporkan
+`-12`, dan yang sudah mati tiga hari melaporkan `+3` — kebalikan dari
+yang dijanjikan namanya. Ketahuan saat test pertama yang memakainya
+gagal.
+
+Aman diperbaiki: grep memastikan metode itu belum pernah dipakai siapa
+pun. Sekarang positif berarti sisa, negatif berarti sudah lewat, dan
+dibulatkan ke atas — sisa 11,9 hari dibaca orang sebagai 12, dan sisa
+setengah hari sebagai 1, bukan 0 yang terbaca "habis hari ini" padahal
+undangannya masih bisa dibuka.
+
+### Policy: admin, bukan editor
+
+Memperpanjang menggeser tanggal mati undangan dan biasanya menyentuh
+uang — sekelas menerbitkan, bukan menyunting. Ada test yang memastikan
+editor ditolak.
+
+### Sisi customer
+
+Masa aktif ditunjukkan di `/cek-pesanan` **sebelum** habis. Halaman 410
+yang sudah ada memang mengajak menghubungi WhatsApp, tapi saat itu tamu
+sudah telanjur menemuinya — dan itu kerugian yang paling mahal bagi
+customer.

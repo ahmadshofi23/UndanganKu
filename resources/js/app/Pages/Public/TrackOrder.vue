@@ -118,6 +118,24 @@ function submit() {
                 </div>
             </dl>
 
+            <div v-if="order.expires_at" class="border-t border-neutral-200 pt-5">
+                <h2 class="font-sans text-sm font-medium text-neutral-900">Masa Aktif</h2>
+
+                <p class="mt-2 text-sm text-neutral-600">
+                    <template v-if="order.expired">
+                        Undangan sudah tidak bisa dibuka tamu sejak
+                        <strong class="text-neutral-900">{{ tanggal(order.expires_at) }}</strong>.
+                        Hubungi kami lewat WhatsApp untuk memperpanjangnya.
+                    </template>
+                    <template v-else>
+                        Undangan aktif sampai
+                        <strong class="text-neutral-900">{{ tanggal(order.expires_at) }}</strong>
+                        <template v-if="order.expires_in_days !== null">
+                            ({{ order.expires_in_days }} hari lagi)</template>.
+                    </template>
+                </p>
+            </div>
+
             <div v-if="analytics" class="border-t border-neutral-200 pt-5">
                 <h2 class="font-sans text-sm font-medium text-neutral-900">Undangan Anda</h2>
 

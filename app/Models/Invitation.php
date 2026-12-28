@@ -50,6 +50,7 @@ use Illuminate\Support\Collection;
  * @property-read int|null $guests_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationLink> $links
  * @property-read int|null $links_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationExtension> $extensions
  * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationMedia> $media
  * @property-read int|null $media_count
  * @property-read Order|null $order
@@ -293,6 +294,12 @@ class Invitation extends Model
         $query->whereRaw('lower(slug) = ?', [mb_strtolower($slug)]);
     }
 
+    /** @return HasMany<InvitationExtension, $this> */
+    public function extensions(): HasMany
+    {
+        return $this->hasMany(InvitationExtension::class)->latest('id');
+    }
+
     // ---------------------------------------------------------------- status
 
     public function isExpired(): bool
@@ -305,11 +312,24 @@ class Invitation extends Model
         return $this->status->isPubliclyVisible() && ! $this->isExpired();
     }
 
+    /**
+     * Sisa hari masa aktif: positif selagi hidup, negatif setelah mati.
+     *
+     * Versi sebelumnya menghitung ke arah sebaliknya — selisih dari
+     * tanggal mati ke sekarang — sehingga undangan yang masih hidup dua
+     * belas hari lagi melaporkan -12. Namanya menjanjikan sisa, jadi
+     * sisa yang diberikan. (Tidak ada pemanggil yang bergantung pada
+     * tanda lama; metode ini belum pernah dipakai.)
+     *
+     * Dibulatkan ke atas: sisa 11,9 hari dibaca orang sebagai 12, dan
+     * sisa setengah hari sebagai 1 — bukan 0, yang terbaca "habis hari
+     * ini" padahal undangannya masih bisa dibuka.
+     */
     public function expiresInDays(): ?int
     {
         return $this->expires_at === null
             ? null
-            : (int) $this->expires_at->diffInDays(now(), absolute: false);
+            : (int) ceil(now()->diffInDays($this->expires_at, absolute: false));
     }
 
     // ---------------------------------------------------------------- media

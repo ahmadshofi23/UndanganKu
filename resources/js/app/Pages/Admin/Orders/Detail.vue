@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import UiAlert from '../../../Components/Ui/UiAlert.vue';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
@@ -19,6 +19,7 @@ const props = defineProps({
     order: { type: Object, required: true },
     timeline: { type: Array, required: true },
     payments: { type: Array, required: true },
+    extensions: { type: Array, default: () => [] },
     warnings: { type: Array, required: true },
     can: { type: Object, required: true },
 });
@@ -79,6 +80,47 @@ function savePayment() {
         onSuccess: () => { paymentOpen.value = false; paymentForm.reset(); },
     });
 }
+
+/* --- perpanjangan masa aktif --- */
+const extendOpen = ref(false);
+const extendForm = useForm({
+    days: 365,
+    note: '',
+    amount: '',
+    method: 'transfer',
+    paid_at: new Date().toISOString().slice(0, 10),
+    proof: null,
+});
+
+function saveExtension() {
+    extendForm.post(route('admin.orders.extend', props.order.code), {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => { extendOpen.value = false; extendForm.reset(); },
+    });
+}
+
+/*
+ * Tanggal mati baru dihitung dari masa aktif yang masih berjalan, dan
+ * dari hari ini kalau sudah telanjur lewat — sama persis dengan aturan
+ * di server. Ditampilkan supaya admin melihat akibat pilihannya sebelum
+ * menyimpan, bukan sesudahnya.
+ */
+const perpanjanganJadi = computed(() => {
+    const hari = Number(extendForm.days);
+
+    if (!Number.isFinite(hari) || hari < 1) {
+        return null;
+    }
+
+    const sekarang = new Date();
+    const lama = props.order.invitation?.expires_at
+        ? new Date(props.order.invitation.expires_at)
+        : null;
+    const dasar = lama && lama > sekarang ? lama : sekarang;
+
+    return new Date(dasar.getTime() + hari * 86400000).toISOString();
+});
 
 /* --- catatan internal, autosave --- */
 const notes = ref(props.order.admin_notes ?? '');
@@ -239,6 +281,42 @@ const METHODS = [
                     </dl>
                 </UiCard>
 
+                <UiCard v-if="order.invitation?.expires_at">
+                    <h2 class="card-title">Masa Aktif</h2>
+
+                    <p class="mt-2 text-sm">
+                        <span :class="order.invitation.expired ? 'text-danger' : 'text-neutral-900'">
+                            {{ order.invitation.expired ? 'Berakhir' : 'Aktif sampai' }}
+                            {{ tanggal(order.invitation.expires_at) }}
+                        </span>
+                        <span class="text-neutral-600">
+                            ·
+                            <!-- Positif = sisa hari, negatif = sudah lewat
+                                 sekian hari. Bedanya penting: yang kedua
+                                 berarti tamu sudah melihat halaman 410. -->
+                            {{ order.invitation.expired
+                                ? `${Math.abs(order.invitation.expires_in_days)} hari lalu`
+                                : `${order.invitation.expires_in_days} hari lagi` }}
+                        </span>
+                    </p>
+
+                    <ol v-if="extensions.length" class="mt-4 flex flex-col gap-3">
+                        <li
+                            v-for="item in extensions"
+                            :key="item.id"
+                            class="border-b border-neutral-200 pb-3 text-sm last:border-0 last:pb-0"
+                        >
+                            <p class="text-neutral-900">
+                                +{{ item.days }} hari → {{ tanggal(item.to) }}
+                            </p>
+                            <p class="text-xs text-neutral-600">
+                                {{ waktu(item.at) }}<template v-if="item.by"> · {{ item.by }}</template>
+                            </p>
+                            <p v-if="item.note" class="mt-1 text-xs text-neutral-600">{{ item.note }}</p>
+                        </li>
+                    </ol>
+                </UiCard>
+
                 <UiCard v-if="payments.length">
                     <h2 class="card-title">Pembayaran</h2>
                     <ul class="mt-3 flex flex-col gap-3 text-sm">
@@ -294,6 +372,8 @@ const METHODS = [
                     >Pindah ke {{ next.label }}</UiButton>
 
                     <UiButton v-if="can.recordPayment" @click="paymentOpen = true">Catat Pembayaran</UiButton>
+
+                    <UiButton v-if="can.extend" variant="ghost" @click="extendOpen = true">Perpanjang Masa Aktif</UiButton>
 
                     <UiButton
                         v-if="order.invitation"
@@ -498,6 +578,75 @@ const METHODS = [
         <template #footer>
             <UiButton variant="ghost" @click="paymentOpen = false">Batal</UiButton>
             <UiButton type="submit" form="payment-form" :loading="paymentForm.processing">Simpan</UiButton>
+        </template>
+    </UiDialog>
+
+    <UiDialog v-model:open="extendOpen" title="Perpanjang Masa Aktif">
+        <form id="extend-form" class="flex flex-col gap-4" @submit.prevent="saveExtension">
+            <UiInput
+                v-model="extendForm.days"
+                label="Tambah berapa hari"
+                type="number"
+                required
+                :error="extendForm.errors.days"
+            />
+
+            <UiAlert v-if="perpanjanganJadi" tone="info">
+                Masa aktif menjadi <strong>{{ tanggal(perpanjanganJadi) }}</strong>.
+                <template v-if="order.invitation?.expired">
+                    Dihitung dari hari ini karena masa aktifnya sudah lewat.
+                </template>
+                <template v-else>
+                    Ditambahkan ke sisa masa aktif yang masih berjalan.
+                </template>
+            </UiAlert>
+
+            <UiTextarea v-model="extendForm.note" label="Catatan" :rows="2" :maxlength="500" />
+
+            <div class="border-t border-neutral-200 pt-4">
+                <p class="text-sm font-medium text-neutral-800">Pembayaran (opsional)</p>
+                <p class="mt-1 text-xs text-neutral-600">
+                    Kosongkan kalau ini perpanjangan gratis. Perpanjangannya tetap tercatat.
+                </p>
+
+                <div class="mt-3 flex flex-col gap-4">
+                    <UiInput
+                        v-model="extendForm.amount"
+                        label="Nominal"
+                        type="number"
+                        :error="extendForm.errors.amount"
+                    />
+                    <UiSelect
+                        v-model="extendForm.method"
+                        label="Metode"
+                        :options="METHODS"
+                        :error="extendForm.errors.method"
+                    />
+                    <UiInput
+                        v-model="extendForm.paid_at"
+                        label="Tanggal bayar"
+                        type="date"
+                        :error="extendForm.errors.paid_at"
+                    />
+                    <div class="flex flex-col gap-1.5">
+                        <label for="extend-proof" class="text-sm font-medium text-neutral-800">Bukti transfer</label>
+                        <input
+                            id="extend-proof"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                            class="text-sm"
+                            @input="extendForm.proof = $event.target.files[0]"
+                        >
+                        <p class="text-xs text-neutral-600">Disimpan di penyimpanan privat.</p>
+                        <p v-if="extendForm.errors.proof" class="text-sm text-danger">{{ extendForm.errors.proof }}</p>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <template #footer>
+            <UiButton variant="ghost" @click="extendOpen = false">Batal</UiButton>
+            <UiButton type="submit" form="extend-form" :loading="extendForm.processing">Perpanjang</UiButton>
         </template>
     </UiDialog>
 

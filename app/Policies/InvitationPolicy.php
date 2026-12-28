@@ -33,6 +33,15 @@ class InvitationPolicy
         return $user->is_active && $user->isAdmin();
     }
 
+    /**
+     * Memperpanjang menggeser tanggal mati undangan dan biasanya
+     * menyertakan uang — sekelas menerbitkan, bukan menyunting.
+     */
+    public function extend(User $user, Invitation $invitation): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
     public function delete(User $user, Invitation $invitation): bool
     {
         return $user->is_active && $user->isAdmin();
