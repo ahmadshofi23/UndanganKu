@@ -111,7 +111,12 @@ class RenderContext
     /** Canonical tanpa ?to= agar pratinjau WhatsApp bisa di-cache bersama. */
     public function canonicalUrl(): string
     {
-        return url('/'.$this->invitation->slug);
+        /*
+         * Di domain kustom alamat kanoniknya adalah akar: jalur /{slug}
+         * sengaja ditutup di sana, jadi memakainya di og:url membuat
+         * setiap pratinjau yang dibagikan tamu menunjuk halaman mati.
+         */
+        return $this->invitation->publicUrl();
     }
 
     public function ogImageUrl(): ?string

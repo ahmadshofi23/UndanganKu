@@ -147,7 +147,7 @@ class CustomerMessages
 
             'published' => $invitation === null ? null : [
                 ...$base,
-                'invitation_url' => route('invitation.show', ['slug' => $invitation->slug]),
+                'invitation_url' => $invitation->publicUrl(),
                 'expires_at' => $invitation->expires_at?->translatedFormat('j F Y') ?? 'pemberitahuan berikutnya',
             ],
 

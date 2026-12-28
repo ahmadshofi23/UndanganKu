@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\ResolveMagicLink;
+use App\Http\Middleware\RestrictCustomDomain;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,15 @@ return Application::configure(basePath: dirname(__DIR__))
          */
         $middleware->web(append: [
             HandleInertiaRequests::class,
+        ]);
+
+        /*
+         * Didahulukan: domain kustom tidak boleh menyajikan apa pun
+         * selain undangannya, dan penolakan itu harus terjadi sebelum
+         * middleware lain sempat bekerja di host milik orang lain.
+         */
+        $middleware->web(prepend: [
+            RestrictCustomDomain::class,
         ]);
 
         $middleware->alias([

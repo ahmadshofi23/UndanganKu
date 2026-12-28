@@ -31,7 +31,7 @@ class OrderDetailController extends Controller
         $order->load([
             'client', 'package', 'theme', 'promoCode', 'invitation',
             'payments.recorder', 'events.actor',
-            'invitation.extensions.extender',
+            'invitation.extensions.extender', 'invitation.domain',
         ]);
 
         return Inertia::render('Admin/Orders/Detail', [
@@ -39,15 +39,43 @@ class OrderDetailController extends Controller
             'timeline' => $this->timeline($order),
             'payments' => $this->payments($order),
             'extensions' => $this->extensions($order),
+            'domain' => $this->domain($order),
             'warnings' => $this->warnings($order),
             'can' => [
                 'transition' => request()->user()?->can('transition', $order),
                 'recordPayment' => request()->user()?->can('recordPayment', $order),
+                'manageDomain' => $order->invitation !== null
+                    && (bool) request()->user()?->can('manageDomain', $order->invitation),
                 'extend' => $order->invitation !== null
                     && (bool) request()->user()?->can('extend', $order->invitation),
                 'cancel' => request()->user()?->can('cancel', $order),
             ],
         ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function domain(Order $order): ?array
+    {
+        $invitation = $order->invitation;
+
+        // Fitur berbayar: panelnya tidak muncul sama sekali untuk paket
+        // yang tidak memuatnya, bukan muncul lalu menolak saat disimpan.
+        if ($invitation === null || ! (bool) data_get($order->package->features, 'custom_domain', false)) {
+            return null;
+        }
+
+        $domain = $invitation->domain;
+
+        return [
+            'host' => $domain?->host,
+            'verified' => (bool) $domain?->isVerified(),
+            'last_checked_at' => $domain?->last_checked_at?->toIso8601String(),
+
+            // Ditampilkan apa adanya supaya admin bisa menyalinnya ke
+            // panel DNS pelanggan tanpa mengarang formatnya sendiri.
+            'txt_name' => $domain?->txtName(),
+            'txt_value' => $domain?->verification_token,
+        ];
     }
 
     /** @return list<array<string, mixed>> */
@@ -138,6 +166,7 @@ class OrderDetailController extends Controller
                  */
                 'expires_in_days' => $order->invitation->expiresInDays(),
                 'expired' => $order->invitation->isExpired(),
+                'public_domain_url' => $order->invitation->publicUrl(),
             ],
 
             'links' => $this->links($order),

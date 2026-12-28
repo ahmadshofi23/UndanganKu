@@ -20,6 +20,7 @@ const props = defineProps({
     timeline: { type: Array, required: true },
     payments: { type: Array, required: true },
     extensions: { type: Array, default: () => [] },
+    domain: { type: Object, default: null },
     warnings: { type: Array, required: true },
     can: { type: Object, required: true },
 });
@@ -121,6 +122,21 @@ const perpanjanganJadi = computed(() => {
 
     return new Date(dasar.getTime() + hari * 86400000).toISOString();
 });
+
+/* --- domain kustom --- */
+const domainForm = useForm({ host: props.domain?.host ?? '' });
+
+function saveDomain() {
+    domainForm.post(route('admin.orders.domain.store', props.order.code), { preserveScroll: true });
+}
+
+function verifyDomain() {
+    router.post(route('admin.orders.domain.verify', props.order.code), {}, { preserveScroll: true });
+}
+
+function removeDomain() {
+    router.delete(route('admin.orders.domain.destroy', props.order.code), { preserveScroll: true });
+}
 
 /* --- catatan internal, autosave --- */
 const notes = ref(props.order.admin_notes ?? '');
@@ -279,6 +295,70 @@ const METHODS = [
                             <dd class="break-all">{{ order.requested_slug }}</dd>
                         </div>
                     </dl>
+                </UiCard>
+
+                <UiCard v-if="domain">
+                    <h2 class="card-title">Domain Kustom</h2>
+
+                    <form class="mt-3 flex flex-col gap-3" @submit.prevent="saveDomain">
+                        <UiInput
+                            v-model="domainForm.host"
+                            label="Domain"
+                            placeholder="ayu-rizky.com"
+                            hint="Tanpa https:// dan tanpa /undangan di belakang."
+                            :disabled="!can.manageDomain"
+                            :error="domainForm.errors.host"
+                        />
+
+                        <div class="flex flex-wrap gap-2">
+                            <UiButton
+                                type="submit"
+                                variant="secondary"
+                                :disabled="!can.manageDomain"
+                                :loading="domainForm.processing"
+                            >{{ domain.host ? 'Ganti Domain' : 'Simpan Domain' }}</UiButton>
+
+                            <UiButton
+                                v-if="domain.host && !domain.verified"
+                                variant="ghost"
+                                :disabled="!can.manageDomain"
+                                @click="verifyDomain"
+                            >Verifikasi Sekarang</UiButton>
+
+                            <UiButton
+                                v-if="domain.host"
+                                variant="ghost"
+                                :disabled="!can.manageDomain"
+                                @click="removeDomain"
+                            >Lepas</UiButton>
+                        </div>
+                    </form>
+
+                    <div v-if="domain.host" class="mt-4">
+                        <UiBadge :tone="domain.verified ? 'success' : 'warning'">
+                            {{ domain.verified ? 'Terverifikasi' : 'Menunggu verifikasi' }}
+                        </UiBadge>
+
+                        <!-- Ditampilkan utuh supaya admin menyalinnya ke panel
+                             DNS pelanggan, bukan mengarang formatnya sendiri. -->
+                        <div v-if="!domain.verified" class="mt-3 flex flex-col gap-2">
+                            <p class="text-sm text-neutral-600">
+                                Minta pemilik domain menambahkan record TXT ini, lalu verifikasi.
+                                Perubahan DNS bisa butuh beberapa jam.
+                            </p>
+                            <UiCopyField label="Nama record" :value="domain.txt_name" />
+                            <UiCopyField label="Isi record" :value="domain.txt_value" />
+                        </div>
+
+                        <p v-if="domain.last_checked_at" class="mt-3 text-xs text-neutral-600">
+                            Terakhir diperiksa {{ waktu(domain.last_checked_at) }}
+                        </p>
+
+                        <p v-if="domain.verified" class="mt-3 text-xs text-neutral-600">
+                            Undangan sudah dilayani di domain ini. Sertifikat TLS belum
+                            diterbitkan otomatis — itu masih pekerjaan infrastruktur.
+                        </p>
+                    </div>
                 </UiCard>
 
                 <UiCard v-if="order.invitation?.expires_at">

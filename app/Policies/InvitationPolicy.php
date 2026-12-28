@@ -42,6 +42,12 @@ class InvitationPolicy
         return $user->is_active && $user->isAdmin();
     }
 
+    /** Domain kustom mengubah alamat publik undangan — setara menerbitkan. */
+    public function manageDomain(User $user, Invitation $invitation): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
     public function delete(User $user, Invitation $invitation): bool
     {
         return $user->is_active && $user->isAdmin();

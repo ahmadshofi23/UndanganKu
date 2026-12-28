@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\GuestImportController;
 use App\Http\Controllers\Admin\GuestMessageController;
 use App\Http\Controllers\Admin\InvitationDataController;
+use App\Http\Controllers\Admin\InvitationDomainController;
 use App\Http\Controllers\Admin\InvitationEditorController;
 use App\Http\Controllers\Admin\InvitationExtensionController;
 use App\Http\Controllers\Admin\InvitationMediaController;
@@ -44,9 +45,9 @@ use App\Http\Controllers\Portal\IntakeController;
 use App\Http\Controllers\Portal\IntakeGuestController;
 use App\Http\Controllers\Portal\IntakeMediaController;
 use App\Http\Controllers\Portal\ReviewController;
-use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\OrderFormController;
 use App\Http\Controllers\Public\PackageController;
+use App\Http\Controllers\Public\RootController;
 use App\Http\Controllers\Public\StoreOrderController;
 use App\Http\Controllers\Public\ThemeCatalogController;
 use App\Http\Controllers\Public\ThemeDetailController;
@@ -66,7 +67,11 @@ use Illuminate\Support\Facades\Route;
  * lebih dulu. Semua path di sini juga ada di `reserved_slugs`, jadi tidak
  * ada undangan yang bisa memakainya.
  */
-Route::get('/', HomeController::class)->name('home');
+/*
+ * Dua arti: etalase di host aplikasi, undangan di domain kustom
+ * terverifikasi (dokumen 16 §4.8).
+ */
+Route::get('/', RootController::class)->name('home');
 Route::get('/tema', ThemeCatalogController::class)->name('themes.index');
 Route::get('/tema/{theme:slug}', ThemeDetailController::class)->name('themes.show');
 Route::get('/paket', PackageController::class)->name('packages.index');
@@ -253,6 +258,14 @@ Route::middleware(['auth', 'active', '2fa'])
         // Perpanjangan masa aktif, dengan atau tanpa uang (dokumen 16 §4.7)
         Route::post('pesanan/{order}/perpanjang', InvitationExtensionController::class)
             ->name('orders.extend');
+
+        // Domain kustom (dokumen 16 §4.8)
+        Route::post('pesanan/{order}/domain', [InvitationDomainController::class, 'store'])
+            ->name('orders.domain.store');
+        Route::post('pesanan/{order}/domain/verifikasi', [InvitationDomainController::class, 'verify'])
+            ->name('orders.domain.verify');
+        Route::delete('pesanan/{order}/domain', [InvitationDomainController::class, 'destroy'])
+            ->name('orders.domain.destroy');
         Route::patch('pesanan/{order}/catatan', OrderNotesController::class)->name('orders.notes');
         Route::post('pesanan/{order}/email', [CustomerEmailController::class, 'store'])->name('orders.email');
         Route::post('pesanan/{order}/pin', [CheckinPinController::class, 'store'])->name('orders.pin.store');

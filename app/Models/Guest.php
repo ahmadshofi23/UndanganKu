@@ -156,7 +156,7 @@ class Guest extends Model
     /** Link undangan personal untuk tamu ini. */
     public function invitationUrl(): string
     {
-        return route('invitation.show', ['slug' => $this->invitation->slug]).'?to='.$this->token;
+        return $this->invitation->publicUrl().'?to='.$this->token;
     }
 
     /** Catat pembukaan undangan; dijalankan lewat job agar render tidak melambat. */

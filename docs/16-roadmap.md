@@ -249,7 +249,7 @@ kode, selama variannya sudah ada.
 | 4.5 | Analitik per undangan untuk customer | 1,5 | **selesai** |
 | 4.6 | Ekspor PDF ucapan | 1 | **selesai** |
 | 4.7 | Perpanjangan masa aktif + alur pembayarannya (manual) | 1 | **selesai** |
-| 4.8 | Custom domain per undangan | 1,5 | — |
+| 4.8 | Custom domain per undangan | 1,5 | **selesai (tanpa TLS)** |
 
 Program reseller dan payment gateway sengaja **tidak** dijadwalkan — keduanya
 baru masuk akal setelah volume pesanan terbukti.
@@ -1990,3 +1990,91 @@ Masa aktif ditunjukkan di `/cek-pesanan` **sebelum** habis. Halaman 410
 yang sudah ada memang mengajak menghubungi WhatsApp, tapi saat itu tamu
 sudah telanjur menemuinya — dan itu kerugian yang paling mahal bagi
 customer.
+
+
+## Fase 4.8 — Custom domain — SELESAI TANPA TLS (28 Desember 2026)
+
+Undangan bisa dilayani di domain pelanggan sendiri, setelah kepemilikan
+domain dibuktikan lewat record TXT.
+
+### Yang sengaja TIDAK dikerjakan
+
+**Penerbitan sertifikat TLS dan ke mana pelanggan mengarahkan DNS-nya.**
+Keduanya bergantung pada keputusan penyebaran yang belum diambil — tidak
+ada server, jadi tidak ada alamat untuk di-`A`/`CNAME`-kan dan tidak ada
+tempat memasang ACME. Yang sudah ada **berjalan**, tapi hanya di HTTP
+sampai bagian itu dikerjakan.
+
+Karena itu skema tautan keluar mengikuti `APP_URL`, tidak dipatok
+`https`. Memaksa https akan menghasilkan tautan mati di pemasangan mana
+pun yang belum punya sertifikat.
+
+### Penjaga terpenting: host aplikasi tidak bisa diklaim
+
+Tanpa ini, menambahkan `undanganku.test` sebagai domain kustom akan
+membuat pencocokan Host membelokkan **seluruh situs** — etalase,
+dashboard admin, semuanya — ke satu undangan. `HostNormalizer::reserved()`
+menolak host aplikasi beserta subdomainnya, dan tidak tertipu akhiran
+yang kebetulan mirip (`bukanundanganku.test` bukan subdomain).
+
+### Domain kustom hanya menyajikan undangannya
+
+Daftar putih: `/` dan `u/*`. Yang kedua adalah endpoint yang dipakai
+halaman undangan sendiri (RSVP, ucapan, hadiah, kalender) — tanpanya
+undangan di domain kustom tampil tapi tidak bisa dipakai.
+
+Yang dicegah bukan sekadar kerapian. Kalau seluruh aplikasi ikut
+disajikan di host pelanggan, cookie sesi admin tersebar ke domain milik
+orang lain, dan **tiap domain pelanggan menjadi halaman masuk yang
+terlihat sah untuk memancing kredensial**. Slug undangan lain juga ikut
+ditutup: domain yang dibayar satu pasangan tidak menyajikan undangan
+pasangan lain.
+
+### Normalisasi host
+
+Yang ditempel admin jarang berupa nama host bersih — URL penuh dari
+address bar, titik di ujung, port yang ikut tersalin, huruf besar.
+Dibereskan di satu tempat supaya pencocokan Host membandingkan dua
+bentuk yang sama. Nama berhuruf non-ASCII diubah ke punycode: header
+Host dari peramban selalu dalam bentuk itu, jadi menyimpan bentuk
+unicode membuat pencocokannya tidak pernah kena.
+
+### Verifikasi tidak pernah mencabut dirinya sendiri
+
+Kegagalan DNS hanya memperbarui `last_checked_at`, tidak menghapus
+`verified_at`. Resolver bisa meleset sesaat, dan mematikan undangan
+pelanggan karena satu kueri gagal jauh lebih merugikan daripada
+membiarkan domain yang recordnya sudah dihapus tetap hidup sampai ada
+yang memeriksanya.
+
+Token dibuat ulang setiap host diganti: token lama sudah pernah ditulis
+di DNS domain sebelumnya, dan memakainya ulang berarti pemilik domain
+lama ikut bisa memverifikasi domain yang baru.
+
+### Dua temuan saat mengerjakan
+
+- **`og:url` menunjuk halaman mati.** `RenderContext::canonicalUrl()`
+  memakai `url('/'.$slug)`, yang di domain kustom menghasilkan
+  `https://ayu-rizky.com/sage-arch` — jalur yang justru ditutup daftar
+  putih di atas. Setiap pratinjau yang dibagikan tamu akan menunjuk 404.
+  Ketahuan dari keluaran test yang gagal karena sebab lain.
+- **Tautan keluar masih memakai host aplikasi.** Tiga tempat lain
+  membangun URL publik undangan (tautan personal tamu, pesan customer,
+  pengingat terjadwal). Kalau yang masuk dicocokkan lewat domain kustom
+  tapi yang keluar tidak, pelanggan membayar alamat yang tidak pernah
+  ditautkan siapa pun. Disatukan jadi `Invitation::publicUrl()`.
+  `invitationUrl()` dipanggil sekali per tamu, jadi hasilnya dihafal per
+  instance dan `invitation.domain` ikut di-eager-load — tanpa itu daftar
+  tamu memicu satu kueri domain per baris.
+
+### Diverifikasi sungguhan
+
+Resolver diuji terhadap DNS nyata (`google.com` mengembalikan 14 record
+TXT), dan jalur gagalnya dijalankan dari panel admin terhadap domain
+yang memang tidak punya record. Pencocokan Host diuji lewat HTTP
+sungguhan dengan header `Host` dipalsukan: akar 200, `/masuk` `/tema`
+`/cek-pesanan` dan slug undangan lain semuanya 404, `u/*` 200, dan host
+aplikasi tidak terpengaruh.
+
+Jalur sukses verifikasi hanya tertutup test dengan resolver palsu —
+tidak ada domain yang bisa saya pasangi record TXT sungguhan.

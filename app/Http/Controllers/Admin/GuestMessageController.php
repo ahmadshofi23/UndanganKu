@@ -34,7 +34,8 @@ class GuestMessageController extends Controller
         $template = $category?->wa_template ?: GuestMessageBuilder::DEFAULT_TEMPLATE;
 
         $guests = $invitation->guests()
-            ->with('category')
+            // invitation.domain ikut: invitationUrl() per tamu memakainya.
+            ->with(['category', 'invitation.domain'])
             ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
             ->orderBy('wa_sent_at')
             ->orderBy('name')

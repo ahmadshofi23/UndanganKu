@@ -34,7 +34,9 @@ class GuestController extends Controller
         ];
 
         $guests = $invitation->guests()
-            ->with(['category', 'rsvp'])
+            // invitation.domain ikut: invitationUrl() dipanggil per tamu,
+            // dan tanpa ini tiap baris memicu kueri domainnya sendiri.
+            ->with(['category', 'rsvp', 'invitation.domain'])
             ->when($filters['category'], fn (Builder $q, int $v) => $q->where('category_id', $v))
             ->when($filters['opened'] === 'yes', fn (Builder $q) => $q->opened())
             ->when($filters['opened'] === 'no', fn (Builder $q) => $q->unopened())

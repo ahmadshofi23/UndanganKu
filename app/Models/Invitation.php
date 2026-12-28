@@ -50,6 +50,7 @@ use Illuminate\Support\Collection;
  * @property-read int|null $guests_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationLink> $links
  * @property-read int|null $links_count
+ * @property-read InvitationDomain|null $domain
  * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationExtension> $extensions
  * @property-read \Illuminate\Database\Eloquent\Collection<int, InvitationMedia> $media
  * @property-read int|null $media_count
@@ -104,6 +105,9 @@ class Invitation extends Model
     use HasFactory;
 
     use SoftDeletes;
+
+    /** Dihitung sekali per instance; invitationUrl() dipanggil sekali per tamu. */
+    private ?string $publicUrl = null;
 
     protected $fillable = [
         'order_id',
@@ -294,6 +298,12 @@ class Invitation extends Model
         $query->whereRaw('lower(slug) = ?', [mb_strtolower($slug)]);
     }
 
+    /** @return HasOne<InvitationDomain, $this> */
+    public function domain(): HasOne
+    {
+        return $this->hasOne(InvitationDomain::class);
+    }
+
     /** @return HasMany<InvitationExtension, $this> */
     public function extensions(): HasMany
     {
@@ -301,6 +311,36 @@ class Invitation extends Model
     }
 
     // ---------------------------------------------------------------- status
+
+    /**
+     * Alamat publik undangan: domain kustom bila sudah terverifikasi.
+     *
+     * Satu tempat untuk semua tautan keluar — pesan WhatsApp, email,
+     * pengingat, og:url. Kalau yang masuk dicocokkan lewat domain
+     * kustom tapi yang keluar tetap memakai host aplikasi, pelanggan
+     * membayar alamat yang tidak pernah ditautkan siapa pun.
+     *
+     * Skemanya ikut APP_URL, tidak dipatok https: penerbitan sertifikat
+     * belum ada (dokumen 16 §4.8), jadi memaksa https akan menghasilkan
+     * tautan yang mati di pemasangan mana pun yang belum punya TLS.
+     */
+    public function publicUrl(): string
+    {
+        return $this->publicUrl ??= $this->buildPublicUrl();
+    }
+
+    private function buildPublicUrl(): string
+    {
+        $domain = $this->relationLoaded('domain') ? $this->domain : $this->domain()->first();
+
+        if ($domain === null || $domain->verified_at === null) {
+            return route('invitation.show', ['slug' => $this->slug]);
+        }
+
+        $scheme = (string) parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
+
+        return $scheme.'://'.$domain->host.'/';
+    }
 
     public function isExpired(): bool
     {

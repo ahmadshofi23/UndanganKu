@@ -211,7 +211,7 @@ class SendScheduledRemindersCommand extends Command
                         'couple' => $this->couple($order),
                         'code' => $order->code,
                     ],
-                    route('invitation.show', ['slug' => $invitation->slug]),
+                    $invitation->publicUrl(),
                 ));
             }
 
