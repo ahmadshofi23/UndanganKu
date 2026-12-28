@@ -8,6 +8,9 @@
     'code',
     'actionUrl' => null,
     'actionLabel' => 'Buka',
+    // Baris pelacakan hanya masuk akal untuk surat ke pelanggan; admin
+    // punya dashboard, dan menyuruhnya "lacak pesanan Anda" salah alamat.
+    'tracking' => true,
 ])
 <!DOCTYPE html>
 <html lang="id">
@@ -70,9 +73,12 @@
                         <td style="padding:28px 28px 24px 28px;font-family:Arial,Helvetica,sans-serif;
                                    font-size:12px;line-height:1.6;color:#7A7A70;border-top:1px solid #EFEBE3;
                                    margin-top:24px;">
-                            {{ __('notifications.footer', ['code' => $code]) }}<br>
-                            Lacak pesanan Anda di
-                            <a href="{{ route('order.track') }}" style="color:#6E7F4A;">{{ route('order.track') }}</a>
+                            {{ __('notifications.footer', ['code' => $code]) }}
+                            @if ($tracking)
+                                <br>
+                                Lacak pesanan Anda di
+                                <a href="{{ route('order.track') }}" style="color:#6E7F4A;">{{ route('order.track') }}</a>
+                            @endif
                         </td>
                     </tr>
 

@@ -417,9 +417,9 @@ kosong), jadi sub-fase ini termasuk scaffold-nya.
 
 ### Belum tersambung
 
-- **Notifikasi admin** (dokumen 04 §POST /pesan langkah 4) belum ada.
-  Untuk sekarang pesan WhatsApp yang dibawa pelangganlah pemberitahuannya.
-  Masuk Fase 2.6.
+- ~~**Notifikasi admin** (dokumen 04 §POST /pesan langkah 4) belum ada.
+  Untuk sekarang pesan WhatsApp yang dibawa pelangganlah pemberitahuannya.~~
+  → **selesai** (28 Desember 2026), lihat bagian di bawah.
 - ~~Halaman cek pesanan menampilkan status terkini, belum linimasa
   `order_events`.~~ → **selesai** (28 Desember 2026), lihat bagian di bawah.
 - Belum ada SSR; etalase dirender di klien.
@@ -1711,3 +1711,70 @@ transisi pada detik yang sama, dan catatan admin di semuanya. Respons
 mentah Inertia diperiksa langsung: 1.307 byte, tanpa `note`, `meta`,
 `actor_id`, maupun `from_status`, dan tanpa satu pun potongan catatan
 yang tersimpan di basis data.
+
+
+## Notifikasi admin saat pesanan masuk — SELESAI (28 Desember 2026)
+
+Sampai sekarang pemberitahuan pesanan baru adalah pesan WhatsApp yang
+dibawa pelanggan sendiri. Masalahnya: pesanan sudah tersimpan begitu
+formulir dikirim, tapi WhatsApp-nya **belum tentu jadi dikirim** — tab
+ditutup, berubah pikiran sejenak, aplikasinya tidak terpasang di
+perangkat itu. Pesanan seperti itu tidak terlihat oleh siapa pun sampai
+ada yang kebetulan membuka papan kanban.
+
+Karena itu suratnya dikirim dari pembuatan pesanan, bukan dari alur
+WhatsApp: yang menentukan adalah **formulir yang masuk**.
+
+### Peristiwa sendiri, bukan menumpang OrderStatusChanged
+
+`OrderPlaced` dibuat terpisah karena pesanan baru bukan perpindahan
+status: tidak ada status sebelumnya. Menumpang `OrderStatusChanged`
+berarti memaksa `from: null` ke sebuah peristiwa yang namanya berjanji
+sebaliknya, dan membangunkan pendengar lain yang tidak ada urusannya.
+
+Dipicu lewat `DB::afterCommit`, bukan di dalam transaksi: pendengarnya
+berjalan di antrean, dan pekerja di proses lain belum bisa melihat baris
+yang transaksinya belum selesai. Ada test untuk itu.
+
+Pendengarnya `ShouldQueue`, jadi pelanggan tidak menunggu SMTP sebelum
+diarahkan ke WhatsApp.
+
+### Isi suratnya
+
+Badan surat memakai catatan peristiwa pertama apa adanya — nama
+panggilan mempelai, jenis acara, dan catatan bebas pelanggan. Yang dicari
+admin saat membuka surat ini adalah **apa yang ditulis pelanggan**, bukan
+ringkasan yang disusun ulang. Perhatikan bedanya dengan linimasa cek
+pesanan: di sana catatan justru disaring habis, karena pembacanya
+pelanggan. Pembaca yang berbeda, keputusan yang berlawanan.
+
+Template admin juga diberi tiga baris baru: **nomor WhatsApp** (ikut di
+semua pemberitahuan admin — apa pun kabarnya, langkah berikutnya hampir
+selalu menghubungi orangnya), tema, dan alamat yang diminta.
+
+### Dua cacat lama yang ikut diperbaiki
+
+- **Badan surat multi-baris menyatu jadi satu paragraf.** Tidak ada
+  `white-space: pre-line` di mana pun, jadi daftar catatan revisi yang
+  disusun `SendOrderStatusNotifications` dengan `•` dan baris baru selama
+  ini terbaca sebagai satu kalimat panjang. Sekarang benar untuk semua
+  pemberitahuan.
+- **Footer menyuruh admin "Lacak pesanan Anda".** Baris itu ditujukan ke
+  pelanggan dan ikut terbawa ke surat admin, yang punya dashboard.
+  `mail-layout` sekarang punya prop `tracking`, dan surat admin
+  mematikannya. Surat pelanggan tidak berubah.
+
+### Verifikasi
+
+Pesanan uji dibuat sungguhan, antrean dijalankan, dan surat di
+`laravel.log` dibaca: subjek `[UndanganKu] Pesanan baru UK-NWMET — Uji
+Notifikasi`, catatan dua baris pelanggan tampil utuh sebagai dua baris,
+nomor WhatsApp, tema, alamat yang diminta dan tanggal acara semuanya
+ada, dan tidak ada baris pelacakan. Surat pelanggan diperiksa di saat
+yang sama dan baris pelacakannya masih ada.
+
+### Yang tidak dikerjakan
+
+`MAIL_MAILER` masih `log`, jadi seperti semua surat lain di proyek ini,
+pemberitahuan ini belum pernah benar-benar terkirim lewat SMTP. Dan
+pemberitahuan ini butuh pekerja antrean hidup di server.

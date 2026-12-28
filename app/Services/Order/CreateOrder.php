@@ -6,6 +6,7 @@ namespace App\Services\Order;
 
 use App\Enums\ActorType;
 use App\Enums\OrderStatus;
+use App\Events\OrderPlaced;
 use App\Models\Client;
 use App\Models\Order;
 use App\Models\Package;
@@ -65,13 +66,20 @@ class CreateOrder
                 'source' => 'web',
             ]);
 
-            $order->events()->create([
+            $event = $order->events()->create([
                 'from_status' => null,
                 'to_status' => OrderStatus::Inquiry,
                 'actor_type' => ActorType::Client,
                 'actor_id' => null,
                 'note' => $this->inquiryNote($data),
             ]);
+
+            /*
+             * Dipicu setelah commit, bukan di sini: pendengarnya berjalan
+             * di antrean, dan pekerja di proses lain belum bisa melihat
+             * baris yang transaksinya belum selesai.
+             */
+            DB::afterCommit(fn () => OrderPlaced::dispatch($order, $event));
 
             return $order;
         });
