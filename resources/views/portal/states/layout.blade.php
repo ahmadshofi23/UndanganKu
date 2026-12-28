@@ -11,8 +11,8 @@
 <body class="flex min-h-dvh items-center justify-center bg-neutral-50 px-5 py-12 font-sans text-neutral-800">
     {{-- Bingkai yang sama dengan AuthLayout: logo, garis emas, lalu kartu. --}}
     <main class="w-full max-w-md text-center">
-        <p class="font-display text-h2 text-sage-900">Undangan<span class="text-gold-700">Ku</span></p>
-        <div class="rule-gold mx-auto mt-4 max-w-[5rem]" aria-hidden="true"></div>
+        <p class="font-display text-h2 text-brand-900">Undangan<span class="text-brass-700">Ku</span></p>
+        <div class="rule-brass mx-auto mt-4 max-w-[5rem]" aria-hidden="true"></div>
 
         <div class="mt-7 rounded-lg bg-white p-6 ring-1 ring-neutral-200 md:p-8">
             <h1 class="text-h3">@yield('heading')</h1>

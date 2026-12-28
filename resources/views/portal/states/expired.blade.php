@@ -9,6 +9,6 @@
 @endsection
 @section('action')
     <a href="{{ $whatsapp }}"
-       class="inline-flex min-h-11 items-center rounded-md bg-sage-500 px-5 text-white hover:bg-sage-700"
+       class="inline-flex min-h-11 items-center rounded-md bg-brand-800 px-5 text-white hover:bg-brand-900"
        target="_blank" rel="noopener">Minta Tautan Baru</a>
 @endsection

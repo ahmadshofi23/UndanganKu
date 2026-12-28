@@ -119,7 +119,7 @@ const jam = computed(() => segarPada.value.toLocaleTimeString('id-ID', {
                 label="Orang di lokasi"
                 :value="summary.headcount"
                 :hint="`Kuota undangan ${summary.quota} orang`"
-                tone="sage"
+                tone="brand"
                 :icon="Users"
             />
             <!--
@@ -160,7 +160,7 @@ const jam = computed(() => segarPada.value.toLocaleTimeString('id-ID', {
                             <p v-if="meta(item)" class="mt-0.5 text-xs text-neutral-600">{{ meta(item) }}</p>
                         </div>
                         <div class="flex flex-shrink-0 items-center gap-2">
-                            <UiBadge tone="sage">{{ item.headcount }} orang</UiBadge>
+                            <UiBadge tone="brand">{{ item.headcount }} orang</UiBadge>
                             <span class="tabular text-xs text-neutral-600">{{ item.time }}</span>
                         </div>
                     </li>
@@ -186,7 +186,7 @@ const jam = computed(() => segarPada.value.toLocaleTimeString('id-ID', {
                         </div>
                         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-neutral-100">
                             <div
-                                class="h-full rounded-full bg-sage-500 transition-[width] duration-300 ease-out"
+                                class="h-full rounded-full bg-brand-800 transition-[width] duration-300 ease-out"
                                 :style="{ width: `${row.invited === 0 ? 0 : (row.checked_in / row.invited) * 100}%` }"
                              />
                         </div>

@@ -22,6 +22,12 @@ import UiToast from '../Components/Ui/UiToast.vue';
  * (dokumen 05 §4 memberi 12 kolom di lg ke atas, cukup untuk navigasi
  * tetap), dan laci di bawah itu. Navigasi tidak pernah berpindah tempat
  * antar halaman.
+ *
+ * Sidebar memakai bidang tinta, bukan putih. Dasbor yang seluruhnya kartu
+ * putih di atas krem tidak punya satu pun titik gelap, jadi tidak ada yang
+ * menahan komposisinya dan layarnya terbaca sebagai draf. Satu bidang
+ * gelap di tepi kiri memberi halaman jangkar sekaligus memisahkan
+ * navigasi dari isi tanpa perlu garis.
  */
 const page = usePage();
 const open = ref(false);
@@ -64,14 +70,14 @@ watch(() => page.url, () => (open.value = false));
         >Lompat ke konten</a>
 
         <!-- Bilah atas: hanya di bawah lg, karena di lg navigasi sudah di sidebar. -->
-        <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-2.5 lg:hidden">
-            <Link :href="route('admin.dashboard')" class="font-display text-h3 text-sage-900">
-                Undangan<span class="text-gold-700">Ku</span>
+        <header class="surface-ink sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 lg:hidden">
+            <Link :href="route('admin.dashboard')" class="font-display text-h3 text-white">
+                Undangan<span class="text-brass-300">Ku</span>
             </Link>
 
             <button
                 type="button"
-                class="flex size-11 cursor-pointer items-center justify-center rounded-md text-neutral-700 transition-colors duration-[120ms] hover:bg-neutral-100"
+                class="flex size-11 cursor-pointer items-center justify-center rounded-md text-brand-200 transition-colors duration-[120ms] hover:bg-brand-700 hover:text-white"
                 :aria-expanded="open"
                 aria-controls="nav-admin"
                 aria-label="Buka menu navigasi"
@@ -84,7 +90,7 @@ watch(() => page.url, () => (open.value = false));
         <!-- Tirai laci. Cukup pekat supaya isi di belakangnya tidak bersaing. -->
         <div
             v-if="open"
-            class="fixed inset-0 z-40 bg-neutral-900/50 lg:hidden"
+            class="fixed inset-0 z-40 bg-brand-900/60 backdrop-blur-[2px] lg:hidden"
             aria-hidden="true"
             @click="open = false"
         />
@@ -97,20 +103,20 @@ watch(() => page.url, () => (open.value = false));
             -->
             <aside
                 id="nav-admin"
-                class="fixed inset-y-0 left-0 z-50 flex w-[17rem] max-w-[85vw] flex-col border-r border-neutral-200 bg-white transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] lg:sticky lg:top-0 lg:z-20 lg:h-dvh lg:max-w-none lg:translate-x-0 lg:transition-none"
+                class="surface-ink surface-ink-texture fixed inset-y-0 left-0 z-50 flex w-[17rem] max-w-[85vw] flex-col transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] lg:sticky lg:top-0 lg:z-20 lg:h-dvh lg:max-w-none lg:translate-x-0 lg:transition-none"
                 :class="open ? 'translate-x-0' : '-translate-x-full'"
             >
-                <div class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-neutral-200 px-5">
+                <div class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-brand-700 px-5">
                     <Link :href="route('admin.dashboard')" class="flex items-baseline gap-2">
-                        <span class="font-display text-h3 text-sage-900">
-                            Undangan<span class="text-gold-700">Ku</span>
+                        <span class="font-display text-h3 text-white">
+                            Undangan<span class="text-brass-300">Ku</span>
                         </span>
-                        <span class="text-[0.6875rem] font-semibold tracking-[0.08em] text-neutral-400 uppercase">Admin</span>
+                        <span class="text-[0.6875rem] font-semibold tracking-[0.12em] text-brand-300 uppercase">Admin</span>
                     </Link>
 
                     <button
                         type="button"
-                        class="flex size-9 cursor-pointer items-center justify-center rounded-md text-neutral-600 hover:bg-neutral-100 lg:hidden"
+                        class="flex size-9 cursor-pointer items-center justify-center rounded-md text-brand-200 hover:bg-brand-700 hover:text-white lg:hidden"
                         aria-label="Tutup menu navigasi"
                         @click="open = false"
                     >
@@ -118,8 +124,8 @@ watch(() => page.url, () => (open.value = false));
                     </button>
                 </div>
 
-                <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Navigasi admin">
-                    <p class="px-2 pb-2 text-[0.6875rem] font-semibold tracking-[0.08em] text-neutral-400 uppercase">
+                <nav class="flex-1 overflow-y-auto px-3 py-5" aria-label="Navigasi admin">
+                    <p class="px-2 pb-2 text-[0.6875rem] font-semibold tracking-[0.12em] text-brand-300 uppercase">
                         Pekerjaan
                     </p>
 
@@ -127,20 +133,20 @@ watch(() => page.url, () => (open.value = false));
                         <li v-for="item in NAV" :key="item.route">
                             <!--
                                 Halaman aktif ditandai warna, latar, DAN garis
-                                kiri — bukan warna saja (dokumen 05 §5).
+                                kiri kuningan — bukan warna saja (dokumen 05 §5).
                             -->
                             <Link
                                 :href="route(item.route)"
                                 :aria-current="isCurrent(item) ? 'page' : undefined"
-                                class="relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-[120ms]"
+                                class="relative flex min-h-11 items-center gap-3 overflow-hidden rounded-md px-3 text-sm font-medium transition-colors duration-[120ms]"
                                 :class="isCurrent(item)
-                                    ? 'bg-sage-50 text-sage-700 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-sage-500'
-                                    : 'text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900'"
+                                    ? 'bg-brand-900 text-white before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-brass-500'
+                                    : 'text-brand-200 hover:bg-brand-700 hover:text-white'"
                             >
                                 <component
                                     :is="item.icon"
                                     class="size-[18px] shrink-0"
-                                    :class="isCurrent(item) ? 'text-sage-600' : 'text-neutral-400'"
+                                    :class="isCurrent(item) ? 'text-brass-300' : 'text-brand-300'"
                                     stroke-width="1.75"
                                     aria-hidden="true"
                                 />
@@ -149,7 +155,7 @@ watch(() => page.url, () => (open.value = false));
                         </li>
                     </ul>
 
-                    <p class="px-2 pt-6 pb-2 text-[0.6875rem] font-semibold tracking-[0.08em] text-neutral-400 uppercase">
+                    <p class="px-2 pt-7 pb-2 text-[0.6875rem] font-semibold tracking-[0.12em] text-brand-300 uppercase">
                         Lainnya
                     </p>
 
@@ -157,9 +163,9 @@ watch(() => page.url, () => (open.value = false));
                         <li>
                             <Link
                                 :href="route('two-factor.manage')"
-                                class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-neutral-700 transition-colors duration-[120ms] hover:bg-neutral-50 hover:text-neutral-900"
+                                class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-brand-200 transition-colors duration-[120ms] hover:bg-brand-700 hover:text-white"
                             >
-                                <ShieldCheck class="size-[18px] shrink-0 text-neutral-400" stroke-width="1.75" aria-hidden="true" />
+                                <ShieldCheck class="size-[18px] shrink-0 text-brand-300" stroke-width="1.75" aria-hidden="true" />
                                 Keamanan Akun
                             </Link>
                         </li>
@@ -168,9 +174,9 @@ watch(() => page.url, () => (open.value = false));
                                 :href="route('home')"
                                 target="_blank"
                                 rel="noopener"
-                                class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-neutral-700 transition-colors duration-[120ms] hover:bg-neutral-50 hover:text-neutral-900"
+                                class="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-brand-200 transition-colors duration-[120ms] hover:bg-brand-700 hover:text-white"
                             >
-                                <ExternalLink class="size-[18px] shrink-0 text-neutral-400" stroke-width="1.75" aria-hidden="true" />
+                                <ExternalLink class="size-[18px] shrink-0 text-brand-300" stroke-width="1.75" aria-hidden="true" />
                                 Lihat Etalase
                             </a>
                         </li>
@@ -182,21 +188,21 @@ watch(() => page.url, () => (open.value = false));
                     bawah, jauh dari tautan yang sering diklik
                     (destructive-nav-separation).
                 -->
-                <div v-if="user" class="shrink-0 border-t border-neutral-200 p-3">
+                <div v-if="user" class="shrink-0 border-t border-brand-700 p-3">
                     <div class="flex items-center gap-3 rounded-md px-2 py-2">
                         <span
-                            class="flex size-9 shrink-0 items-center justify-center rounded-full bg-sage-100 text-sm font-semibold text-sage-700"
+                            class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-semibold text-brass-200 ring-1 ring-brass-500/30"
                             aria-hidden="true"
                         >{{ initials }}</span>
                         <span class="min-w-0 flex-1">
-                            <span class="block truncate text-sm font-medium text-neutral-900">{{ user.name }}</span>
-                            <span class="block text-xs text-neutral-600">{{ user.is_admin ? 'Admin' : 'Editor' }}</span>
+                            <span class="block truncate text-sm font-medium text-white">{{ user.name }}</span>
+                            <span class="block text-xs text-brand-300">{{ user.is_admin ? 'Admin' : 'Editor' }}</span>
                         </span>
                     </div>
 
                     <button
                         type="button"
-                        class="mt-1 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium text-neutral-700 transition-colors duration-[120ms] hover:bg-danger/10 hover:text-danger"
+                        class="mt-1 flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium text-brand-200 transition-colors duration-[120ms] hover:bg-danger hover:text-white"
                         @click="logout"
                     >
                         <LogOut class="size-[18px] shrink-0" stroke-width="1.75" aria-hidden="true" />

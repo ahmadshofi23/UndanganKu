@@ -566,7 +566,7 @@ const opsiTerpilih = computed(() =>
             <template #meta>
                 <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
                     <span class="tabular font-mono">v{{ version.version }}</span>
-                    <UiBadge dot :tone="version.status === 'draft' ? 'gold' : toneOf(THEME_TONE, version.status)">
+                    <UiBadge dot :tone="version.status === 'draft' ? 'brass' : toneOf(THEME_TONE, version.status)">
                         {{ version.statusLabel }}
                     </UiBadge>
                     <span v-if="theme.usage > 0">
@@ -621,8 +621,8 @@ const opsiTerpilih = computed(() =>
                 class="inline-flex min-h-11 items-center rounded-md px-3.5 text-sm font-medium ring-1 ring-inset transition-colors duration-[120ms]"
                 :class="
                     v.version === version.version
-                        ? 'bg-sage-500 text-white ring-sage-500'
-                        : 'bg-white text-neutral-700 ring-neutral-200 hover:bg-sage-50'
+                        ? 'bg-brand-800 text-white ring-brand-800'
+                        : 'bg-white text-neutral-700 ring-neutral-200 hover:bg-brand-50'
                 "
             >
                 v{{ v.version }} · {{ v.statusLabel }}
@@ -679,7 +679,7 @@ const opsiTerpilih = computed(() =>
                 class="-mb-px border-b-2 px-4 py-2.5 text-sm font-medium"
                 :class="
                     tab === t.key
-                        ? 'border-sage-500 text-sage-700'
+                        ? 'border-brand-800 text-brand-700'
                         : 'border-transparent text-neutral-600 hover:text-neutral-800'
                 "
                 @click="tab = t.key"
@@ -768,7 +768,7 @@ const opsiTerpilih = computed(() =>
                                     <label class="ml-1 inline-flex cursor-pointer items-center gap-2">
                                         <input
                                             type="checkbox"
-                                            class="size-5 rounded border-neutral-200 text-sage-500"
+                                            class="size-5 rounded border-neutral-200 text-brand-500"
                                             :checked="s.enabled"
                                             :disabled="!version.editable"
                                             :aria-label="`Tampilkan ${s.label}`"
@@ -832,7 +832,7 @@ const opsiTerpilih = computed(() =>
 
                             <input
                                 type="checkbox"
-                                class="size-5 rounded border-neutral-200 text-sage-500"
+                                class="size-5 rounded border-neutral-200 text-brand-500"
                                 :checked="s.enabled"
                                 :disabled="!version.editable"
                                 :aria-label="`Tampilkan ${s.label}`"
@@ -890,7 +890,7 @@ const opsiTerpilih = computed(() =>
                             <label v-if="field.type === 'bool'" class="flex items-start gap-2.5">
                                 <input
                                     type="checkbox"
-                                    class="mt-0.5 size-5 shrink-0 rounded border-neutral-200 text-sage-500"
+                                    class="mt-0.5 size-5 shrink-0 rounded border-neutral-200 text-brand-500"
                                     :checked="nilaiOpsi(sectionTerpilih, field) === true"
                                     @change="aturOpsi(sectionTerpilih.key, field, $event.target.checked)"
                                 />
@@ -935,7 +935,7 @@ const opsiTerpilih = computed(() =>
                                 </label>
                                 <input
                                     type="range"
-                                    class="w-full accent-sage-500"
+                                    class="w-full accent-brand-800"
                                     :min="field.min"
                                     :max="field.max"
                                     :step="field.step ?? 0.05"
@@ -957,7 +957,7 @@ const opsiTerpilih = computed(() =>
                                 >
                                     <input
                                         type="checkbox"
-                                        class="size-5 rounded border-neutral-200 text-sage-500"
+                                        class="size-5 rounded border-neutral-200 text-brand-500"
                                         :checked="dalamDaftar(sectionTerpilih, field, pilihan.value)"
                                         @change="togglePilihan(sectionTerpilih, field, pilihan.value)"
                                     />
@@ -977,7 +977,7 @@ const opsiTerpilih = computed(() =>
                             <button
                                 v-if="version.editable && !pakaiBawaan(sectionTerpilih, field)"
                                 type="button"
-                                class="self-start text-sm text-sage-700 underline underline-offset-2"
+                                class="self-start text-sm text-brand-700 underline underline-offset-2"
                                 @click="kembalikanBawaan(sectionTerpilih.key, field)"
                             >
                                 Kembalikan ke bawaan
@@ -1046,7 +1046,7 @@ const opsiTerpilih = computed(() =>
                             <input
                                 type="text"
                                 class="min-h-11 w-32 rounded-md bg-white px-3 font-mono text-sm uppercase text-neutral-800 ring-1 ring-inset focus:outline-none"
-                                :class="hexSalah(c.key) ? 'ring-danger' : 'ring-neutral-200 focus:ring-sage-500'"
+                                :class="hexSalah(c.key) ? 'ring-danger' : 'ring-neutral-200 focus:ring-brand-800'"
                                 maxlength="7"
                                 spellcheck="false"
                                 :aria-label="`Kode hex ${c.label}`"
@@ -1136,7 +1136,7 @@ const opsiTerpilih = computed(() =>
                             </label>
                             <input
                                 type="range"
-                                class="w-full accent-sage-500"
+                                class="w-full accent-brand-800"
                                 min="0.85"
                                 max="1.25"
                                 step="0.05"

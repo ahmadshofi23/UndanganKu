@@ -25,7 +25,7 @@ const id = useId();
             :disabled="disabled"
             :aria-invalid="error ? 'true' : undefined"
             class="min-h-11 w-full rounded-md bg-white px-3 text-base text-neutral-800 ring-1 ring-inset focus:outline-none disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-600"
-            :class="error ? 'ring-danger' : 'ring-neutral-200 focus:ring-sage-500'"
+            :class="error ? 'ring-danger' : 'ring-neutral-200 focus:ring-brand-800'"
         >
             <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
             <option v-for="option in options" :key="option.value" :value="option.value">

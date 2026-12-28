@@ -14,8 +14,8 @@ const props = defineProps({
 
 const TONES = {
     neutral: { box: 'bg-neutral-100 text-neutral-700 ring-neutral-200', dot: 'bg-neutral-400' },
-    sage: { box: 'bg-sage-50 text-sage-700 ring-sage-200', dot: 'bg-sage-500' },
-    gold: { box: 'bg-gold-300/25 text-gold-700 ring-gold-300', dot: 'bg-gold-500' },
+    brand: { box: 'bg-brand-50 text-brand-700 ring-brand-200', dot: 'bg-brand-800' },
+    brass: { box: 'bg-brass-300/25 text-brass-700 ring-brass-300', dot: 'bg-brass-500' },
     success: { box: 'bg-success/10 text-success ring-success/25', dot: 'bg-success' },
     warning: { box: 'bg-warning/10 text-warning ring-warning/25', dot: 'bg-warning' },
     danger: { box: 'bg-danger/10 text-danger ring-danger/25', dot: 'bg-danger' },

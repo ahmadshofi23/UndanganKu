@@ -33,7 +33,7 @@ defineProps({
                     :aria-disabled="link.url ? undefined : 'true'"
                     class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors duration-[120ms]"
                     :class="link.active
-                        ? 'bg-sage-500 text-white'
+                        ? 'bg-brand-800 text-white'
                         : link.url
                             ? 'cursor-pointer text-neutral-700 ring-1 ring-inset ring-neutral-200 hover:bg-neutral-50'
                             : 'text-neutral-400'"

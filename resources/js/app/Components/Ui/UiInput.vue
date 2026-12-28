@@ -32,11 +32,11 @@ const id = useId();
         <div
             class="flex items-center rounded-md ring-1 ring-inset transition-shadow duration-[120ms]"
             :class="[
-                error ? 'ring-danger' : 'ring-neutral-200 focus-within:ring-sage-500',
+                error ? 'ring-danger' : 'ring-neutral-200 focus-within:ring-brand-800',
                 disabled ? 'bg-neutral-100' : 'bg-white',
             ]"
         >
-            <span v-if="prefix" class="pl-3 text-sm text-neutral-400">{{ prefix }}</span>
+            <span v-if="prefix" class="pl-3 text-sm text-neutral-600">{{ prefix }}</span>
             <input
                 :id="id"
                 v-model="model"

@@ -44,7 +44,7 @@ defineProps({
                 :href="theme.demo_url"
                 target="_blank"
                 rel="noopener"
-                class="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-sage-500 text-sm font-medium text-white shadow-sm transition-colors duration-[120ms] hover:bg-sage-600"
+                class="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-brand-800 text-sm font-medium text-white shadow-sm transition-colors duration-[120ms] hover:bg-brand-700"
             >
                 <ExternalLink class="size-4" aria-hidden="true" />
                 Coba Demo

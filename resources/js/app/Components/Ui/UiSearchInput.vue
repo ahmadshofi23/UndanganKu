@@ -37,7 +37,7 @@ const id = useId();
                 v-model="model"
                 type="search"
                 :placeholder="placeholder"
-                class="min-h-11 w-full rounded-md bg-white pr-10 pl-9 text-base text-neutral-800 ring-1 ring-inset ring-neutral-200 transition-shadow duration-[120ms] placeholder:text-neutral-400 focus:ring-sage-500 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+                class="min-h-11 w-full rounded-md bg-white pr-10 pl-9 text-base text-neutral-800 ring-1 ring-inset ring-neutral-200 transition-shadow duration-[120ms] placeholder:text-neutral-400 focus:ring-brand-800 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
                 v-bind="$attrs"
             >
             <button

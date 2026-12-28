@@ -65,8 +65,8 @@ const GROUPS = [
                         :aria-pressed="filters[group.key] === facet.value"
                         class="min-h-11 cursor-pointer rounded-full px-4 text-sm font-medium ring-1 ring-inset transition-colors duration-[120ms]"
                         :class="filters[group.key] === facet.value
-                            ? 'bg-sage-500 text-white ring-sage-500'
-                            : 'bg-white text-neutral-700 ring-neutral-200 hover:bg-sage-50'"
+                            ? 'bg-brand-800 text-white ring-brand-800'
+                            : 'bg-white text-neutral-700 ring-neutral-200 hover:bg-brand-50'"
                         @click="apply(group.key, facet.value)"
                     >
                         {{ facet.label }}
@@ -78,7 +78,7 @@ const GROUPS = [
             <div v-if="hasFilter" class="border-t border-neutral-200 pt-3">
                 <button
                     type="button"
-                    class="min-h-11 cursor-pointer text-sm font-medium text-sage-700 underline-offset-2 hover:underline"
+                    class="min-h-11 cursor-pointer text-sm font-medium text-brand-700 underline-offset-2 hover:underline"
                     @click="reset"
                 >Hapus semua filter</button>
             </div>

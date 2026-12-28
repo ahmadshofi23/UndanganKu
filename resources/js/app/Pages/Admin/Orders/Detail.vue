@@ -212,7 +212,7 @@ const METHODS = [
                                 :href="order.client.whatsapp_url"
                                 target="_blank"
                                 rel="noopener"
-                                class="inline-flex min-h-11 items-center rounded-md bg-sage-50 px-3 text-sm text-sage-700 ring-1 ring-inset ring-sage-100 hover:bg-sage-100"
+                                class="inline-flex min-h-11 items-center rounded-md bg-brand-50 px-3 text-sm text-brand-700 ring-1 ring-inset ring-brand-100 hover:bg-brand-100"
                             >Buka WhatsApp</a>
                         </div>
                         <p v-if="order.client.email" class="mt-2 text-sm text-neutral-600">{{ order.client.email }}</p>
@@ -256,7 +256,7 @@ const METHODS = [
                 <h2 class="card-title">Linimasa</h2>
                 <ol v-if="timeline.length" class="mt-4 flex flex-col gap-4">
                     <li v-for="event in timeline" :key="event.id" class="flex gap-3">
-                        <span class="mt-1.5 size-2 shrink-0 rounded-full bg-sage-300" aria-hidden="true" />
+                        <span class="mt-1.5 size-2 shrink-0 rounded-full bg-brand-300" aria-hidden="true" />
                         <div>
                             <p class="text-sm">
                                 <span v-if="event.from" class="text-neutral-600">{{ event.from }} → </span>
@@ -269,7 +269,7 @@ const METHODS = [
                             <ul v-if="event.revisions?.length" class="mt-2 flex flex-col gap-1.5">
                                 <li v-for="(item, i) in event.revisions" :key="i"
                                     class="rounded-md bg-neutral-50 px-3 py-2 text-sm ring-1 ring-inset ring-neutral-200">
-                                    <span class="font-medium text-sage-900">{{ item.label }}</span>
+                                    <span class="font-medium text-brand-900">{{ item.label }}</span>
                                     <span class="text-neutral-800"> — {{ item.note }}</span>
                                 </li>
                             </ul>
@@ -332,23 +332,23 @@ const METHODS = [
                     <div v-for="message in order.messages" :key="message.key"
                          class="rounded-md ring-1 ring-inset ring-neutral-200">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-2.5">
-                            <p class="text-sm font-medium text-sage-900">{{ message.label }}</p>
+                            <p class="text-sm font-medium text-brand-900">{{ message.label }}</p>
                             <div class="flex items-center gap-2">
-                                <button type="button" class="min-h-11 text-sm text-sage-700 hover:underline"
+                                <button type="button" class="min-h-11 text-sm text-brand-700 hover:underline"
                                         @click="salinPesan(message)">
                                     {{ tersalin === message.key ? 'Tersalin' : 'Salin teks' }}
                                 </button>
                                 <button
                                     v-if="message.email_sendable"
                                     type="button"
-                                    class="min-h-11 rounded-md px-3 py-2 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50 disabled:opacity-50"
+                                    class="min-h-11 rounded-md px-3 py-2 text-sm text-brand-700 ring-1 ring-inset ring-neutral-200 hover:bg-brand-50 disabled:opacity-50"
                                     :disabled="mengirim === message.key"
                                     @click="kirimEmail(message)"
                                 >
                                     {{ mengirim === message.key ? 'Mengirim…' : 'Kirim email' }}
                                 </button>
                                 <a :href="message.url" target="_blank" rel="noopener"
-                                   class="min-h-11 rounded-md bg-sage-500 px-3 py-2 text-sm text-white hover:bg-sage-600">
+                                   class="min-h-11 rounded-md bg-brand-800 px-3 py-2 text-sm text-white hover:bg-brand-700">
                                     Kirim WhatsApp
                                 </a>
                             </div>
@@ -389,7 +389,7 @@ const METHODS = [
                                 <span v-else>(belum pernah dibuka)</span>
                             </p>
                             <div class="mt-2 flex gap-3 text-sm">
-                                <button type="button" class="text-sage-700 hover:underline" @click="issueLink(type.key)">
+                                <button type="button" class="text-brand-700 hover:underline" @click="issueLink(type.key)">
                                     Buat ulang
                                 </button>
                                 <button type="button" class="text-danger hover:underline" @click="revokeLink(order.links[type.key])">
@@ -431,7 +431,7 @@ const METHODS = [
                                 petugas kapan saja — tidak perlu membuat yang baru.
                             </p>
                             <div class="mt-2 flex gap-3 text-sm">
-                                <button type="button" class="text-sage-700 hover:underline" @click="konfirmasiPin = true">
+                                <button type="button" class="text-brand-700 hover:underline" @click="konfirmasiPin = true">
                                     Buat PIN baru
                                 </button>
                                 <button type="button" class="text-danger hover:underline" @click="matikanPin">

@@ -239,8 +239,8 @@ function changeStatus(status) {
                             :aria-selected="tab === item.key"
                             class="min-h-11 border-b-2 px-4 text-sm font-medium transition-colors"
                             :class="tab === item.key
-                                ? 'border-sage-500 text-sage-700'
-                                : 'border-transparent text-neutral-600 hover:text-sage-700'"
+                                ? 'border-brand-800 text-brand-700'
+                                : 'border-transparent text-neutral-600 hover:text-brand-700'"
                             @click="tab = item.key"
                         >{{ item.label }}</button>
                     </div>
@@ -296,7 +296,7 @@ function changeStatus(status) {
                                         <input
                                             type="radio"
                                             name="primary-event"
-                                            class="accent-sage-500"
+                                            class="accent-brand-800"
                                             :checked="event.is_primary"
                                             @change="setPrimary(i)"
                                         >
@@ -320,7 +320,7 @@ function changeStatus(status) {
                             <div v-for="collection in ['cover', 'gallery']" :key="collection">
                                 <div class="flex items-center justify-between gap-3">
                                     <p class="text-sm font-medium capitalize">{{ collection === 'cover' ? 'Sampul' : 'Galeri' }}</p>
-                                    <label class="min-h-11 cursor-pointer rounded-md px-3 py-2.5 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50">
+                                    <label class="min-h-11 cursor-pointer rounded-md px-3 py-2.5 text-sm text-brand-700 ring-1 ring-inset ring-neutral-200 hover:bg-brand-50">
                                         Unggah
                                         <input
                                             type="file"
@@ -407,7 +407,7 @@ function changeStatus(status) {
                                 :key="key"
                                 class="flex items-center gap-3 text-sm text-neutral-800"
                             >
-                                <input v-model="settingsForm.settings[key]" type="checkbox" class="size-4 rounded accent-sage-500">
+                                <input v-model="settingsForm.settings[key]" type="checkbox" class="size-4 rounded accent-brand-800">
                                 {{ label }}
                             </label>
                         </UiCard>
@@ -450,7 +450,7 @@ function changeStatus(status) {
                                 loading="lazy"
                             />
                         </div>
-                        <button type="button" class="mt-2 w-full min-h-11 text-sm text-sage-700 hover:underline" @click="refreshPreview">
+                        <button type="button" class="mt-2 w-full min-h-11 text-sm text-brand-700 hover:underline" @click="refreshPreview">
                             Muat ulang pratinjau
                         </button>
                     </div>

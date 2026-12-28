@@ -120,7 +120,7 @@ const pending = computed(() => props.guests.filter((g) => !g.sent_at).length);
                                 v-for="item in placeholders"
                                 :key="item.token"
                                 type="button"
-                                class="cursor-pointer rounded-full bg-sage-50 px-3 py-1.5 font-mono text-xs text-sage-700 ring-1 ring-inset ring-sage-200 transition-colors duration-[120ms] hover:bg-sage-100"
+                                class="cursor-pointer rounded-full bg-brand-50 px-3 py-1.5 font-mono text-xs text-brand-700 ring-1 ring-inset ring-brand-200 transition-colors duration-[120ms] hover:bg-brand-100"
                                 :title="item.label"
                                 @click="insert(item.token)"
                             >{{ item.token }}</button>
@@ -168,7 +168,7 @@ const pending = computed(() => props.guests.filter((g) => !g.sent_at).length);
                         <button
                             v-if="guest.whatsapp_url"
                             type="button"
-                            class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-sage-50 px-3 text-sm font-medium text-sage-700 ring-1 ring-inset ring-sage-200 transition-colors duration-[120ms] hover:bg-sage-100"
+                            class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-brand-50 px-3 text-sm font-medium text-brand-700 ring-1 ring-inset ring-brand-200 transition-colors duration-[120ms] hover:bg-brand-100"
                             @click="send(guest)"
                         >
                             <Send class="size-4" aria-hidden="true" />

@@ -50,7 +50,7 @@ const KOLOM = [
                     :value="stats.new_orders"
                     hint="7 hari terakhir"
                     :icon="Inbox"
-                    tone="sage"
+                    tone="brand"
                     :href="route('admin.orders.index')"
                 />
                 <UiStat label="Perlu dikerjakan" :value="stats.to_work_on" :icon="Wrench" />
@@ -81,7 +81,7 @@ const KOLOM = [
                 empty-title="Tidak ada acara dalam 30 hari ke depan"
             >
                 <template #cell-code="{ row }">
-                    <Link :href="row.url" class="tabular font-mono text-sage-700 hover:underline">{{ row.code }}</Link>
+                    <Link :href="row.url" class="tabular font-mono text-brand-700 hover:underline">{{ row.code }}</Link>
                 </template>
 
                 <template #cell-client="{ row }">

@@ -132,7 +132,7 @@ const KOLOM = [
                         <span class="tabular font-mono text-sm font-medium text-neutral-900">v{{ v.version }}</span>
                         <!-- Draf memakai nada emas, bukan "bukan-hijau": draf
                              adalah keadaan tersendiri, bukan ketiadaan terbit. -->
-                        <UiBadge dot :tone="v.status === 'draft' ? 'gold' : toneOf(THEME_TONE, v.status)">
+                        <UiBadge dot :tone="v.status === 'draft' ? 'brass' : toneOf(THEME_TONE, v.status)">
                             {{ v.statusLabel }}
                         </UiBadge>
                         <span class="text-sm text-neutral-600">
@@ -249,7 +249,7 @@ const KOLOM = [
                     <template #header-pick>
                         <input
                             type="checkbox"
-                            class="size-4 cursor-pointer rounded accent-sage-500"
+                            class="size-4 cursor-pointer rounded accent-brand-800"
                             :checked="semua"
                             :disabled="bisaDipindah.length === 0"
                             aria-label="Pilih semua undangan"
@@ -260,7 +260,7 @@ const KOLOM = [
                     <template #cell-pick="{ row }">
                         <input
                             type="checkbox"
-                            class="size-4 cursor-pointer rounded accent-sage-500 disabled:cursor-not-allowed"
+                            class="size-4 cursor-pointer rounded accent-brand-800 disabled:cursor-not-allowed"
                             :checked="dipilih.includes(row.slug)"
                             :disabled="row.beku"
                             :aria-label="`Pilih ${row.title}`"

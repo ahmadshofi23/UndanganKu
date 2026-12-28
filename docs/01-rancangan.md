@@ -32,7 +32,7 @@ satu halaman diduplikasi per pesanan):
 - Database: **PostgreSQL 17**.
 - Identitas tamu di URL: **hibrida** — dicocokkan sebagai token tamu terdaftar
   lebih dulu, bila tidak cocok diperlakukan sebagai nama mentah.
-- Arah desain: **elegan hangat** (krem, sage, emas lembut).
+- Arah desain: **elegan hangat** (kertas krem, tinta, aksen kuningan). Rinciannya di dokumen 05.
 - Halaman undangan dirender **Blade**, bukan Inertia, agar Open Graph ada di
   HTML awal dan bundle-nya tetap ringan.
 

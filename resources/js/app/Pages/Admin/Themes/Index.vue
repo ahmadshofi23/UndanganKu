@@ -232,7 +232,7 @@ function saring(value) {
                                 <button
                                     v-else
                                     type="button"
-                                    class="min-h-11 cursor-pointer rounded-md px-3 text-sm font-medium text-sage-700 transition-colors duration-[120ms] hover:bg-sage-50"
+                                    class="min-h-11 cursor-pointer rounded-md px-3 text-sm font-medium text-brand-700 transition-colors duration-[120ms] hover:bg-brand-50"
                                     @click="aktifkan(theme)"
                                 >Aktifkan lagi</button>
                             </div>

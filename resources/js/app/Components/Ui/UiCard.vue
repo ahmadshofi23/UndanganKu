@@ -26,7 +26,7 @@ const body = computed(() => PADDINGS[props.padding] ?? PADDINGS.md);
             !title && body,
         ]"
     >
-        <div v-if="title" class="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-3.5">
+        <div v-if="title" class="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
             <h3 class="card-title">{{ title }}</h3>
             <slot name="actions" />
         </div>

@@ -26,7 +26,7 @@ defineProps({
                     <Link
                         v-if="crumb.href"
                         :href="crumb.href"
-                        class="rounded-sm transition-colors duration-[120ms] hover:text-sage-700"
+                        class="rounded-sm transition-colors duration-[120ms] hover:text-brand-700"
                     >{{ crumb.label }}</Link>
                     <span v-else class="font-medium text-neutral-800" aria-current="page">{{ crumb.label }}</span>
                 </li>

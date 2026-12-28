@@ -216,7 +216,7 @@ function rupiah(value) {
                             v-for="suggestion in slugStatus.suggestions"
                             :key="suggestion"
                             type="button"
-                            class="min-h-11 rounded-full bg-sage-50 px-4 text-sm text-sage-700 ring-1 ring-inset ring-sage-100 hover:bg-sage-100"
+                            class="min-h-11 rounded-full bg-brand-50 px-4 text-sm text-brand-700 ring-1 ring-inset ring-brand-100 hover:bg-brand-100"
                             @click="useSuggestion(suggestion)"
                         >
                             {{ suggestion }}
