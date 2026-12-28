@@ -1,9 +1,16 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
+import {
+    CalendarCheck, Download, QrCode, TriangleAlert, UserCheck, UserPlus, Users,
+} from 'lucide-vue-next';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
+import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
 import UiEmptyState from '../../../Components/Ui/UiEmptyState.vue';
+import UiPage from '../../../Components/Ui/UiPage.vue';
+import UiPageHeader from '../../../Components/Ui/UiPageHeader.vue';
+import UiSection from '../../../Components/Ui/UiSection.vue';
 import UiStat from '../../../Components/Ui/UiStat.vue';
 import { mulaiPolling } from '../../../Lib/rekapPolling';
 
@@ -62,38 +69,58 @@ const jam = computed(() => segarPada.value.toLocaleTimeString('id-ID', {
 <template>
     <Head :title="`Kehadiran — ${invitation.title}`" />
 
-    <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <Link :href="urls.guests" class="text-sm text-sage-700 hover:underline">← Kelola Tamu</Link>
-                <h1 class="mt-1 font-display text-h1">Kehadiran Hari H</h1>
-                <p class="mt-1 text-sm text-neutral-600">{{ invitation.title }}</p>
-            </div>
-
-            <div class="flex items-center gap-3">
-                <span class="text-xs text-neutral-600">
+    <UiPage>
+        <UiPageHeader
+            title="Kehadiran Hari H"
+            :description="invitation.title"
+            :breadcrumb="[
+                { label: 'Pesanan', href: route('admin.orders.index') },
+                { label: 'Tamu', href: urls.guests },
+                { label: 'Kehadiran' },
+            ]"
+        >
+            <template #actions>
+                <!--
+                    Keadaan polling ditulis sebagai kalimat, bukan titik
+                    berwarna: saat acara berjalan panitia perlu tahu persis
+                    kapan angkanya terakhir benar.
+                -->
+                <span
+                    class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset"
+                    :class="gagal
+                        ? 'bg-warning/10 text-warning ring-warning/25'
+                        : 'bg-success/10 text-success ring-success/25'"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <span
+                        class="size-1.5 rounded-full"
+                        :class="gagal ? 'bg-warning' : 'bg-success'"
+                        aria-hidden="true"
+                    />
                     <template v-if="gagal">Gagal menyegarkan — mencoba lagi…</template>
                     <template v-else>Disegarkan {{ jam }}</template>
                 </span>
-                <a
-                    :href="urls.export"
-                    class="min-h-11 rounded-md bg-sage-500 px-4 py-2.5 text-sm text-white hover:bg-sage-600"
-                >
-                    Ekspor XLSX
-                </a>
-            </div>
-        </div>
 
-        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <UiButton :href="urls.export" external :icon="Download">Ekspor XLSX</UiButton>
+            </template>
+        </UiPageHeader>
+
+        <UiSection>
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <UiStat
                 label="Tamu hadir"
                 :value="`${summary.checked_in} / ${summary.invited}`"
                 :hint="`${persen}% dari daftar undangan`"
+                tone="success"
+                :icon="UserCheck"
             />
             <UiStat
                 label="Orang di lokasi"
                 :value="summary.headcount"
                 :hint="`Kuota undangan ${summary.quota} orang`"
+                tone="sage"
+                :icon="Users"
             />
             <!--
                 Dua angka ini yang paling berguna saat acara berjalan:
@@ -105,27 +132,29 @@ const jam = computed(() => segarPada.value.toLocaleTimeString('id-ID', {
                 :value="summary.expected_absent"
                 tone="warning"
                 hint="Bisa dihubungi panitia"
+                :icon="TriangleAlert"
             />
             <UiStat
                 label="Datang tanpa RSVP hadir"
                 :value="summary.unexpected"
                 hint="Di luar perkiraan katering"
+                :icon="UserPlus"
             />
-        </div>
+            </div>
+        </UiSection>
 
-        <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_1fr]">
-            <UiCard class="p-5">
-                <h2 class="text-h3">Baru Datang</h2>
-
+        <UiSection>
+            <div class="grid items-start gap-5 lg:grid-cols-2">
+            <UiCard title="Baru Datang" padding="sm">
                 <UiEmptyState
                     v-if="recent.length === 0"
-                    class="mt-4"
+                    :icon="QrCode"
                     title="Belum ada tamu yang check-in"
                     description="Angka di halaman ini mulai bergerak begitu petugas memindai QR tamu pertama."
                 />
 
-                <ul v-else class="mt-4 divide-y divide-neutral-200">
-                    <li v-for="item in recent" :key="item.id" class="flex items-start justify-between gap-3 py-3">
+                <ul v-else class="divide-y divide-neutral-200">
+                    <li v-for="item in recent" :key="item.id" class="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                         <div class="min-w-0">
                             <p class="truncate text-sm font-medium text-neutral-900">{{ item.name }}</p>
                             <p v-if="meta(item)" class="mt-0.5 text-xs text-neutral-600">{{ meta(item) }}</p>
@@ -138,16 +167,15 @@ const jam = computed(() => segarPada.value.toLocaleTimeString('id-ID', {
                 </ul>
             </UiCard>
 
-            <UiCard class="p-5">
-                <h2 class="text-h3">Per Kategori</h2>
-
+            <UiCard title="Per Kategori" padding="sm">
                 <UiEmptyState
                     v-if="categories.length === 0"
-                    class="mt-4"
+                    :icon="CalendarCheck"
                     title="Belum ada tamu"
+                    description="Kategori muncul begitu daftar tamu diisi."
                 />
 
-                <ul v-else class="mt-4 flex flex-col gap-4">
+                <ul v-else class="flex flex-col gap-4">
                     <li v-for="row in categories" :key="row.name">
                         <div class="flex items-baseline justify-between gap-3">
                             <span class="text-sm font-medium text-neutral-900">{{ row.name }}</span>
@@ -158,19 +186,20 @@ const jam = computed(() => segarPada.value.toLocaleTimeString('id-ID', {
                         </div>
                         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-neutral-100">
                             <div
-                                class="h-full rounded-full bg-sage-500"
+                                class="h-full rounded-full bg-sage-500 transition-[width] duration-300 ease-out"
                                 :style="{ width: `${row.invited === 0 ? 0 : (row.checked_in / row.invited) * 100}%` }"
-                            ></div>
+                             />
                         </div>
                     </li>
                 </ul>
             </UiCard>
-        </div>
+            </div>
+        </UiSection>
 
         <p class="mt-6 text-xs text-neutral-600">
             Angka disegarkan otomatis tiap 8 detik selama tab ini terlihat.
             Ekspor XLSX memuat seluruh tamu beserta RSVP, waktu check-in, dan
             siapa petugas yang mencatatnya.
         </p>
-    </div>
+    </UiPage>
 </template>

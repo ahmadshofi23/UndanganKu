@@ -1,5 +1,8 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
+import { Copy } from 'lucide-vue-next';
+import AuthLayout from '../../Layouts/AuthLayout.vue';
+import UiAlert from '../../Components/Ui/UiAlert.vue';
 import UiButton from '../../Components/Ui/UiButton.vue';
 import UiCard from '../../Components/Ui/UiCard.vue';
 import UiInput from '../../Components/Ui/UiInput.vue';
@@ -25,24 +28,20 @@ function salinKode() {
 <template>
     <Head title="Pasang verifikasi dua langkah" />
 
-    <div class="flex min-h-dvh items-center justify-center bg-neutral-50 px-5 py-12">
-        <div class="w-full max-w-md">
-            <p class="text-center font-display text-h2 text-sage-900">
-                Undangan<span class="text-gold-700">Ku</span>
-            </p>
-            <p class="mt-1 text-center text-sm text-neutral-600">
-                Verifikasi dua langkah
-            </p>
-
-            <UiCard class="mt-6 p-6">
-                <p v-if="required" class="rounded-lg bg-sage-50 p-3 text-sm text-sage-900">
+    <AuthLayout
+        title="Pasang verifikasi dua langkah"
+        subtitle="Tiga langkah, sekali saja."
+        width="max-w-md"
+    >
+            <UiCard padding="lg">
+                <UiAlert v-if="required" tone="info">
                     Peran admin wajib memakai verifikasi dua langkah. Selesaikan
                     langkah ini untuk masuk ke dashboard.
-                </p>
+                </UiAlert>
 
-                <ol class="mt-4 flex flex-col gap-5 text-sm text-neutral-700">
+                <ol class="flex flex-col gap-6 text-sm text-neutral-700" :class="required && 'mt-5'">
                     <li>
-                        <p class="font-medium text-neutral-900">1. Pindai kode ini</p>
+                        <p class="card-title">1. Pindai kode ini</p>
                         <p class="mt-1 text-neutral-600">
                             Pakai Google Authenticator, Authy, atau aplikasi serupa.
                         </p>
@@ -60,7 +59,7 @@ function salinKode() {
                     </li>
 
                     <li>
-                        <p class="font-medium text-neutral-900">2. Simpan kode pemulihan</p>
+                        <p class="card-title">2. Simpan kode pemulihan</p>
                         <p class="mt-1 text-neutral-600">
                             Dipakai kalau ponsel Anda hilang. Tiap kode sekali pakai.
                             Simpan di tempat yang bukan ponsel itu.
@@ -68,7 +67,7 @@ function salinKode() {
                         <ul class="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-neutral-100 p-3 font-mono text-xs">
                             <li v-for="kode in recoveryCodes" :key="kode">{{ kode }}</li>
                         </ul>
-                        <UiButton type="button" variant="ghost" class="mt-2" @click="salinKode">
+                        <UiButton type="button" size="sm" variant="secondary" class="mt-3" :icon="Copy" @click="salinKode">
                             Salin kode pemulihan
                         </UiButton>
                     </li>
@@ -83,11 +82,10 @@ function salinKode() {
                         required
                         :error="form.errors.code"
                     />
-                    <UiButton type="submit" :disabled="form.processing">
+                    <UiButton type="submit" block :loading="form.processing">
                         Aktifkan
                     </UiButton>
                 </form>
             </UiCard>
-        </div>
-    </div>
+    </AuthLayout>
 </template>

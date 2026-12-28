@@ -31,7 +31,7 @@ function jadikanUtama(index) {
 
 <template>
     <div class="flex flex-col gap-5">
-        <UiCard v-for="(event, i) in model" :key="i" class="flex flex-col gap-5 p-5">
+        <UiCard v-for="(event, i) in model" :key="i" class="flex flex-col gap-5">
             <div class="flex items-center justify-between gap-3">
                 <h3 class="text-h3">{{ event.name || 'Acara' }}</h3>
                 <button v-if="model.length > 1 && !disabled" type="button"

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import UiAlert from '../../../Components/Ui/UiAlert.vue';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
@@ -8,7 +9,11 @@ import UiCopyField from '../../../Components/Ui/UiCopyField.vue';
 import UiDialog from '../../../Components/Ui/UiDialog.vue';
 import UiInput from '../../../Components/Ui/UiInput.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
+import UiPage from '../../../Components/Ui/UiPage.vue';
+import UiPageHeader from '../../../Components/Ui/UiPageHeader.vue';
 import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
+import { COLOR_TONE, toneOf } from '../../../Lib/tone';
+import { rupiah, tanggalPanjang as tanggal, waktu } from '../../../Lib/format';
 
 const props = defineProps({
     order: { type: Object, required: true },
@@ -33,22 +38,6 @@ function matikanPin() {
     });
 }
 
-const TONE = {
-    info: 'info', success: 'success', warning: 'warning', sage: 'sage',
-    'sage-dark': 'sage', gold: 'gold', 'sage-darkest': 'sage', neutral: 'neutral', danger: 'danger',
-};
-
-function rupiah(value) {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
-}
-
-function tanggal(value) {
-    return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function waktu(value) {
-    return new Date(value).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
 
 /* --- transisi status --- */
 const statusForm = useForm({ status: '', note: '' });
@@ -179,31 +168,39 @@ const METHODS = [
 <template>
     <Head :title="`Pesanan ${order.code}`" />
 
-    <div class="mx-auto max-w-[1200px] px-5 py-8">
-        <Link :href="route('admin.orders.index')" class="text-sm text-sage-700 hover:underline">← Semua pesanan</Link>
+    <UiPage>
+        <UiPageHeader
+            :title="order.code"
+            :description="order.client.name"
+            :breadcrumb="[
+                { label: 'Pesanan', href: route('admin.orders.index') },
+                { label: order.code },
+            ]"
+        >
+            <template #title>
+                <h1 class="tabular font-mono text-h2 font-semibold text-neutral-900">{{ order.code }}</h1>
+            </template>
 
-        <div class="mt-3 flex flex-wrap items-center gap-3">
-            <h1 class="tabular font-mono text-h2">{{ order.code }}</h1>
-            <UiBadge :tone="TONE[order.status_color] ?? 'neutral'">{{ order.status_label }}</UiBadge>
-        </div>
+            <template #actions>
+                <UiBadge dot :tone="toneOf(COLOR_TONE, order.status_color)">{{ order.status_label }}</UiBadge>
+            </template>
+        </UiPageHeader>
 
         <!-- Peringatan harus terlihat sebelum admin menggulir. -->
-        <div v-if="warnings.length" class="mt-4 flex flex-col gap-2">
-            <p
+        <div v-if="warnings.length" class="mt-6 flex flex-col gap-2">
+            <UiAlert
                 v-for="(warning, i) in warnings"
                 :key="i"
-                class="rounded-md px-4 py-3 text-sm ring-1 ring-inset"
-                :class="warning.tone === 'danger'
-                    ? 'bg-danger/10 text-danger ring-danger/25'
-                    : 'bg-warning/10 text-warning ring-warning/25'"
-                role="alert"
-            >{{ warning.text }}</p>
+                :tone="warning.tone === 'danger' ? 'danger' : 'warning'"
+            >{{ warning.text }}</UiAlert>
         </div>
 
-        <div class="mt-6 grid gap-5 lg:grid-cols-[320px_1fr_300px]">
+        <!-- Tiga kolom: identitas, pekerjaan, aksi. Kolom tengah yang melar,
+             supaya catatan panjang tidak menyempitkan kolom aksi. -->
+        <div class="mt-6 grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)_19rem]">
             <!-- Identitas -->
             <div class="flex flex-col gap-5">
-                <UiCard class="flex flex-col gap-4 p-5">
+                <UiCard class="flex flex-col gap-4">
                     <UiCopyField :value="order.code" label="Kode Pesanan" />
 
                     <div>
@@ -242,21 +239,21 @@ const METHODS = [
                     </dl>
                 </UiCard>
 
-                <UiCard v-if="payments.length" class="p-5">
-                    <h2 class="text-h3">Pembayaran</h2>
+                <UiCard v-if="payments.length">
+                    <h2 class="card-title">Pembayaran</h2>
                     <ul class="mt-3 flex flex-col gap-3 text-sm">
                         <li v-for="payment in payments" :key="payment.id" class="border-b border-neutral-200 pb-3 last:border-0 last:pb-0">
                             <p class="tabular font-medium">{{ rupiah(payment.amount) }}</p>
                             <p class="text-neutral-600">{{ payment.method }} · {{ payment.paid_at }}</p>
-                            <p v-if="payment.recorded_by" class="text-xs text-neutral-400">Dicatat {{ payment.recorded_by }}</p>
+                            <p v-if="payment.recorded_by" class="text-xs text-neutral-600">Dicatat {{ payment.recorded_by }}</p>
                         </li>
                     </ul>
                 </UiCard>
             </div>
 
             <!-- Linimasa -->
-            <UiCard class="p-5">
-                <h2 class="text-h3">Linimasa</h2>
+            <UiCard>
+                <h2 class="card-title">Linimasa</h2>
                 <ol v-if="timeline.length" class="mt-4 flex flex-col gap-4">
                     <li v-for="event in timeline" :key="event.id" class="flex gap-3">
                         <span class="mt-1.5 size-2 shrink-0 rounded-full bg-sage-300" aria-hidden="true" />
@@ -284,8 +281,8 @@ const METHODS = [
 
             <!-- Tindakan -->
             <div class="flex flex-col gap-5">
-                <UiCard class="flex flex-col gap-3 p-5">
-                    <h2 class="text-h3">Tindakan</h2>
+                <UiCard class="flex flex-col gap-3">
+                    <h2 class="card-title">Tindakan</h2>
 
                     <!-- Hanya transisi yang sah yang muncul. -->
                     <UiButton
@@ -311,8 +308,8 @@ const METHODS = [
                     >Batalkan Pesanan</UiButton>
                 </UiCard>
 
-                <UiCard v-if="order.invitation" class="flex flex-col gap-2 p-5">
-                    <h2 class="text-h3">Undangan</h2>
+                <UiCard v-if="order.invitation" class="flex flex-col gap-2">
+                    <h2 class="card-title">Undangan</h2>
                     <p class="text-sm text-neutral-600">{{ order.invitation.status }}</p>
                     <UiCopyField :value="order.invitation.public_url" label="Alamat publik" />
                 </UiCard>
@@ -323,9 +320,9 @@ const METHODS = [
                     tidak ada pengiriman otomatis dan mengaku sebaliknya
                     membuat admin mengira pesan sudah sampai.
                 -->
-                <UiCard v-if="order.messages?.length" class="flex flex-col gap-4 p-5">
+                <UiCard v-if="order.messages?.length" class="flex flex-col gap-4">
                     <div>
-                        <h2 class="text-h3">Pesan Siap Kirim</h2>
+                        <h2 class="card-title">Pesan Siap Kirim</h2>
                         <p class="text-sm text-neutral-600">
                             Teksnya sudah disusun lengkap dengan tautan. Periksa dulu,
                             lalu kirim lewat WhatsApp.
@@ -375,8 +372,8 @@ const METHODS = [
                     </div>
                 </UiCard>
 
-                <UiCard v-if="order.invitation" class="flex flex-col gap-4 p-5">
-                    <h2 class="text-h3">Tautan Customer</h2>
+                <UiCard v-if="order.invitation" class="flex flex-col gap-4">
+                    <h2 class="card-title">Tautan Customer</h2>
 
                     <div v-for="type in LINK_TYPES" :key="type.key" class="border-t border-neutral-200 pt-4 first:border-0 first:pt-0">
                         <p class="text-sm font-medium text-neutral-800">{{ type.label }}</p>
@@ -410,9 +407,9 @@ const METHODS = [
                     </div>
                 </UiCard>
 
-                <UiCard v-if="order.checkin" class="flex flex-col gap-4 p-5">
+                <UiCard v-if="order.checkin" class="flex flex-col gap-4">
                     <div>
-                        <h2 class="text-h3">Check-in Hari H</h2>
+                        <h2 class="card-title">Check-in Hari H</h2>
                         <p class="mt-1 text-xs text-neutral-600">
                             Petugas penerima tamu membuka tautan ini di ponselnya,
                             lalu masuk dengan PIN. Halamannya tetap bekerja saat
@@ -454,12 +451,12 @@ const METHODS = [
                     </div>
                 </UiCard>
 
-                <UiCard class="p-5">
+                <UiCard>
                     <UiTextarea v-model="notes" label="Catatan internal" :rows="5" hint="Tersimpan otomatis" />
                 </UiCard>
             </div>
         </div>
-    </div>
+    </UiPage>
 
     <UiDialog v-model:open="konfirmasiPin" title="Buat PIN check-in baru?" size="sm">
         <div class="flex flex-col gap-3 px-5 py-4">
@@ -545,5 +542,4 @@ const METHODS = [
             <UiButton @click="lanjutkanEmail">Kirim sekarang</UiButton>
         </template>
     </UiDialog>
-
 </template>

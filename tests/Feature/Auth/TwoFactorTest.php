@@ -169,3 +169,24 @@ it('mengeluh bila emailnya tidak ada', function () {
     $this->artisan('undanganku:reset-dua-langkah', ['email' => 'bukan@siapa.test'])
         ->assertFailed();
 });
+
+it('melewatkan faktor kedua saat TWO_FACTOR_REQUIRED dimatikan di luar produksi', function () {
+    config(['undanganku.two_factor_required' => false]);
+
+    $admin = adminDenganDuaLangkah();
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertOk();
+});
+
+it('tetap mewajibkan faktor kedua di produksi walau TWO_FACTOR_REQUIRED dimatikan', function () {
+    config(['undanganku.two_factor_required' => false, 'app.env' => 'production']);
+    app()->detectEnvironment(fn (): string => 'production');
+
+    $admin = adminDenganDuaLangkah();
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertRedirect(route('two-factor.challenge'));
+});

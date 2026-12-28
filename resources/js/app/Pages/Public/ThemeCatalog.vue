@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { SearchX } from 'lucide-vue-next';
 import UiButton from '../../Components/Ui/UiButton.vue';
 import UiEmptyState from '../../Components/Ui/UiEmptyState.vue';
 import ThemeCard from '../../Components/Public/ThemeCard.vue';
@@ -36,51 +37,66 @@ const GROUPS = [
 <template>
     <Head title="Pilih Tema" />
 
-    <div class="mx-auto max-w-[1200px] px-5 py-12 md:px-8 md:py-16">
-        <h1 class="text-h1">Pilih Tema</h1>
-        <p class="mt-3 max-w-2xl text-body-lg text-neutral-600">
+    <div class="section-y mx-auto max-w-(--container-page) px-5 md:px-8">
+        <p class="eyebrow">Katalog</p>
+        <h1 class="mt-2 text-h1">Pilih Tema</h1>
+        <p class="mt-4 max-w-2xl text-body-lg text-neutral-600">
             Semua tema bisa dicoba langsung. Buka demonya, gulir sampai bawah,
             coba kirim ucapan — persis seperti yang akan dilihat tamu Anda.
         </p>
 
-        <div class="mt-8 flex flex-col gap-4">
-            <div v-for="group in GROUPS" :key="group.key" class="flex flex-wrap items-center gap-2">
-                <span class="w-28 shrink-0 text-sm font-medium text-neutral-600">{{ group.label }}</span>
-                <button
-                    v-for="facet in facets[group.facet]"
-                    :key="facet.value"
-                    type="button"
-                    :aria-pressed="filters[group.key] === facet.value"
-                    class="min-h-11 rounded-full px-4 text-sm ring-1 ring-inset transition-colors duration-[120ms]"
-                    :class="filters[group.key] === facet.value
-                        ? 'bg-sage-500 text-white ring-sage-500'
-                        : 'bg-white text-neutral-600 ring-neutral-200 hover:bg-sage-50'"
-                    @click="apply(group.key, facet.value)"
-                >
-                    {{ facet.label }}
-                    <span class="tabular opacity-70">({{ facet.count }})</span>
-                </button>
+        <!--
+            Saringan dipisah ke kartunya sendiri dan tiap baris diberi label
+            sejajar, supaya tidak terbaca sebagai satu tumpukan chip tanpa
+            kelompok.
+        -->
+        <div class="mt-8 flex flex-col gap-4 rounded-lg bg-white p-5 ring-1 ring-neutral-200">
+            <div
+                v-for="group in GROUPS"
+                :key="group.key"
+                class="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:items-start"
+            >
+                <span class="w-full shrink-0 pt-2.5 text-sm font-medium text-neutral-700 sm:w-28">{{ group.label }}</span>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="facet in facets[group.facet]"
+                        :key="facet.value"
+                        type="button"
+                        :aria-pressed="filters[group.key] === facet.value"
+                        class="min-h-11 cursor-pointer rounded-full px-4 text-sm font-medium ring-1 ring-inset transition-colors duration-[120ms]"
+                        :class="filters[group.key] === facet.value
+                            ? 'bg-sage-500 text-white ring-sage-500'
+                            : 'bg-white text-neutral-700 ring-neutral-200 hover:bg-sage-50'"
+                        @click="apply(group.key, facet.value)"
+                    >
+                        {{ facet.label }}
+                        <span class="tabular opacity-70">({{ facet.count }})</span>
+                    </button>
+                </div>
             </div>
 
-            <div v-if="hasFilter">
-                <button type="button" class="min-h-11 text-sm text-sage-700 underline" @click="reset">
-                    Hapus semua filter
-                </button>
+            <div v-if="hasFilter" class="border-t border-neutral-200 pt-3">
+                <button
+                    type="button"
+                    class="min-h-11 cursor-pointer text-sm font-medium text-sage-700 underline-offset-2 hover:underline"
+                    @click="reset"
+                >Hapus semua filter</button>
             </div>
         </div>
 
-        <div v-if="themes.length" class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div v-if="themes.length" class="mt-10 grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <ThemeCard v-for="theme in themes" :key="theme.id" :theme="theme" />
         </div>
 
         <UiEmptyState
             v-else
             class="mt-10"
+            :icon="SearchX"
             title="Belum ada tema yang cocok"
             description="Belum ada tema yang cocok dengan pilihan itu. Coba longgarkan filternya, atau tanyakan ke kami — tema bisa disesuaikan."
         >
             <template #action>
-                <UiButton variant="ghost" @click="reset">Hapus filter</UiButton>
+                <UiButton variant="secondary" @click="reset">Hapus filter</UiButton>
             </template>
         </UiEmptyState>
     </div>

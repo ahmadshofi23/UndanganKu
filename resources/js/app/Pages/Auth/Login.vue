@@ -1,5 +1,6 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
+import AuthLayout from '../../Layouts/AuthLayout.vue';
 import UiButton from '../../Components/Ui/UiButton.vue';
 import UiCard from '../../Components/Ui/UiCard.vue';
 import UiInput from '../../Components/Ui/UiInput.vue';
@@ -15,14 +16,8 @@ function submit() {
 <template>
     <Head title="Masuk" />
 
-    <div class="flex min-h-dvh items-center justify-center bg-neutral-50 px-5 py-12">
-        <div class="w-full max-w-sm">
-            <p class="text-center font-display text-h2 text-sage-900">
-                Undangan<span class="text-gold-700">Ku</span>
-            </p>
-            <p class="mt-1 text-center text-sm text-neutral-600">Masuk ke dashboard admin</p>
-
-            <UiCard class="mt-6 p-6">
+    <AuthLayout title="Masuk" subtitle="Masuk ke dashboard admin">
+            <UiCard padding="lg">
                 <form class="flex flex-col gap-5" novalidate @submit.prevent="submit">
                     <UiInput
                         v-model="form.email"
@@ -41,14 +36,13 @@ function submit() {
                         :error="form.errors.password"
                     />
 
-                    <label class="flex items-center gap-2 text-sm text-neutral-800">
-                        <input v-model="form.remember" type="checkbox" class="size-4 rounded accent-sage-500">
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-neutral-800">
+                        <input v-model="form.remember" type="checkbox" class="size-4 cursor-pointer rounded accent-sage-500">
                         Ingat saya
                     </label>
 
-                    <UiButton type="submit" size="lg" :loading="form.processing">Masuk</UiButton>
+                    <UiButton type="submit" size="lg" block :loading="form.processing">Masuk</UiButton>
                 </form>
             </UiCard>
-        </div>
-    </div>
+    </AuthLayout>
 </template>

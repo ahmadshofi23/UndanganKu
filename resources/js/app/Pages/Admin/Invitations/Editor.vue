@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { ExternalLink, Send, Upload, Users } from 'lucide-vue-next';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
@@ -8,6 +9,8 @@ import UiDialog from '../../../Components/Ui/UiDialog.vue';
 import UiInput from '../../../Components/Ui/UiInput.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
 import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
+import UiPage from '../../../Components/Ui/UiPage.vue';
+import UiPageHeader from '../../../Components/Ui/UiPageHeader.vue';
 import MediaCropper from '../../../Components/MediaCropper.vue';
 
 const props = defineProps({
@@ -184,35 +187,47 @@ function changeStatus(status) {
 <template>
     <Head :title="`Editor — ${invitation.title}`" />
 
-    <div class="px-5 py-6">
-        <div class="mx-auto max-w-[1400px]">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <Link v-if="invitation.order_url" :href="invitation.order_url" class="text-sm text-sage-700 hover:underline">
-                        ← Pesanan
-                    </Link>
-                    <h1 class="text-h2">{{ invitation.title }}</h1>
-                    <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
-                        <UiBadge>{{ invitation.status_label }}</UiBadge>
+    <UiPage width="wide">
+            <UiPageHeader
+                :title="invitation.title"
+                :breadcrumb="invitation.order_url
+                    ? [
+                        { label: 'Pesanan', href: route('admin.orders.index') },
+                        { label: 'Detail pesanan', href: invitation.order_url },
+                        { label: 'Editor' },
+                    ]
+                    : [{ label: 'Editor' }]"
+            >
+                <template #meta>
+                    <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
+                        <UiBadge dot>{{ invitation.status_label }}</UiBadge>
                         <span>{{ invitation.client }}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span class="font-mono">/{{ invitation.slug }}</span>
                     </p>
-                </div>
+                </template>
 
-                <div class="flex flex-wrap gap-2">
-                    <UiButton variant="ghost" external :href="previewUrl">Pratinjau di Tab Baru</UiButton>
-                    <UiButton variant="ghost" :href="route('admin.guests.index', invitation.slug)">Kelola Tamu</UiButton>
-                    <UiButton variant="ghost" :disabled="blockers.length > 0" @click="changeStatus('in_review')">
-                        Minta Review
+                <template #actions>
+                    <UiButton variant="secondary" :icon="ExternalLink" external :href="previewUrl">Pratinjau</UiButton>
+                    <UiButton variant="secondary" :icon="Users" :href="route('admin.guests.index', invitation.slug)">
+                        Kelola Tamu
                     </UiButton>
-                    <UiButton v-if="can.publish" :disabled="blockers.length > 0" @click="changeStatus('published')">
-                        Terbitkan
-                    </UiButton>
-                </div>
-            </div>
+                    <UiButton
+                        variant="secondary"
+                        :icon="Send"
+                        :disabled="blockers.length > 0"
+                        @click="changeStatus('in_review')"
+                    >Minta Review</UiButton>
+                    <UiButton
+                        v-if="can.publish"
+                        :icon="Upload"
+                        :disabled="blockers.length > 0"
+                        @click="changeStatus('published')"
+                    >Terbitkan</UiButton>
+                </template>
+            </UiPageHeader>
 
-            <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_320px]">
+            <div class="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <!-- Panel kiri: form -->
                 <div>
                     <div class="flex gap-1 border-b border-neutral-200" role="tablist">
@@ -232,12 +247,12 @@ function changeStatus(status) {
 
                     <!-- Data -->
                     <form v-show="tab === 'data'" class="mt-6 flex flex-col gap-6" @submit.prevent="saveData">
-                        <UiCard class="flex flex-col gap-5 p-5">
+                        <UiCard class="flex flex-col gap-5">
                             <UiInput v-model="dataForm.title" label="Judul undangan" required :error="dataForm.errors.title" />
                         </UiCard>
 
-                        <UiCard class="flex flex-col gap-5 p-5">
-                            <h2 class="text-h3">Mempelai</h2>
+                        <UiCard class="flex flex-col gap-5">
+                            <h2 class="card-title">Mempelai</h2>
                             <div v-for="(person, i) in dataForm.persons" :key="i" class="grid gap-4 border-t border-neutral-200 pt-5 first:border-0 first:pt-0 sm:grid-cols-2">
                                 <UiSelect v-model="person.role" label="Peran" :options="ROLES" />
                                 <UiInput v-model="person.nickname" label="Nama panggilan" required />
@@ -256,9 +271,9 @@ function changeStatus(status) {
                             <p v-if="dataForm.errors.persons" class="text-sm text-danger">{{ dataForm.errors.persons }}</p>
                         </UiCard>
 
-                        <UiCard class="flex flex-col gap-5 p-5">
+                        <UiCard class="flex flex-col gap-5">
                             <div class="flex items-center justify-between gap-3">
-                                <h2 class="text-h3">Acara</h2>
+                                <h2 class="card-title">Acara</h2>
                                 <UiButton size="sm" variant="ghost" @click="addEvent">Tambah Acara</UiButton>
                             </div>
 
@@ -299,8 +314,8 @@ function changeStatus(status) {
                             <p v-if="dataForm.errors.events" class="text-sm text-danger">{{ dataForm.errors.events }}</p>
                         </UiCard>
 
-                        <UiCard class="flex flex-col gap-5 p-5">
-                            <h2 class="text-h3">Foto</h2>
+                        <UiCard class="flex flex-col gap-5">
+                            <h2 class="card-title">Foto</h2>
 
                             <div v-for="collection in ['cover', 'gallery']" :key="collection">
                                 <div class="flex items-center justify-between gap-3">
@@ -348,8 +363,8 @@ function changeStatus(status) {
 
                     <!-- Tampilan -->
                     <form v-show="tab === 'tampilan'" class="mt-6 flex flex-col gap-6" @submit.prevent="saveAppearance">
-                        <UiCard class="flex flex-col gap-5 p-5">
-                            <h2 class="text-h3">Tema</h2>
+                        <UiCard class="flex flex-col gap-5">
+                            <h2 class="card-title">Tema</h2>
                             <UiSelect
                                 v-model="appearanceForm.theme_version_id"
                                 label="Tema terbit"
@@ -366,7 +381,7 @@ function changeStatus(status) {
 
                     <!-- Pengaturan -->
                     <form v-show="tab === 'pengaturan'" class="mt-6 flex flex-col gap-6" @submit.prevent="saveSettings">
-                        <UiCard class="flex flex-col gap-5 p-5">
+                        <UiCard class="flex flex-col gap-5">
                             <UiInput
                                 v-model="settingsForm.slug"
                                 label="Alamat undangan"
@@ -402,8 +417,8 @@ function changeStatus(status) {
 
                     <!-- SEO -->
                     <div v-show="tab === 'seo'" class="mt-6">
-                        <UiCard class="flex flex-col gap-4 p-5">
-                            <h2 class="text-h3">Pratinjau WhatsApp</h2>
+                        <UiCard class="flex flex-col gap-4">
+                            <h2 class="card-title">Pratinjau WhatsApp</h2>
                             <p class="text-sm text-neutral-600">
                                 Kartu ini dibuat ulang otomatis setiap data mempelai, tanggal, atau
                                 sampul berubah. Perayap WhatsApp tidak menjalankan JavaScript, jadi
@@ -440,8 +455,8 @@ function changeStatus(status) {
                         </button>
                     </div>
 
-                    <UiCard class="p-5">
-                        <h2 class="text-h3">Sebelum dikirim</h2>
+                    <UiCard>
+                        <h2 class="card-title">Sebelum dikirim</h2>
                         <ul class="mt-3 flex flex-col gap-2">
                             <li v-for="item in checklist" :key="item.key" class="flex items-start gap-2 text-sm">
                                 <span
@@ -460,8 +475,8 @@ function changeStatus(status) {
                         </ul>
                     </UiCard>
 
-                    <UiCard v-if="skipped.length" class="p-5">
-                        <h2 class="text-h3">Section tidak tampil</h2>
+                    <UiCard v-if="skipped.length">
+                        <h2 class="card-title">Section tidak tampil</h2>
                         <ul class="mt-3 flex flex-col gap-2">
                             <li
                                 v-for="item in skipped"
@@ -472,7 +487,6 @@ function changeStatus(status) {
                     </UiCard>
                 </aside>
             </div>
-        </div>
 
         <UiDialog
             :open="potong !== null"
@@ -498,6 +512,5 @@ function changeStatus(status) {
                 </div>
             </div>
         </UiDialog>
-
-    </div>
+    </UiPage>
 </template>

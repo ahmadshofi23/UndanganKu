@@ -26,7 +26,7 @@ if (model.value.length < 2) {
 
 <template>
     <div class="flex flex-col gap-5">
-        <UiCard v-for="(person, i) in model" :key="i" class="flex flex-col gap-5 p-5">
+        <UiCard v-for="(person, i) in model" :key="i" class="flex flex-col gap-5">
             <h3 class="text-h3">{{ ROLES[person.role] }}</h3>
 
             <div class="grid gap-4 sm:grid-cols-2">

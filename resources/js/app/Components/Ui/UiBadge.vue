@@ -1,29 +1,37 @@
 <script setup>
 import { computed } from 'vue';
 
+/*
+ * Badge status. Warna dari dokumen 05 §1. Opsi `dot` menambah titik
+ * berwarna supaya status masih terbaca di cetakan hitam-putih dan oleh
+ * mata yang sulit membedakan warna (dokumen 05 §5).
+ */
 const props = defineProps({
     tone: { type: String, default: 'neutral' },
+    dot: { type: Boolean, default: false },
+    icon: { type: [Object, Function], default: null },
 });
 
-// Warna status dari dokumen 05 §1.
 const TONES = {
-    neutral: 'bg-neutral-100 text-neutral-600 ring-neutral-200',
-    sage: 'bg-sage-50 text-sage-700 ring-sage-100',
-    gold: 'bg-gold-300/25 text-gold-700 ring-gold-300',
-    success: 'bg-success/10 text-success ring-success/25',
-    warning: 'bg-warning/10 text-warning ring-warning/25',
-    danger: 'bg-danger/10 text-danger ring-danger/25',
-    info: 'bg-info/10 text-info ring-info/25',
+    neutral: { box: 'bg-neutral-100 text-neutral-700 ring-neutral-200', dot: 'bg-neutral-400' },
+    sage: { box: 'bg-sage-50 text-sage-700 ring-sage-200', dot: 'bg-sage-500' },
+    gold: { box: 'bg-gold-300/25 text-gold-700 ring-gold-300', dot: 'bg-gold-500' },
+    success: { box: 'bg-success/10 text-success ring-success/25', dot: 'bg-success' },
+    warning: { box: 'bg-warning/10 text-warning ring-warning/25', dot: 'bg-warning' },
+    danger: { box: 'bg-danger/10 text-danger ring-danger/25', dot: 'bg-danger' },
+    info: { box: 'bg-info/10 text-info ring-info/25', dot: 'bg-info' },
 };
 
-const classes = computed(() => TONES[props.tone] ?? TONES.neutral);
+const tone = computed(() => TONES[props.tone] ?? TONES.neutral);
 </script>
 
 <template>
     <span
-        class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
-        :class="classes"
+        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-none font-medium whitespace-nowrap ring-1 ring-inset"
+        :class="tone.box"
     >
+        <span v-if="dot" class="size-1.5 shrink-0 rounded-full" :class="tone.dot" aria-hidden="true" />
+        <component :is="icon" v-if="icon" class="size-3.5 shrink-0" aria-hidden="true" />
         <slot />
     </span>
 </template>

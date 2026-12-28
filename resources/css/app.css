@@ -25,8 +25,10 @@
 
     --color-sage-50: #f4f6f1;
     --color-sage-100: #e6ebdf;
+    --color-sage-200: #d4dcc6;
     --color-sage-300: #bcc9ac;
     --color-sage-500: #8a9a5b;
+    --color-sage-600: #74854a;
     --color-sage-700: #5f6c3c;
     --color-sage-900: #39421f;
 
@@ -39,8 +41,10 @@
     --color-neutral-50: #faf7f2;
     --color-neutral-100: #f2ede4;
     --color-neutral-200: #e5ddd0;
+    --color-neutral-300: #d4c9b8;
     --color-neutral-400: #b3a897;
     --color-neutral-600: #7a736b;
+    --color-neutral-700: #5c5650;
     --color-neutral-800: #403a33;
     --color-neutral-900: #2e2a26;
 
@@ -59,17 +63,40 @@
     --shadow-md: 0 4px 12px rgb(46 42 38 / 0.08);
     --shadow-lg: 0 12px 32px rgb(46 42 38 / 0.1);
 
-    --text-display: 3rem;
+    /*
+     * Judul memakai clamp supaya satu token saja cukup untuk mobile dan
+     * desktop. Sebelumnya tiap halaman menulis ulang `text-[2.25rem] md:text-display`
+     * sendiri-sendiri, dan itu sumber utama ukuran judul yang tidak seragam.
+     */
+    --text-display: clamp(2.25rem, 1.55rem + 3.1vw, 3rem);
     --text-display--line-height: 1.1;
-    --text-display--letter-spacing: -0.01em;
-    --text-h1: 2.25rem;
+    --text-display--letter-spacing: -0.015em;
+    --text-h1: clamp(1.875rem, 1.53rem + 1.56vw, 2.25rem);
     --text-h1--line-height: 1.15;
-    --text-h2: 1.75rem;
+    --text-h1--letter-spacing: -0.015em;
+    --text-h2: clamp(1.5rem, 1.27rem + 1.04vw, 1.75rem);
     --text-h2--line-height: 1.2;
+    --text-h2--letter-spacing: -0.01em;
     --text-h3: 1.375rem;
     --text-h3--line-height: 1.3;
+    --text-h3--letter-spacing: -0.005em;
+    --text-h4: 1.0625rem;
+    --text-h4--line-height: 1.4;
     --text-body-lg: 1.125rem;
     --text-body-lg--line-height: 1.6;
+    --text-eyebrow: 0.75rem;
+    --text-eyebrow--line-height: 1.4;
+    --text-eyebrow--letter-spacing: 0.08em;
+
+    /* Gerak (dokumen 05 §7) — satu irama untuk seluruh etalase dan dashboard. */
+    --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --animate-enter-up: enter-up 200ms var(--ease-out-soft) both;
+
+    /* Lebar konten. Dipakai lewat UiPage, bukan ditulis ulang per halaman. */
+    --container-page: 1200px;
+    --container-wide: 1400px;
+    --container-prose: 800px;
+    --container-form: 640px;
 }
 
 @layer base {
@@ -84,15 +111,102 @@
         outline-offset: 2px;
     }
 
-    h1, h2, h3 {
+    /*
+     * Cormorant hanya untuk judul halaman dan judul section (dokumen 05 §2:
+     * "Judul halaman, hero"). Judul kartu dan sub-judul memakai Inter: pada
+     * ukuran 17–22 px serif ini jadi tipis dan lembek, dan di dasbor yang
+     * padat ia membuat kartu terlihat seperti kutipan, bukan label.
+     */
+    h1, h2 {
         font-family: var(--font-display);
+        text-wrap: balance;
+    }
+
+    h3, h4 {
+        font-weight: 600;
+    }
+
+    h1, h2, h3, h4 {
         color: var(--color-neutral-900);
-        letter-spacing: -0.01em;
+    }
+
+    /* Paragraf panjang tidak boleh meninggalkan satu kata sendirian. */
+    p {
+        text-wrap: pretty;
     }
 
     /* Kode pesanan dan nomor rekening harus sejajar kolomnya. */
     .tabular {
         font-variant-numeric: tabular-nums;
+    }
+
+    /*
+     * Angka dasbor memakai sans, bukan serif. Cormorant punya angka
+     * old-style yang tingginya tidak rata, dan itu yang membuat deretan
+     * KPI terlihat goyah.
+     */
+    .numeric {
+        font-family: var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'ss01';
+        letter-spacing: -0.02em;
+    }
+}
+
+@layer components {
+    /* Jarak antar section halaman: 64 px mobile / 96 px desktop (dokumen 05 §3). */
+    .section-y {
+        padding-block: 4rem;
+    }
+
+    @media (width >= 48rem) {
+        .section-y {
+            padding-block: 6rem;
+        }
+    }
+
+    /* Label kecil di atas judul section. */
+    .eyebrow {
+        font-family: var(--font-sans);
+        font-size: var(--text-eyebrow);
+        font-weight: 600;
+        letter-spacing: var(--text-eyebrow--letter-spacing);
+        text-transform: uppercase;
+        color: var(--color-sage-700);
+    }
+
+    /*
+     * Judul kartu. Tingkat heading-nya tetap mengikuti struktur halaman
+     * (`h2` di bawah `h1` halaman), tapi tampilannya selalu sama di mana pun
+     * ia dipakai — tanpa ini, `h2` di dalam kartu ikut mendapat Cormorant
+     * dari aturan dasar dan judul kartu bersebelahan jadi beda font.
+     */
+    .card-title {
+        font-family: var(--font-sans);
+        font-size: var(--text-h4);
+        line-height: var(--text-h4--line-height);
+        font-weight: 600;
+        letter-spacing: 0;
+        color: var(--color-neutral-900);
+    }
+
+    /* Garis rambut emas sebagai pemisah ornamen di etalase. */
+    .rule-gold {
+        height: 1px;
+        background: linear-gradient(
+            to right,
+            transparent,
+            var(--color-gold-300) 20%,
+            var(--color-gold-300) 80%,
+            transparent
+        );
+    }
+}
+
+@keyframes enter-up {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
     }
 }
 

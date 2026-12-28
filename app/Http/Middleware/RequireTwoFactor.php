@@ -30,6 +30,17 @@ class RequireTwoFactor
             return $next($request);
         }
 
+        /*
+         * Jalan pintas pengembangan: TWO_FACTOR_REQUIRED=false melewatkan
+         * faktor kedua tanpa menghapus rahasia yang sudah terpasang, jadi
+         * menyalakannya lagi tidak perlu memindai QR ulang. Produksi tidak
+         * ikut: sebuah baris env yang terbawa ke sana tidak boleh membuka
+         * dashboard.
+         */
+        if (! config('undanganku.two_factor_required') && ! app()->isProduction()) {
+            return $next($request);
+        }
+
         if (! $this->twoFactor->isEnabled($user)) {
             return $user->isAdmin()
                 ? redirect()->route('two-factor.setup')

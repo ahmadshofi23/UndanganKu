@@ -126,14 +126,14 @@ function rupiah(value) {
 <template>
     <Head title="Pesan Undangan" />
 
-    <div class="mx-auto max-w-[760px] px-5 py-12 md:px-8 md:py-16">
+    <div class="section-y mx-auto max-w-(--container-prose) px-5 md:px-8">
         <h1 class="text-h1">Pesan Undangan</h1>
-        <p class="mt-3 text-body-lg text-neutral-600">
+        <p class="mt-4 text-body-lg text-neutral-600">
             Isi sebentar, lalu Anda akan diarahkan ke WhatsApp kami dengan data ini
             sudah terlampir. Tidak ada pembayaran di halaman ini.
         </p>
 
-        <UiCard class="mt-8 p-6 md:p-8">
+        <UiCard class="mt-8" padding="lg">
             <form class="flex flex-col gap-6" novalidate @submit.prevent="submit">
                 <!-- Honeypot: tersembunyi dari manusia, diisi bot. -->
                 <div class="hidden" aria-hidden="true">
