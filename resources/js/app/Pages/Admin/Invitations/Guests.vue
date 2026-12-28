@@ -243,7 +243,7 @@ const KOLOM = [
         />
 
         <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <UiStat label="Total tamu" :value="summary.total" :icon="Users" tone="sage" />
+            <UiStat label="Total tamu" :value="summary.total" :icon="Users" tone="brand" />
             <UiStat label="Sudah dikirim" :value="summary.sent" :icon="MailCheck" />
             <UiStat label="Sudah membuka" :value="summary.opened" :icon="Eye" />
             <UiStat
@@ -285,11 +285,11 @@ const KOLOM = [
         <!-- Aksi massal muncul hanya saat ada yang dipilih. -->
         <div
             v-if="selected.length"
-            class="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-sage-50 px-4 py-3 ring-1 ring-inset ring-sage-200"
+            class="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-brand-50 px-4 py-3 ring-1 ring-inset ring-brand-200"
             role="status"
             aria-live="polite"
         >
-            <p class="text-sm font-medium text-sage-900">
+            <p class="text-sm font-medium text-brand-900">
                 <span class="tabular">{{ selected.length }}</span> tamu dipilih
             </p>
             <UiSelect
@@ -330,7 +330,7 @@ const KOLOM = [
                 <input
                     v-model="allChecked"
                     type="checkbox"
-                    class="size-4 cursor-pointer rounded accent-sage-500"
+                    class="size-4 cursor-pointer rounded accent-brand-800"
                     aria-label="Pilih semua tamu di halaman ini"
                 >
             </template>
@@ -338,20 +338,20 @@ const KOLOM = [
             <template #cell-pick="{ row }">
                 <input
                     v-model="selected" :value="row.id" type="checkbox"
-                    class="size-4 cursor-pointer rounded accent-sage-500" :aria-label="`Pilih ${row.name}`"
+                    class="size-4 cursor-pointer rounded accent-brand-800" :aria-label="`Pilih ${row.name}`"
                 >
             </template>
 
             <template #cell-name="{ row }">
                 <span class="flex flex-wrap items-center gap-2">
                     <span class="font-medium text-neutral-900">{{ row.name }}</span>
-                    <UiBadge v-if="row.is_vip" tone="gold">VIP</UiBadge>
+                    <UiBadge v-if="row.is_vip" tone="brass">VIP</UiBadge>
                 </span>
                 <p v-if="row.phone" class="tabular mt-0.5 text-xs text-neutral-600">{{ row.phone }}</p>
             </template>
 
             <template #cell-category="{ row }">
-                <UiBadge v-if="row.category" tone="sage">{{ row.category }}</UiBadge>
+                <UiBadge v-if="row.category" tone="brand">{{ row.category }}</UiBadge>
                 <span v-else class="text-neutral-400">—</span>
             </template>
 
@@ -380,8 +380,8 @@ const KOLOM = [
 
             <template #cell-actions="{ row }">
                 <div class="flex justify-end gap-3 whitespace-nowrap">
-                    <button type="button" class="cursor-pointer text-sage-700 underline-offset-2 hover:underline" @click="copy(row.url)">Salin link</button>
-                    <button type="button" class="cursor-pointer text-sage-700 underline-offset-2 hover:underline" @click="openEdit(row)">Ubah</button>
+                    <button type="button" class="cursor-pointer text-brand-700 underline-offset-2 hover:underline" @click="copy(row.url)">Salin link</button>
+                    <button type="button" class="cursor-pointer text-brand-700 underline-offset-2 hover:underline" @click="openEdit(row)">Ubah</button>
                     <button type="button" class="cursor-pointer text-danger underline-offset-2 hover:underline" @click="removeGuest(row)">Hapus</button>
                 </div>
             </template>
@@ -409,7 +409,7 @@ const KOLOM = [
                 <UiInput v-model="guestForm.table_number" label="Nomor meja" />
             </div>
             <label class="flex items-center gap-2 text-sm">
-                <input v-model="guestForm.is_vip" type="checkbox" class="size-4 rounded accent-sage-500"> Tamu VIP
+                <input v-model="guestForm.is_vip" type="checkbox" class="size-4 rounded accent-brand-800"> Tamu VIP
             </label>
         </form>
 
@@ -436,7 +436,7 @@ const KOLOM = [
                     ref="importFile"
                     type="file"
                     accept=".xlsx,.ods,.csv,text/csv"
-                    class="text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-sage-50 file:px-3 file:py-2.5 file:text-sm file:text-sage-700"
+                    class="text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2.5 file:text-sm file:text-brand-700"
                     @change="pilihBerkasImpor"
                 >
                 <p class="text-xs text-neutral-600">

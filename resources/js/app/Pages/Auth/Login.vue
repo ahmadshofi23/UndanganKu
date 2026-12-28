@@ -37,7 +37,7 @@ function submit() {
                     />
 
                     <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-neutral-800">
-                        <input v-model="form.remember" type="checkbox" class="size-4 cursor-pointer rounded accent-sage-500">
+                        <input v-model="form.remember" type="checkbox" class="size-4 cursor-pointer rounded accent-brand-800">
                         Ingat saya
                     </label>
 

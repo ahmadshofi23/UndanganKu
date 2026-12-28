@@ -284,7 +284,7 @@ function submit() {
         <header class="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
             <div class="mx-auto flex max-w-(--container-page) flex-wrap items-center justify-between gap-3 px-5 py-3.5 md:px-8">
                 <div>
-                    <p class="font-display text-h3 text-sage-900">Undangan<span class="text-gold-700">Ku</span></p>
+                    <p class="font-display text-h3 text-brand-900">Undangan<span class="text-brass-700">Ku</span></p>
                     <p class="text-sm text-neutral-600">
                         {{ order.couple || 'Undangan Anda' }}
                         <span v-if="order.code" class="tabular font-mono"> · {{ order.code }}</span>
@@ -345,7 +345,7 @@ function submit() {
                     :aria-valuemax="steps.length"
                 >
                     <div
-                        class="h-full rounded-full bg-sage-500 transition-[width] duration-300 ease-out"
+                        class="h-full rounded-full bg-brand-800 transition-[width] duration-300 ease-out"
                         :style="{ width: `${(doneCount / steps.length) * 100}%` }"
                     />
                 </div>
@@ -357,7 +357,7 @@ function submit() {
                             :aria-current="current === step.key ? 'step' : undefined"
                             class="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-left text-sm font-medium transition-colors duration-[120ms]"
                             :class="current === step.key
-                                ? 'bg-sage-50 text-sage-700 ring-1 ring-inset ring-sage-200'
+                                ? 'bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200'
                                 : 'text-neutral-700 hover:bg-neutral-100'"
                             @click="go(step.key)"
                         >
@@ -367,7 +367,7 @@ function submit() {
                                 class="flex size-5 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold"
                                 :class="completeness[step.key]
                                     ? 'bg-success text-white'
-                                    : current === step.key ? 'bg-sage-500 text-white' : 'bg-neutral-200 text-neutral-700'"
+                                    : current === step.key ? 'bg-brand-800 text-white' : 'bg-neutral-200 text-neutral-700'"
                                 aria-hidden="true"
                             >
                                 <Check v-if="completeness[step.key]" class="size-3" stroke-width="3" />
@@ -412,7 +412,7 @@ function submit() {
                                 <img :src="cover.url" alt="Foto sampul"
                                      class="aspect-[3/4] w-40 rounded-md object-cover ring-1 ring-neutral-200">
                                 <button v-if="!locked" type="button"
-                                        class="text-sm text-sage-700 underline underline-offset-2"
+                                        class="text-sm text-brand-700 underline underline-offset-2"
                                         @click="aturPotongan(cover)">
                                     Atur potongan
                                 </button>
@@ -466,7 +466,7 @@ function submit() {
                         </p>
                         <label class="flex items-center gap-3 text-sm text-neutral-800">
                             <input v-model="draft.settings.music_autoplay" type="checkbox"
-                                   class="size-4 rounded accent-sage-500" :disabled="locked">
+                                   class="size-4 rounded accent-brand-800" :disabled="locked">
                             Musik mulai begitu tamu menekan "Buka Undangan"
                         </label>
                     </UiCard>
@@ -499,7 +499,7 @@ function submit() {
                                     ref="berkasInput"
                                     type="file"
                                     accept=".xlsx,.ods,.csv,text/csv"
-                                    class="text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-sage-50 file:px-3 file:py-2.5 file:text-sm file:text-sage-700"
+                                    class="text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2.5 file:text-sm file:text-brand-700"
                                     @change="pilihDaftar"
                                 >
                                 <p class="text-xs text-neutral-600">
@@ -535,17 +535,17 @@ function submit() {
 
                         <label class="flex items-center gap-3 text-sm text-neutral-800">
                             <input v-model="draft.settings.rsvp_enabled" type="checkbox"
-                                   class="size-4 rounded accent-sage-500" :disabled="locked">
+                                   class="size-4 rounded accent-brand-800" :disabled="locked">
                             Tamu boleh mengonfirmasi kehadiran
                         </label>
                         <label class="flex items-center gap-3 text-sm text-neutral-800">
                             <input v-model="draft.settings.moderate_wishes" type="checkbox"
-                                   class="size-4 rounded accent-sage-500" :disabled="locked">
+                                   class="size-4 rounded accent-brand-800" :disabled="locked">
                             Ucapan saya setujui dulu sebelum tampil
                         </label>
                         <label class="flex items-center gap-3 text-sm text-neutral-800">
                             <input v-model="draft.settings.show_name_disclaimer" type="checkbox"
-                                   class="size-4 rounded accent-sage-500" :disabled="locked">
+                                   class="size-4 rounded accent-brand-800" :disabled="locked">
                             Tampilkan permintaan maaf bila ada salah tulis nama atau gelar
                         </label>
                     </UiCard>

@@ -51,57 +51,68 @@ function waLink(text) {
     <Head title="Undangan Digital" />
 
     <!--
-        Hero. Judul memakai token `text-display` yang sudah ber-clamp, jadi
-        tidak perlu lagi menulis ukuran mobile dan desktop terpisah di sini.
+        Hero memakai bidang tinta selebar layar. Dua alasan: halaman jadi
+        punya satu titik gelap yang menahan komposisinya, dan judul serif
+        ukuran besar baru terbaca sebagai judul kalau ia berdiri di atas
+        bidang pekat — di atas krem ia selalu terlihat seperti badan teks
+        yang kebesaran.
+
+        Judul memakai token `text-display` yang sudah ber-clamp, jadi tidak
+        perlu lagi menulis ukuran mobile dan desktop terpisah di sini.
     -->
-    <section class="section-y mx-auto max-w-(--container-page) px-5 md:px-8">
-        <div class="max-w-2xl">
-            <p class="eyebrow">Undangan digital · Dibuatkan tim kami</p>
+    <section class="surface-ink surface-ink-texture">
+        <div class="section-y mx-auto max-w-(--container-page) px-5 md:px-8">
+            <div class="max-w-3xl">
+                <p class="eyebrow text-brass-300">Undangan digital · Dibuatkan tim kami</p>
 
-            <h1 class="mt-4 font-display text-display">
-                Undangan digital yang dibuatkan, bukan dikerjakan sendiri.
-            </h1>
+                <h1 class="mt-5 font-display text-display">
+                    Undangan digital yang dibuatkan, bukan dikerjakan sendiri.
+                </h1>
 
-            <div class="rule-gold mt-6 max-w-[6rem]" aria-hidden="true" />
+                <div class="rule-brass mt-7 max-w-[7rem]" aria-hidden="true" />
 
-            <p class="mt-6 text-body-lg text-neutral-600">
-                Anda kirim datanya, kami yang menyusun. Undangan siap dibagikan ke tamu
-                lengkap dengan nama masing-masing.
-            </p>
+                <p class="mt-7 max-w-xl text-body-lg text-brand-200">
+                    Anda kirim datanya, kami yang menyusun. Undangan siap dibagikan ke tamu
+                    lengkap dengan nama masing-masing.
+                </p>
 
-            <div class="mt-8 flex flex-wrap gap-3">
-                <UiButton size="lg" :icon="ArrowRight" :href="route('themes.index')">Lihat Tema</UiButton>
-                <UiButton
-                    size="lg"
-                    variant="secondary"
-                    external
-                    :icon="MessageCircle"
-                    :href="waLink('Halo, saya ingin bertanya soal undangan digital.')"
-                >
-                    Tanya via WhatsApp
-                </UiButton>
+                <div class="mt-9 flex flex-wrap gap-3">
+                    <!-- Di atas tinta hierarkinya dibalik: yang utama yang paling terang. -->
+                    <UiButton size="lg" variant="inverse" :icon="ArrowRight" :href="route('themes.index')">
+                        Lihat Tema
+                    </UiButton>
+                    <UiButton
+                        size="lg"
+                        variant="ghost-inverse"
+                        external
+                        :icon="MessageCircle"
+                        :href="waLink('Halo, saya ingin bertanya soal undangan digital.')"
+                    >
+                        Tanya via WhatsApp
+                    </UiButton>
+                </div>
+
+                <!-- Tiga janji yang paling sering ditanyakan, sebelum pengunjung
+                     harus menggulir untuk menemukannya. -->
+                <ul class="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm text-brand-200">
+                    <li class="inline-flex items-center gap-2.5">
+                        <Check class="size-4 shrink-0 text-brass-300" aria-hidden="true" />
+                        Jadi dalam 2–3 hari kerja
+                    </li>
+                    <li class="inline-flex items-center gap-2.5">
+                        <Check class="size-4 shrink-0 text-brass-300" aria-hidden="true" />
+                        Link personal per tamu
+                    </li>
+                    <li class="inline-flex items-center gap-2.5">
+                        <Check class="size-4 shrink-0 text-brass-300" aria-hidden="true" />
+                        Tanpa aplikasi tambahan
+                    </li>
+                </ul>
             </div>
-
-            <!-- Tiga janji yang paling sering ditanyakan, sebelum pengunjung
-                 harus menggulir untuk menemukannya. -->
-            <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-neutral-700">
-                <li class="inline-flex items-center gap-2">
-                    <Check class="size-4 text-sage-600" aria-hidden="true" />
-                    Jadi dalam 2–3 hari kerja
-                </li>
-                <li class="inline-flex items-center gap-2">
-                    <Check class="size-4 text-sage-600" aria-hidden="true" />
-                    Link personal per tamu
-                </li>
-                <li class="inline-flex items-center gap-2">
-                    <Check class="size-4 text-sage-600" aria-hidden="true" />
-                    Tanpa aplikasi tambahan
-                </li>
-            </ul>
         </div>
     </section>
 
-    <section class="border-y border-neutral-200 bg-neutral-100">
+    <section class="border-b border-neutral-200 bg-neutral-100">
         <div class="section-y mx-auto max-w-(--container-page) px-5 md:px-8">
             <p class="eyebrow">Alurnya</p>
             <h2 class="mt-2 text-h2">Cara kerja</h2>
@@ -109,7 +120,7 @@ function waLink(text) {
             <ol class="mt-10 grid gap-8 md:grid-cols-3">
                 <li v-for="step in STEPS" :key="step.n" class="flex gap-4">
                     <span
-                        class="numeric flex size-10 shrink-0 items-center justify-center rounded-full bg-sage-500 text-base font-semibold text-white"
+                        class="numeric flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-800 text-base font-semibold text-white"
                         aria-hidden="true"
                     >{{ step.n }}</span>
                     <div class="min-w-0">
@@ -127,8 +138,11 @@ function waLink(text) {
 
         <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             <UiCard v-for="item in BENEFITS" :key="item.title">
+                <!-- Kotak ikon memakai tinta, bukan krem muda: di atas kartu
+                     putih bidang krem nyaris tidak terlihat sehingga ikonnya
+                     terbaca melayang tanpa penampung. -->
                 <span
-                    class="flex size-10 items-center justify-center rounded-md bg-sage-50 text-sage-700"
+                    class="flex size-10 items-center justify-center rounded-md bg-brand-800 text-brass-300"
                     aria-hidden="true"
                 >
                     <component :is="item.icon" class="size-5" stroke-width="1.75" />
@@ -176,13 +190,13 @@ function waLink(text) {
                 <h3 class="text-h3">{{ pkg.name }}</h3>
                 <!-- Harga memakai angka sans tabular: kolom "Rp" sejajar antar
                      kartu, dan tingginya tidak naik-turun seperti serif. -->
-                <p class="numeric mt-3 text-[1.75rem]/[1.1] font-semibold text-sage-700">{{ rupiah(pkg.price) }}</p>
+                <p class="numeric mt-3 text-[1.75rem]/[1.1] font-semibold text-brand-700">{{ rupiah(pkg.price) }}</p>
                 <p class="mt-1.5 text-sm text-neutral-600">Aktif {{ pkg.duration_days }} hari</p>
             </UiCard>
         </div>
     </section>
 
-    <section class="border-y border-neutral-200 bg-neutral-100">
+    <section class="border-b border-neutral-200 bg-neutral-100">
         <div class="section-y mx-auto max-w-(--container-prose) px-5 md:px-8">
             <p class="eyebrow">FAQ</p>
             <h2 class="mt-2 text-h2">Pertanyaan yang sering masuk</h2>
@@ -192,7 +206,7 @@ function waLink(text) {
                     <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-neutral-900 marker:hidden">
                         {{ item.q }}
                         <Plus
-                            class="size-5 shrink-0 text-sage-600 transition-transform duration-[120ms] group-open:rotate-45"
+                            class="size-5 shrink-0 text-brand-600 transition-transform duration-[120ms] group-open:rotate-45"
                             aria-hidden="true"
                         />
                     </summary>
@@ -203,7 +217,7 @@ function waLink(text) {
     </section>
 
     <section class="section-y mx-auto max-w-(--container-page) px-5 text-center md:px-8">
-        <div class="rule-gold mx-auto max-w-[12rem]" aria-hidden="true" />
+        <div class="rule-brass mx-auto max-w-[12rem]" aria-hidden="true" />
         <h2 class="mt-8 font-display text-h1">Acaranya sekali seumur hidup. Undangannya jangan asal.</h2>
         <p class="mx-auto mt-4 max-w-xl text-body-lg text-neutral-600">
             Ceritakan rencana acara Anda, kami bantu pilihkan temanya.

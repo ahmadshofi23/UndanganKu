@@ -26,7 +26,7 @@ const model = defineModel({ type: [String, Number], default: '' });
             :aria-pressed="model === option.value"
             class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-sm px-3.5 text-sm font-medium transition-colors duration-[120ms]"
             :class="model === option.value
-                ? 'bg-white text-sage-700 shadow-sm'
+                ? 'bg-white text-brand-700 shadow-sm'
                 : 'text-neutral-600 hover:text-neutral-900'"
             @click="model = option.value"
         >

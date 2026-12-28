@@ -90,12 +90,11 @@ enum OrderStatus: string
     {
         return match ($this) {
             self::Inquiry => 'info',
-            self::Paid, self::Approved => 'success',
+            self::Paid, self::Approved, self::Published => 'success',
             self::WaitingData => 'warning',
-            self::DataReceived => 'sage',
-            self::InProgress => 'sage-dark',
-            self::InReview => 'gold',
-            self::Published => 'sage-darkest',
+            self::DataReceived => 'brand',
+            self::InProgress => 'brand-dark',
+            self::InReview => 'brass',
             self::Expired, self::Archived => 'neutral',
             self::Cancelled => 'danger',
         };

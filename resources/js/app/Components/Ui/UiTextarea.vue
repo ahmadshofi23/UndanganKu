@@ -25,7 +25,7 @@ const used = computed(() => (model.value ?? '').length);
             :maxlength="maxlength"
             :aria-invalid="error ? 'true' : undefined"
             class="w-full rounded-md bg-white px-3 py-2.5 text-base text-neutral-800 ring-1 ring-inset focus:outline-none"
-            :class="error ? 'ring-danger' : 'ring-neutral-200 focus:ring-sage-500'"
+            :class="error ? 'ring-danger' : 'ring-neutral-200 focus:ring-brand-800'"
         />
 
         <div class="flex justify-between gap-3">
@@ -33,7 +33,7 @@ const used = computed(() => (model.value ?? '').length);
             <p v-else-if="hint" class="text-sm text-neutral-600">{{ hint }}</p>
             <span v-else />
             <!-- Penghitung karakter hanya bila ada batas (dokumen 05 §5). -->
-            <span v-if="maxlength" class="tabular shrink-0 text-sm text-neutral-400">{{ used }}/{{ maxlength }}</span>
+            <span v-if="maxlength" class="tabular shrink-0 text-sm text-neutral-600">{{ used }}/{{ maxlength }}</span>
         </div>
     </div>
 </template>

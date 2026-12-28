@@ -19,10 +19,10 @@ defineProps({
     <div class="flex min-h-dvh flex-col items-center justify-center bg-neutral-50 px-5 py-12">
         <div class="w-full" :class="width">
             <div class="text-center">
-                <p class="font-display text-h2 text-sage-900">
-                    Undangan<span class="text-gold-700">Ku</span>
+                <p class="font-display text-h2 text-brand-900">
+                    Undangan<span class="text-brass-700">Ku</span>
                 </p>
-                <div class="rule-gold mx-auto mt-4 max-w-[5rem]" aria-hidden="true" />
+                <div class="rule-brass mx-auto mt-4 max-w-[5rem]" aria-hidden="true" />
                 <h1 class="mt-5 text-h3">{{ title }}</h1>
                 <p v-if="subtitle" class="mt-1.5 text-sm text-neutral-600">{{ subtitle }}</p>
             </div>

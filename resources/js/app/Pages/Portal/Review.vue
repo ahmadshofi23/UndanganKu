@@ -69,7 +69,7 @@ function approve() {
         <header class="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
             <div class="mx-auto flex max-w-(--container-page) flex-wrap items-center justify-between gap-3 px-5 py-3.5 md:px-8">
                 <div>
-                    <p class="font-display text-h3 text-sage-900">Undangan<span class="text-gold-700">Ku</span></p>
+                    <p class="font-display text-h3 text-brand-900">Undangan<span class="text-brass-700">Ku</span></p>
                     <p class="text-sm text-neutral-600">
                         Review undangan {{ couple }}
                         <span v-if="code" class="tabular font-mono"> · {{ code }}</span>

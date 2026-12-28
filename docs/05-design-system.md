@@ -1,7 +1,14 @@
 # 05 — Design System
 
-Arah: **elegan hangat.** Krem, sage, emas lembut. Serif klasik untuk judul,
-sans bersih untuk teks. Premium tanpa ramai.
+Arah: **elegan hangat.** Kertas krem, tinta, kuningan. Serif klasik untuk
+judul, sans bersih untuk teks. Premium tanpa ramai.
+
+Warna utamanya **tinta**, bukan warna merek yang mencolok. Alasannya ada di
+§1 — ringkasnya: di produk yang isinya pekerjaan orang (pesanan, tamu,
+tenggat), warna harus dihemat supaya ia masih berarti ketika dipakai untuk
+status. Palet lama memakai hijau zaitun setengah terang sebagai warna utama,
+jadi setiap tombol dan setiap tanda aktif berwarna, dan tidak ada satu pun
+dari warna itu yang membawa informasi.
 
 Satu catatan penting: design system ini berlaku untuk **etalase dan dashboard**.
 Tema undangan punya tokennya sendiri yang datang dari database (dokumen 07) dan
@@ -16,63 +23,126 @@ berbeda.
 
 | Token | Hex | Pemakaian |
 |---|---|---|
-| `--brand-sage-50` | `#F4F6F1` | Latar blok lembut |
-| `--brand-sage-100` | `#E6EBDF` | Garis pemisah, chip |
-| `--brand-sage-300` | `#BCC9AC` | Aksen pasif, ikon sekunder |
-| `--brand-sage-500` | `#8A9A5B` | **Warna utama** — tombol, tautan aktif |
-| `--brand-sage-700` | `#5F6C3C` | Hover, teks di atas latar terang |
-| `--brand-sage-900` | `#39421F` | Judul tebal |
-| `--brand-gold-300` | `#E3CE93` | Garis ornamen |
-| `--brand-gold-500` | `#C9A227` | **Aksen** — badge premium, highlight |
-| `--brand-gold-700` | `#9A7B18` | Hover aksen |
+| `--color-brand-50` | `#F6F4F1` | Latar hover tombol ghost |
+| `--color-brand-100` | `#E9E5DF` | Chip, avatar, latar sangat lembut |
+| `--color-brand-200` | `#D2CBC1` | **Teks di atas bidang tinta** (11,2:1) |
+| `--color-brand-300` | `#A69C8F` | Teks sekunder di atas tinta (6,6:1), ikon nonaktif |
+| `--color-brand-500` | `#4A423A` | Ikon dan teks tenang |
+| `--color-brand-700` | `#262019` | Hover tombol utama, teks aksen |
+| `--color-brand-800` | `#1A1613` | **Warna utama** — tombol, sidebar, hero, kaki halaman |
+| `--color-brand-900` | `#100D0B` | Ditekan, tanda halaman aktif di sidebar |
+
+| Token | Hex | Pemakaian |
+|---|---|---|
+| `--color-brass-200` | `#E4D2A8` | Inisial avatar di atas tinta |
+| `--color-brass-300` | `#D4B878` | Garis ornamen, ikon dan eyebrow **di atas tinta** |
+| `--color-brass-500` | `#A8803A` | Penanda halaman aktif (garis bawah, garis kiri) |
+| `--color-brass-600` | `#96722F` | Cincin fokus, ikon di atas kertas (4,4:1 — di atas ambang 3:1 untuk grafis) |
+| `--color-brass-700` | `#7A5C24` | **Teks aksen** di atas kertas (6,0:1) — eyebrow, tingkat Exclusive |
+
+Kuningan dipakai **hemat**: garis rambut, eyebrow, penanda aktif, tingkat
+tertinggi. Begitu ia mengisi bidang besar ia langsung terbaca sebagai emas
+plastik, dan itu yang membuat palet lama terasa murah meski hex-nya sendiri
+tidak salah.
 
 ### Netral hangat
 
 | Token | Hex | Pemakaian |
 |---|---|---|
-| `--neutral-0` | `#FFFFFF` | Kartu |
-| `--neutral-50` | `#FAF7F2` | **Latar halaman** (krem, bukan putih) |
-| `--neutral-100` | `#F2EDE4` | Latar blok alternatif |
-| `--neutral-200` | `#E5DDD0` | Garis |
-| `--neutral-400` | `#B3A897` | Teks nonaktif, placeholder |
-| `--neutral-600` | `#7A736B` | Teks sekunder |
-| `--neutral-800` | `#403A33` | Teks utama |
-| `--neutral-900` | `#2E2A26` | Judul |
+| `--color-neutral-0` | `#FFFFFF` | Kartu |
+| `--color-neutral-50` | `#FBF9F5` | **Latar halaman** (kertas krem, bukan putih) |
+| `--color-neutral-100` | `#F4F1EA` | Blok alternatif, kepala tabel |
+| `--color-neutral-200` | `#E4DED3` | **Tepi kartu** |
+| `--color-neutral-300` | `#CDC4B6` | Tepi tombol secondary, tepi input |
+| `--color-neutral-400` | `#A79C8C` | **Hanya** keadaan nonaktif dan placeholder |
+| `--color-neutral-600` | `#6F665B` | Teks sekunder (5,4:1) |
+| `--color-neutral-800` | `#3A342D` | Teks utama |
+| `--color-neutral-900` | `#241F1A` | Judul (15,9:1) |
+| `--color-line` | `#ECE7DD` | **Pemisah di dalam kartu dan antar baris tabel** |
+
+`--color-line` sengaja lebih muda dari `--color-neutral-200`. Tepi luar harus
+lebih tegas daripada pemisah dalam; kalau keduanya setebal dan sepekat itu,
+kartu berisi daftar terbaca sebagai tabel kosong.
+
+`--color-neutral-400` **tidak boleh** dipakai untuk teks yang membawa
+informasi. Di atas kertas ia hanya 2,4:1, di bawah ambang AA mana pun.
 
 ### Semantik
 
-| Token | Hex | Pemakaian |
-|---|---|---|
-| `--success` | `#4A7C59` | Lunas, hadir, terbit |
-| `--warning` | `#B8862B` | Menunggu data, akan kedaluwarsa |
-| `--danger` | `#9B3B2F` | Batal, gagal, hapus |
-| `--info` | `#4A6D7C` | Netral informatif |
+| Token | Hex | Kontras di atas putih | Pemakaian |
+|---|---|---|---|
+| `--color-success` | `#3F6B4A` | 6,1:1 | Lunas, hadir, terbit |
+| `--color-warning` | `#8A6418` | 5,4:1 | Menunggu data, akan kedaluwarsa |
+| `--color-danger` | `#8F3324` | 7,9:1 | Batal, gagal, hapus |
+| `--color-info` | `#3C5C6B` | 7,2:1 | Netral informatif |
 
-Setiap warna semantik punya pasangan `-bg` (tint 8%) dan `-border` (tint 24%)
-untuk badge dan alert.
+Keempatnya sudah lolos AA sebagai teks biasa, jadi badge boleh memakai
+warnanya langsung tanpa perlu nada kedua yang lebih gelap.
 
 ### Aturan kontras
 
-Teks utama di atas `--neutral-50` → rasio 11,8:1. Tombol `--brand-sage-500`
-dengan teks putih → 4,6:1, lolos AA untuk teks ≥ 16 px dan tombol. **Jangan**
-memakai `--brand-gold-500` untuk teks kecil di atas latar terang (2,8:1) —
-emas hanya untuk garis, ikon besar, dan latar badge.
+| Pasangan | Rasio | Status |
+|---|---|---|
+| `neutral-900` di atas `neutral-50` | 15,9:1 | AAA |
+| `neutral-600` di atas `neutral-50` | 5,4:1 | AA |
+| Teks putih di atas `brand-800` (tombol utama) | **18,0:1** | AAA |
+| `brand-200` di atas `brand-800` (teks sidebar) | 11,2:1 | AAA |
+| `brand-300` di atas `brand-800` (teks sekunder sidebar) | 6,6:1 | AA |
+| `brass-700` di atas `neutral-50` | 6,0:1 | AA |
+| `brass-600` di atas putih | 4,4:1 | Hanya ikon dan ornamen (ambang grafis 3:1) |
+
+Sebagai pembanding: warna utama lama (`#8A9A5B`) dengan teks putih hanya
+**3,1:1**. Versi dokumen ini sebelumnya menulis 4,6:1, dan angka itu salah —
+tombol utama lama tidak pernah lolos AA untuk teks biasa, dan hanya lewat
+tipis untuk teks besar. Itu salah satu alasan palet diganti, bukan hanya
+soal selera.
+
+**Jangan** memakai kuningan untuk teks kecil di atas kertas selain
+`brass-700`. Kuningan yang lebih muda hanya untuk garis, ikon, dan teks di
+atas tinta.
+
+### Bidang tinta
+
+Satu kelas, `.surface-ink`, dan pendampingnya `.surface-ink-texture` (dua
+gradien radial sangat lembut, bukan gambar). Dipakai pada:
+
+- bilah atas dan kaki halaman etalase,
+- hero beranda,
+- sidebar admin dan bilah atas admin di ponsel.
+
+Alasannya bukan hiasan. Halaman yang seluruhnya kartu putih di atas krem
+tidak punya satu pun titik gelap, jadi tidak ada yang menahan komposisinya
+dan layarnya terbaca sebagai draf. Satu bidang gelap yang konsisten memberi
+halaman jangkar sekaligus memisahkan cangkang dari isi tanpa perlu garis.
+
+Di atas tinta **hierarki tombol dibalik**: yang utama justru yang paling
+terang (`variant="inverse"`, isian putih), pendampingnya `ghost-inverse`.
+Tombol `primary` biasa isinya tinta, jadi di atas tinta ia hilang.
 
 ### Status pesanan → warna
 
-| Status | Token |
-|---|---|
-| inquiry | `--info` |
-| paid | `--success` |
-| waiting_data | `--warning` |
-| data_received | `--brand-sage-500` |
-| in_progress | `--brand-sage-700` |
-| in_review | `--brand-gold-500` |
-| approved | `--success` |
-| published | `--brand-sage-900` |
-| expired | `--neutral-400` |
-| cancelled | `--danger` |
-| archived | `--neutral-400` |
+Nama warna di tabel ini adalah yang dikirim `OrderStatus::color()` dan
+diterjemahkan ke nada `UiBadge` oleh `COLOR_TONE` di `Lib/tone.js`.
+
+Enum mengirim **nama nada**, bukan nama palet, untuk status yang punya arti
+semantik. Dulu `published` dikirim sebagai `sage-darkest` (nama palet),
+dipetakan ke nada sage di dasbor, padahal `ORDER_TONE` memetakan status yang
+sama ke success di halaman cek pesanan — jadi pesanan terbit tampil hijau ke
+customer dan gelap ke admin.
+
+| Status | Nama dari server | Nada badge |
+|---|---|---|
+| inquiry | `info` | info |
+| paid | `success` | success |
+| waiting_data | `warning` | warning |
+| data_received | `brand` | brand |
+| in_progress | `brand-dark` | brand |
+| in_review | `brass` | brass |
+| approved | `success` | success |
+| published | `success` | success |
+| expired | `neutral` | neutral |
+| cancelled | `danger` | danger |
+| archived | `neutral` | neutral |
 
 ---
 
@@ -93,9 +163,9 @@ seluruh etalase.
 
 | Token | Ukuran | Line height | Pemakaian |
 |---|---|---|---|
-| `text-display` | 3.00 / 2.25 (mobile) | 1.1 | Hero |
-| `text-h1` | 2.25 / 1.875 | 1.15 | Judul halaman |
-| `text-h2` | 1.75 / 1.5 | 1.2 | Judul section |
+| `text-display` | 4.00 / 2.50 (mobile) | 1.05 | Hero |
+| `text-h1` | 2.625 / 2.00 | 1.1 | Judul halaman |
+| `text-h2` | 2.00 / 1.625 | 1.2 | Judul section |
 | `text-h3` | 1.375 | 1.3 | Judul kartu — **Inter 600**, bukan serif |
 | `text-h4` | 1.0625 | 1.4 | Judul kartu padat di dasbor — Inter 600 |
 | `text-body-lg` | 1.125 | 1.6 | Paragraf pengantar |
@@ -113,7 +183,10 @@ jadi tipis dan lembek, dan di dasbor yang padat ia membuat judul kartu
 terbaca seperti kutipan, bukan label. Serif disimpan untuk `h1`/`h2`, tempat
 ukurannya cukup besar untuk memberi kesan hangat yang kita cari.
 
-Judul display memakai `letter-spacing: -0.015em`; teks kecil `+0.01em`.
+Ukuran display dinaikkan dari 48 px ke 64 px dan tracking-nya dipertajam ke
+`-0.025em`. Serif pada 48 px masih terbaca seperti badan teks yang kebesaran;
+di 64 px dengan tracking rapat ia baru terbaca sebagai judul. Judul lain:
+`h1` `-0.02em`, `h2` `-0.015em`; teks kecil `+0.01em`, eyebrow `+0.12em`.
 Nomor rekening dan kode pesanan memakai `font-variant-numeric: tabular-nums`
 (utilitas `.tabular`).
 
@@ -134,17 +207,30 @@ sudah mencakup ukuran mobile dan desktop. Halaman **tidak boleh** lagi menulis
 12=48, 16=64, 20=80, 24=96`. Jarak antar section halaman: 64 px (mobile) /
 96 px (desktop).
 
-**Radius:** `sm=6px`, `md=10px`, `lg=16px`, `xl=24px`, `full=9999px`.
+**Radius:** `sm=4px`, `md=6px`, `lg=10px`, `xl=16px`, `full=9999px`.
 Kartu memakai `lg`, tombol `md`, input `md`, avatar `full`.
 
-**Bayangan** — lembut dan hangat, bukan abu-abu netral:
+Sudutnya sengaja diperkecil dari versi lama (6/10/16/24). Sudut besar pada
+kartu kecil membuat tepinya terlihat lembek, dan undangan cetak yang bagus
+justru potongannya tajam.
+
+**Bayangan** — hangat, nyaris rata, dan selalu **dua lapis**: satu lapis
+rapat untuk tepi, satu lapis lebar untuk jarak. Satu lapis saja selalu
+terbaca sebagai kabut abu-abu di bawah kotak.
 
 ```css
---shadow-sm: 0 1px 2px rgba(46,42,38,.06);
---shadow-md: 0 4px 12px rgba(46,42,38,.08);
---shadow-lg: 0 12px 32px rgba(46,42,38,.10);
---shadow-focus: 0 0 0 3px rgba(138,154,91,.35);
+--shadow-sm: 0 1px 1px rgb(26 22 19 / .04), 0 1px 2px rgb(26 22 19 / .06);
+--shadow-md: 0 2px 4px rgb(26 22 19 / .04), 0 8px 16px -4px rgb(26 22 19 / .08);
+--shadow-lg: 0 4px 8px rgb(26 22 19 / .04), 0 24px 48px -12px rgb(26 22 19 / .14);
 ```
+
+Hierarki kedalaman dibangun dari **garis**, bukan bayangan: tepi kartu
+`neutral-200`, pemisah dalam `--color-line`. Bayangan hanya untuk benda yang
+benar-benar mengambang (dialog, kartu yang sedang di-hover, toast).
+
+Cincin fokus memakai `brass-600`, bukan warna utama. Tinta tidak terlihat di
+atas sidebar gelap dan tombol utama; kuningan adalah satu-satunya warna yang
+kontras di atas kertas maupun tinta.
 
 ---
 
@@ -196,7 +282,7 @@ per halaman.
 
 | Komponen | Varian | Catatan |
 |---|---|---|
-| `UiButton` | primary, secondary, ghost, subtle, danger · sm/md/lg · `block`, `icon` | Satu primary per layar. Punya state `loading` yang mengunci klik ganda |
+| `UiButton` | primary, secondary, ghost, subtle, danger, **inverse**, **ghost-inverse** · sm/md/lg · `block`, `icon` | Satu primary per layar. `inverse`/`ghost-inverse` hanya di atas `.surface-ink`. Hover `primary` sengaja lebih *terang*: tinta sudah hampir hitam, digelapkan lagi tidak terlihat. Punya state `loading` yang mengunci klik ganda |
 | `UiInput` | text, email, tel, number | Label di atas, pesan error di bawah, bukan placeholder sebagai label |
 | `UiSearchInput` | — | Kolom cari untuk toolbar: label disembunyikan, ada tombol kosongkan |
 | `UiTextarea` | — | Penghitung karakter bila ada batas |
@@ -223,9 +309,9 @@ per halaman.
 
 | Layout | Dipakai oleh | Catatan |
 |---|---|---|
-| `AdminLayout` | `Pages/Admin/*` | Sidebar tetap di ≥1024 px, laci di bawah itu. "Keluar" dipisah di kaki sidebar, jauh dari tautan yang sering diklik |
-| `PublicLayout` | `Pages/Public/*` | Header lengket, halaman aktif ditandai garis emas, kaki tiga kolom |
-| `AuthLayout` | `Pages/Auth/*` (kecuali `TwoFactorManage`) | Logo, garis emas, judul, kartu. Sengaja tanpa navigasi |
+| `AdminLayout` | `Pages/Admin/*` | Sidebar **bidang tinta**, tetap di ≥1024 px, laci di bawah itu. Halaman aktif ditandai latar lebih pekat **dan** garis kiri kuningan. "Keluar" dipisah di kaki sidebar, jauh dari tautan yang sering diklik |
+| `PublicLayout` | `Pages/Public/*` | Header lengket **bidang tinta**, halaman aktif ditandai garis bawah kuningan, kaki tiga kolom juga bidang tinta |
+| `AuthLayout` | `Pages/Auth/*` (kecuali `TwoFactorManage`) | Logo, garis kuningan, judul, kartu. Sengaja tanpa navigasi |
 
 Portal customer (`Pages/Portal/*`) sengaja tanpa layout bersama: ia tidak boleh
 menampilkan navigasi etalase maupun admin di tengah pengisian.
@@ -242,7 +328,7 @@ menampilkan navigasi etalase maupun admin di tengah pengisian.
 ### Aturan state
 
 Setiap komponen interaktif wajib punya lima keadaan: default, hover, focus
-(ring `--shadow-focus`), active, disabled. Tidak boleh hanya mengandalkan warna
+(outline `brass-600`, offset 2 px), active, disabled. Tidak boleh hanya mengandalkan warna
 untuk membedakan — tambahkan ikon atau teks.
 
 ### Aturan kosong & muat
@@ -259,6 +345,9 @@ diberi `aria-hidden`; ikon yang berdiri sendiri sebagai tombol wajib punya
 `aria-label` dan kotak sentuh 44×44 px.
 
 Satu set ikon saja, dan satu gaya (outline) untuk seluruh etalase dan dasbor.
+Kotak penampung ikon memakai **tinta** (`bg-brand-800` + ikon `brass-300`),
+bukan krem muda: di atas kartu putih bidang krem nyaris tidak terlihat
+sehingga ikonnya terbaca melayang tanpa penampung.
 **Emoji tidak pernah dipakai sebagai ikon** — termasuk `✓` dan `—` di daftar
 fitur paket, yang sekarang memakai `Check` dan `Minus`.
 
@@ -293,14 +382,23 @@ menyisakan opacity, di etalase maupun di halaman undangan.
 
 ## 9. Nada visual etalase
 
-- Latar krem `--neutral-50`, bukan putih murni. Ini yang memberi kesan hangat.
-- Garis tipis `--neutral-200`, bukan bayangan tebal, untuk memisahkan blok.
+- Latar kertas `--color-neutral-50`, bukan putih murni. Ini yang memberi kesan
+  hangat.
+- Setiap halaman punya **titik gelap**: bilah atas dan kaki halaman di
+  etalase, sidebar di admin. Halaman yang seluruhnya krem dan putih tidak
+  punya jangkar dan terbaca sebagai draf.
+- Garis tipis, bukan bayangan tebal, untuk memisahkan blok: `neutral-200` di
+  tepi, `--color-line` di dalam.
 - Foto undangan ditampilkan dalam bingkai HP (`UiPhoneFrame`) agar pengunjung
   langsung paham produknya dilihat di ponsel.
-- Ornamen emas hanya sebagai garis pemisah tipis atau sudut kartu, tidak pernah
-  sebagai blok penuh.
-- Satu aksi utama per layar. Tombol primary tidak muncul dua kali berdampingan;
-  aksi pendamping memakai `secondary`, aksi tersier `ghost`.
+- Ornamen kuningan hanya sebagai garis pemisah tipis, eyebrow, atau penanda
+  aktif — tidak pernah sebagai blok penuh.
+- Satu aksi utama per layar. Tombol primary tidak muncul dua kali
+  berdampingan; aksi pendamping memakai `secondary`, aksi tersier `ghost`.
 - Label kecil di atas judul section memakai utilitas `.eyebrow`; garis ornamen
-  emas memakai `.rule-gold`. Keduanya ada di `@layer components`, bukan ditulis
-  ulang per halaman.
+  memakai `.rule-brass`; bidang gelap memakai `.surface-ink`. Semuanya ada di
+  `@layer components`, bukan ditulis ulang per halaman.
+- Di kartu harga, **angkanya** yang besar, nama paketnya jadi `.eyebrow`.
+  Yang dibandingkan orang adalah harganya; nama paket hanya label. Versi lama
+  menulis nama paket sebagai `h2` sehingga ia ikut mendapat Cormorant pada
+  22 px — persis kasus yang dilarang §2.

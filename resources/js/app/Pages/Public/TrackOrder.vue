@@ -121,7 +121,7 @@ function submit() {
                         <span
                             class="relative mt-1.5 size-[11px] shrink-0 rounded-full border-2"
                             :class="i === order.timeline.length - 1
-                                ? 'border-sage-600 bg-sage-600'
+                                ? 'border-brand-700 bg-brand-700'
                                 : 'border-neutral-200 bg-neutral-0'"
                             aria-hidden="true"
                         />

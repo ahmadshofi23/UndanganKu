@@ -61,7 +61,7 @@ function orderUrl(packageSlug = null) {
             <div class="mt-8 grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <UiCard v-for="pkg in packages" :key="pkg.slug" class="flex h-full flex-col">
                     <h3 class="text-h3">{{ pkg.name }}</h3>
-                    <p class="numeric mt-3 text-[1.75rem]/[1.1] font-semibold text-sage-700">{{ rupiah(pkg.price) }}</p>
+                    <p class="numeric mt-3 text-[1.75rem]/[1.1] font-semibold text-brand-700">{{ rupiah(pkg.price) }}</p>
                     <ul class="mt-4 flex flex-col gap-1.5 border-t border-neutral-200 pt-4 text-sm text-neutral-600">
                         <li>Aktif <span class="tabular">{{ pkg.duration_days }}</span> hari</li>
                         <li>Maksimal <span class="tabular">{{ pkg.max_photos }}</span> foto</li>

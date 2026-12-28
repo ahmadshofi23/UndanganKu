@@ -35,7 +35,7 @@ async function copy() {
             <button
                 type="button"
                 class="min-h-11 shrink-0 rounded-md px-4 text-sm font-medium ring-1 ring-inset transition-colors duration-[120ms]"
-                :class="copied ? 'bg-success/10 text-success ring-success/25' : 'text-sage-700 ring-neutral-200 hover:bg-sage-50'"
+                :class="copied ? 'bg-success/10 text-success ring-success/25' : 'text-brand-700 ring-neutral-200 hover:bg-brand-50'"
                 @click="copy"
             >
                 {{ copied ? 'Tersalin ✓' : 'Salin' }}

@@ -25,19 +25,27 @@ defineProps({
 
         <div class="mt-10 grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
             <UiCard v-for="pkg in packages" :key="pkg.slug" padding="lg" class="flex h-full flex-col">
-                <div class="flex items-start justify-between gap-3">
-                    <h2 class="text-h3">{{ pkg.name }}</h2>
-                    <UiBadge tone="sage">Tema {{ TIER_LABEL[pkg.theme_tier] ?? pkg.theme_tier }}</UiBadge>
+                <!--
+                    Nama paket jadi label kecil, harganya yang besar. Dulu
+                    namanya `h2` sehingga ikut mendapat Cormorant dari aturan
+                    dasar, dan serif pada 22 px justru terbaca lembek — persis
+                    kasus yang dilarang dokumen 05 §2. Lagi pula di kartu
+                    harga yang dibandingkan orang adalah angkanya, bukan
+                    namanya.
+                -->
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="eyebrow">{{ pkg.name }}</h2>
+                    <UiBadge tone="brand">Tema {{ TIER_LABEL[pkg.theme_tier] ?? pkg.theme_tier }}</UiBadge>
                 </div>
 
-                <p class="numeric mt-4 text-[2rem]/[1.1] font-semibold text-sage-700">{{ rupiah(pkg.price) }}</p>
+                <p class="numeric mt-3 text-[2.25rem]/[1.05] font-semibold text-brand-900">{{ rupiah(pkg.price) }}</p>
 
                 <!--
                     Batas paket dipisah dari daftar fitur: angka ("5 revisi")
                     dan fitur ya/tidak ("Galeri foto") adalah dua jenis
                     informasi, dan mencampurnya membuat daftar sulit dibaca.
                 -->
-                <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-neutral-200 pt-5 text-sm">
+                <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-line pt-5 text-sm">
                     <div>
                         <dt class="text-neutral-600">Masa aktif</dt>
                         <dd class="tabular font-medium text-neutral-900">{{ pkg.duration_days }} hari</dd>
@@ -58,7 +66,7 @@ defineProps({
                     </div>
                 </dl>
 
-                <ul class="mt-5 flex flex-col gap-2.5 border-t border-neutral-200 pt-5 text-sm">
+                <ul class="mt-5 flex flex-col gap-2.5 border-t border-line pt-5 text-sm">
                     <li
                         v-for="feature in pkg.features"
                         :key="feature.key"

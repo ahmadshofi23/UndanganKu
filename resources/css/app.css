@@ -23,70 +23,122 @@
     --font-script: 'Great Vibes', cursive;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-    --color-sage-50: #f4f6f1;
-    --color-sage-100: #e6ebdf;
-    --color-sage-200: #d4dcc6;
-    --color-sage-300: #bcc9ac;
-    --color-sage-500: #8a9a5b;
-    --color-sage-600: #74854a;
-    --color-sage-700: #5f6c3c;
-    --color-sage-900: #39421f;
+    /*
+     * Warna utama: tinta. Nyaris hitam tapi hangat — dasarnya coklat, bukan
+     * biru, supaya menyatu dengan kertas krem di bawahnya.
+     *
+     * Palet lama memakai sage (#8A9A5B) sebagai warna utama. Hijau zaitun
+     * setengah terang itu masalahnya ada dua: ia mengisi setiap tombol dan
+     * setiap tanda aktif sehingga layar penuh warna yang tidak membawa
+     * informasi apa-apa, dan pada nada setengah begitu ia cuma lolos
+     * kontras untuk teks besar (3.6:1), jadi teks putih di atasnya selalu
+     * di ambang. Tinta menyelesaikan keduanya: 15.8:1, dan karena ia netral
+     * ia tidak bersaing dengan warna status.
+     */
+    --color-brand-50: #f6f4f1;
+    --color-brand-100: #e9e5df;
+    --color-brand-200: #d2cbc1;
+    --color-brand-300: #a69c8f;
+    --color-brand-500: #4a423a;
+    --color-brand-600: #342d27;
+    --color-brand-700: #262019;
+    --color-brand-800: #1a1613;
+    --color-brand-900: #100d0b;
 
-    --color-gold-300: #e3ce93;
-    --color-gold-500: #c9a227;
-    --color-gold-700: #9a7b18;
+    /*
+     * Aksen: kuningan. Dipakai hemat — garis rambut, eyebrow, tingkat
+     * Exclusive. Begitu kuningan mengisi bidang besar ia langsung terlihat
+     * seperti emas plastik, dan itu yang membuat palet lama terasa murah.
+     *
+     * 700 untuk teks (6.2:1), 600 untuk ikon dan ornamen (4.4:1, di atas
+     * ambang 3:1 untuk elemen grafis).
+     */
+    --color-brass-50: #faf6ed;
+    --color-brass-100: #f2e9d4;
+    --color-brass-200: #e4d2a8;
+    --color-brass-300: #d4b878;
+    --color-brass-500: #a8803a;
+    --color-brass-600: #96722f;
+    --color-brass-700: #7a5c24;
 
-    /* Netral hangat — latar halaman krem, bukan putih murni. */
+    /* Netral hangat — latar halaman kertas krem, bukan putih murni. */
     --color-neutral-0: #ffffff;
-    --color-neutral-50: #faf7f2;
-    --color-neutral-100: #f2ede4;
-    --color-neutral-200: #e5ddd0;
-    --color-neutral-300: #d4c9b8;
-    --color-neutral-400: #b3a897;
-    --color-neutral-600: #7a736b;
-    --color-neutral-700: #5c5650;
-    --color-neutral-800: #403a33;
-    --color-neutral-900: #2e2a26;
+    --color-neutral-50: #fbf9f5;
+    --color-neutral-100: #f4f1ea;
+    --color-neutral-200: #e4ded3;
+    --color-neutral-300: #cdc4b6;
+    --color-neutral-400: #a79c8c;
+    --color-neutral-500: #8a8073;
+    --color-neutral-600: #6f665b;
+    --color-neutral-700: #544c43;
+    --color-neutral-800: #3a342d;
+    --color-neutral-900: #241f1a;
 
-    --color-success: #4a7c59;
-    --color-warning: #b8862b;
-    --color-danger: #9b3b2f;
-    --color-info: #4a6d7c;
+    /*
+     * Garis rambut untuk pemisah di DALAM kartu. Sengaja lebih muda dari
+     * neutral-200 yang dipakai untuk tepi kartu: tepi luar harus lebih
+     * tegas dari pemisah dalam, kalau sama tebalnya kartu terlihat seperti
+     * tabel kosong.
+     */
+    --color-line: #ece7dd;
 
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 16px;
-    --radius-xl: 24px;
+    /*
+     * Status. Semua dipertua sampai lolos AA sebagai teks di atas putih,
+     * supaya badge boleh memakai warnanya langsung tanpa perlu nada kedua.
+     */
+    --color-success: #3f6b4a;
+    --color-warning: #8a6418;
+    --color-danger: #8f3324;
+    --color-info: #3c5c6b;
 
-    /* Bayangan hangat, bukan abu-abu netral. */
-    --shadow-sm: 0 1px 2px rgb(46 42 38 / 0.06);
-    --shadow-md: 0 4px 12px rgb(46 42 38 / 0.08);
-    --shadow-lg: 0 12px 32px rgb(46 42 38 / 0.1);
+    /*
+     * Sudut sengaja diperkecil dari versi lama (6/10/16/24). Sudut besar
+     * pada kartu kecil membuat tepinya terlihat lembek; cetakan undangan
+     * yang bagus justru potongannya tajam.
+     */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 10px;
+    --radius-xl: 16px;
+
+    /*
+     * Bayangan hangat dan nyaris rata. Dua lapis: satu lapis rapat untuk
+     * tepi, satu lapis lebar untuk jarak. Satu lapis saja selalu terlihat
+     * seperti kabut abu-abu di bawah kotak.
+     */
+    --shadow-sm: 0 1px 1px rgb(26 22 19 / 0.04), 0 1px 2px rgb(26 22 19 / 0.06);
+    --shadow-md: 0 2px 4px rgb(26 22 19 / 0.04), 0 8px 16px -4px rgb(26 22 19 / 0.08);
+    --shadow-lg: 0 4px 8px rgb(26 22 19 / 0.04), 0 24px 48px -12px rgb(26 22 19 / 0.14);
 
     /*
      * Judul memakai clamp supaya satu token saja cukup untuk mobile dan
      * desktop. Sebelumnya tiap halaman menulis ulang `text-[2.25rem] md:text-display`
      * sendiri-sendiri, dan itu sumber utama ukuran judul yang tidak seragam.
+     *
+     * Ukuran display dinaikkan dari 48 px ke 64 px dan tracking-nya
+     * dipertajam. Serif pada 48 px masih terbaca seperti badan teks yang
+     * kebesaran; di 64 px dengan tracking rapat ia baru terbaca sebagai
+     * judul.
      */
-    --text-display: clamp(2.25rem, 1.55rem + 3.1vw, 3rem);
-    --text-display--line-height: 1.1;
-    --text-display--letter-spacing: -0.015em;
-    --text-h1: clamp(1.875rem, 1.53rem + 1.56vw, 2.25rem);
-    --text-h1--line-height: 1.15;
-    --text-h1--letter-spacing: -0.015em;
-    --text-h2: clamp(1.5rem, 1.27rem + 1.04vw, 1.75rem);
+    --text-display: clamp(2.5rem, 1.6rem + 4vw, 4rem);
+    --text-display--line-height: 1.05;
+    --text-display--letter-spacing: -0.025em;
+    --text-h1: clamp(2rem, 1.63rem + 1.67vw, 2.625rem);
+    --text-h1--line-height: 1.1;
+    --text-h1--letter-spacing: -0.02em;
+    --text-h2: clamp(1.625rem, 1.41rem + 0.94vw, 2rem);
     --text-h2--line-height: 1.2;
-    --text-h2--letter-spacing: -0.01em;
+    --text-h2--letter-spacing: -0.015em;
     --text-h3: 1.375rem;
     --text-h3--line-height: 1.3;
-    --text-h3--letter-spacing: -0.005em;
+    --text-h3--letter-spacing: -0.01em;
     --text-h4: 1.0625rem;
     --text-h4--line-height: 1.4;
     --text-body-lg: 1.125rem;
-    --text-body-lg--line-height: 1.6;
+    --text-body-lg--line-height: 1.65;
     --text-eyebrow: 0.75rem;
     --text-eyebrow--line-height: 1.4;
-    --text-eyebrow--letter-spacing: 0.08em;
+    --text-eyebrow--letter-spacing: 0.12em;
 
     /* Gerak (dokumen 05 §7) — satu irama untuk seluruh etalase dan dashboard. */
     --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -100,14 +152,13 @@
 }
 
 @layer base {
-    :root {
-        --shadow-focus: 0 0 0 3px rgb(138 154 91 / 0.35);
-    }
-
-    /* Fokus harus selalu terlihat (dokumen 05 §8) — tidak pernah outline:none
-     * tanpa pengganti. */
+    /*
+     * Cincin fokus memakai kuningan, bukan tinta. Tinta tidak terlihat di
+     * atas sidebar gelap dan tombol utama — satu-satunya warna yang kontras
+     * di atas kertas maupun tinta adalah aksennya.
+     */
     :focus-visible {
-        outline: 2px solid var(--color-sage-500);
+        outline: 2px solid var(--color-brass-600);
         outline-offset: 2px;
     }
 
@@ -119,6 +170,7 @@
      */
     h1, h2 {
         font-family: var(--font-display);
+        font-weight: 600;
         text-wrap: balance;
     }
 
@@ -172,7 +224,7 @@
         font-weight: 600;
         letter-spacing: var(--text-eyebrow--letter-spacing);
         text-transform: uppercase;
-        color: var(--color-sage-700);
+        color: var(--color-brass-700);
     }
 
     /*
@@ -190,16 +242,45 @@
         color: var(--color-neutral-900);
     }
 
-    /* Garis rambut emas sebagai pemisah ornamen di etalase. */
-    .rule-gold {
+    /* Garis rambut kuningan sebagai pemisah ornamen di etalase. */
+    .rule-brass {
         height: 1px;
         background: linear-gradient(
             to right,
             transparent,
-            var(--color-gold-300) 20%,
-            var(--color-gold-300) 80%,
+            var(--color-brass-300) 20%,
+            var(--color-brass-300) 80%,
             transparent
         );
+    }
+
+    /*
+     * Bidang tinta: hero etalase, sidebar admin, kaki halaman. Dipakai agar
+     * halaman punya satu titik gelap yang menahan komposisi — halaman yang
+     * seluruhnya kartu putih di atas krem tidak punya jangkar dan itu yang
+     * membuatnya terbaca sebagai draf, bukan produk.
+     */
+    .surface-ink {
+        background-color: var(--color-brand-800);
+        color: var(--color-brand-100);
+    }
+
+    .surface-ink h1,
+    .surface-ink h2,
+    .surface-ink h3,
+    .surface-ink h4 {
+        color: #ffffff;
+    }
+
+    /*
+     * Tekstur kertas yang sangat halus untuk bidang tinta. Dua gradien
+     * radial lebar, bukan gambar — biayanya nol dan ia menghilangkan kesan
+     * "kotak hitam datar".
+     */
+    .surface-ink-texture {
+        background-image:
+            radial-gradient(ellipse 80% 60% at 20% 0%, rgb(150 114 47 / 0.14), transparent 70%),
+            radial-gradient(ellipse 60% 50% at 100% 100%, rgb(150 114 47 / 0.08), transparent 70%);
     }
 }
 

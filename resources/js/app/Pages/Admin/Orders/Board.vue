@@ -154,8 +154,8 @@ const KOLOM = [
                             class="size-2 rounded-full"
                             :class="{
                                 info: 'bg-info', success: 'bg-success', warning: 'bg-warning',
-                                danger: 'bg-danger', gold: 'bg-gold-500', neutral: 'bg-neutral-400',
-                            }[toneOf(COLOR_TONE, column.color)] ?? 'bg-sage-500'"
+                                danger: 'bg-danger', brass: 'bg-brass-500', neutral: 'bg-neutral-400',
+                            }[toneOf(COLOR_TONE, column.color)] ?? 'bg-brand-800'"
                             aria-hidden="true"
                         />
                         {{ column.label }}
@@ -185,8 +185,8 @@ const KOLOM = [
 
                             <div class="mt-2.5 flex flex-wrap gap-1.5">
                                 <UiBadge>{{ card.package }}</UiBadge>
-                                <UiBadge v-if="card.theme" tone="sage">{{ card.theme }}</UiBadge>
-                                <UiBadge v-if="card.revisions_used > 0" tone="gold">Revisi {{ card.revisions_used }}×</UiBadge>
+                                <UiBadge v-if="card.theme" tone="brand">{{ card.theme }}</UiBadge>
+                                <UiBadge v-if="card.revisions_used > 0" tone="brass">Revisi {{ card.revisions_used }}×</UiBadge>
                             </div>
                         </Link>
 
@@ -194,7 +194,7 @@ const KOLOM = [
                             <label class="sr-only" :for="`move-${card.id}`">Pindahkan {{ card.code }}</label>
                             <select
                                 :id="`move-${card.id}`"
-                                class="min-h-9 w-full cursor-pointer rounded-sm bg-white px-2 text-xs text-neutral-700 ring-1 ring-inset ring-neutral-200 focus:ring-sage-500 focus:outline-none"
+                                class="min-h-9 w-full cursor-pointer rounded-sm bg-white px-2 text-xs text-neutral-700 ring-1 ring-inset ring-neutral-200 focus:ring-brand-800 focus:outline-none"
                                 @change="(e) => { move(card, e.target.value); e.target.value = '' }"
                             >
                                 <option value="">Pindahkan ke…</option>
@@ -217,7 +217,7 @@ const KOLOM = [
         <div v-else class="mt-8">
             <UiTable :columns="KOLOM" :rows="rows" empty-title="Tidak ada pesanan yang cocok">
                 <template #cell-code="{ row }">
-                    <Link :href="row.url" class="tabular font-mono text-sage-700 hover:underline">{{ row.code }}</Link>
+                    <Link :href="row.url" class="tabular font-mono text-brand-700 hover:underline">{{ row.code }}</Link>
                 </template>
 
                 <template #cell-client="{ row }">

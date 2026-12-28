@@ -53,7 +53,7 @@ function jadikanUtama(index) {
             </div>
 
             <label class="flex items-center gap-2 text-sm text-neutral-800">
-                <input type="radio" name="acara-utama" class="accent-sage-500"
+                <input type="radio" name="acara-utama" class="accent-brand-800"
                        :checked="event.is_primary" :disabled="disabled" @change="jadikanUtama(i)">
                 Acara utama — hitung mundur di undangan memakai tanggal ini
             </label>

@@ -28,13 +28,13 @@ const ALIGN = { start: 'text-left', end: 'text-right', center: 'text-center' };
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-sm">
                 <thead>
-                    <tr class="border-b border-neutral-200 bg-neutral-50">
+                    <tr class="border-b border-neutral-200 bg-neutral-100">
                         <th
                             v-for="column in columns"
                             :key="column.key"
                             scope="col"
                             :style="column.width ? { width: column.width } : undefined"
-                            class="px-4 py-3 text-xs font-semibold tracking-wide text-neutral-600 uppercase whitespace-nowrap"
+                            class="px-4 py-3.5 text-xs font-semibold tracking-[0.06em] text-neutral-700 uppercase whitespace-nowrap"
                             :class="ALIGN[column.align] ?? ALIGN.start"
                         >
                             <!-- Slot header dipakai untuk kolom yang isinya
@@ -46,17 +46,17 @@ const ALIGN = { start: 'text-left', end: 'text-right', center: 'text-center' };
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-neutral-200">
+                <tbody class="divide-y divide-line">
                     <tr
                         v-for="row in rows"
                         :key="row[rowKey]"
                         class="transition-colors duration-[120ms]"
-                        :class="interactive && 'hover:bg-sage-50/60'"
+                        :class="interactive && 'hover:bg-brand-50/60'"
                     >
                         <td
                             v-for="column in columns"
                             :key="column.key"
-                            class="px-4 py-3 align-middle text-neutral-800"
+                            class="px-4 py-3.5 align-middle text-neutral-800"
                             :class="[
                                 ALIGN[column.align] ?? ALIGN.start,
                                 column.numeric && 'tabular whitespace-nowrap',

@@ -21,9 +21,15 @@ const props = defineProps({
     href: { type: String, default: null },
 });
 
+/*
+ * Kotak ikon nada netral memakai tinta. Versi krem muda sebelumnya nyaris
+ * tidak terlihat di atas kartu putih, jadi ikonnya terbaca melayang dan
+ * deretan KPI kehilangan irama. Nada status tetap memakai warnanya sendiri
+ * karena di sana warnanya memang membawa arti.
+ */
 const TONES = {
-    neutral: { value: 'text-neutral-900', icon: 'bg-neutral-100 text-neutral-600' },
-    sage: { value: 'text-sage-900', icon: 'bg-sage-50 text-sage-700' },
+    neutral: { value: 'text-neutral-900', icon: 'bg-brand-800 text-brass-300' },
+    brand: { value: 'text-brand-900', icon: 'bg-brand-800 text-brass-300' },
     danger: { value: 'text-danger', icon: 'bg-danger/10 text-danger' },
     success: { value: 'text-success', icon: 'bg-success/10 text-success' },
     warning: { value: 'text-warning', icon: 'bg-warning/10 text-warning' },
@@ -48,7 +54,7 @@ const as = computed(() => (props.href ? Link : 'div'));
 
         <span
             v-if="icon"
-            class="flex size-9 shrink-0 items-center justify-center rounded-md"
+            class="flex size-10 shrink-0 items-center justify-center rounded-md"
             :class="tone.icon"
             aria-hidden="true"
         >

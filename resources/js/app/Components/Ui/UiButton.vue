@@ -16,21 +16,29 @@ const props = defineProps({
 });
 
 /*
- * Empat varian saja, dan masing-masing punya tugasnya:
+ * Masing-masing varian punya tugasnya:
  * primary  — satu per layar, aksi utama
  * secondary— aksi pendamping yang masih sering dipakai
  * ghost    — aksi tersier, tidak bersaing dengan primary
+ * subtle   — tombol di dalam toolbar padat
  * danger   — hanya yang merusak, selalu dipisah dari primary
  *
- * Semuanya punya hover, active, dan ring fokus. Varian subtle dipakai
- * untuk tombol di dalam toolbar padat.
+ * Dua varian terakhir untuk DI ATAS bidang tinta (hero, kaki halaman).
+ * Tombol primary biasa isinya tinta, jadi di atas tinta ia hilang; di sana
+ * hierarkinya dibalik — yang utama justru yang paling terang.
+ *
+ * Semuanya punya hover, active, dan ring fokus.
  */
 const VARIANTS = {
-    primary: 'bg-sage-500 text-white shadow-sm hover:bg-sage-600 active:bg-sage-700',
-    secondary: 'bg-white text-neutral-800 ring-1 ring-inset ring-neutral-200 hover:bg-neutral-50 active:bg-neutral-100',
-    ghost: 'bg-transparent text-sage-700 hover:bg-sage-50 active:bg-sage-100',
-    subtle: 'bg-neutral-100 text-neutral-800 hover:bg-neutral-200 active:bg-neutral-200',
+    // Hover-nya LEBIH TERANG, bukan lebih gelap. Tinta sudah hampir hitam;
+    // digelapkan lagi tidak ada bedanya di mata.
+    primary: 'bg-brand-800 text-white shadow-sm hover:bg-brand-700 active:bg-brand-900',
+    secondary: 'bg-white text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-50 active:bg-neutral-100',
+    ghost: 'bg-transparent text-brand-700 hover:bg-brand-50 active:bg-brand-100',
+    subtle: 'bg-neutral-100 text-neutral-800 hover:bg-neutral-200 active:bg-neutral-300',
     danger: 'bg-danger text-white shadow-sm hover:brightness-110 active:brightness-95',
+    inverse: 'bg-white text-brand-900 shadow-sm hover:bg-brand-50 active:bg-brand-100',
+    'ghost-inverse': 'bg-transparent text-white ring-1 ring-inset ring-brand-300/40 hover:bg-brand-700 hover:ring-brand-300/70 active:bg-brand-900',
 };
 
 // Target sentuh minimal 44px (dokumen 05 §8), jadi ukuran sm pun tidak lebih
@@ -42,7 +50,7 @@ const SIZES = {
 };
 
 const classes = computed(() => [
-    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium',
+    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap',
     'transition-[background-color,box-shadow,filter] duration-[120ms] ease-out',
     'disabled:pointer-events-none disabled:opacity-50',
     props.block ? 'w-full' : '',
