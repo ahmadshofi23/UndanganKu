@@ -40,5 +40,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Aturan sebenarnya yang diuji, apa pun isi .env pengembang. -->
+        <env name="TWO_FACTOR_REQUIRED" value="true"/>
     </php>
 </phpunit>

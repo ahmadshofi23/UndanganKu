@@ -18,6 +18,18 @@ return [
     'admin_email' => env('ADMIN_EMAIL', ''),
 
     /*
+    |---------------------------------------------------------------------
+    | Keamanan masuk
+    |---------------------------------------------------------------------
+    |
+    | Faktor kedua wajib bagi admin (dokumen 12 §6). Bisa dimatikan lewat
+    | TWO_FACTOR_REQUIRED=false saat pengembangan lokal, supaya tidak perlu
+    | aplikasi autentikator untuk membuka dashboard. Default-nya tetap
+    | menyala: lingkungan yang lupa menyetelnya jangan sampai ikut terbuka.
+    */
+    'two_factor_required' => (bool) env('TWO_FACTOR_REQUIRED', true),
+
+    /*
      * Cadangan basis data (dokumen 15 §7). Disknya sengaja bisa diarahkan
      * ke penyimpanan luar: cadangan yang berada di mesin yang sama dengan
      * basis datanya tidak menolong saat mesin itulah yang hilang.
