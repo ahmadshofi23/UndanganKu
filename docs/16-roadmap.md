@@ -420,8 +420,8 @@ kosong), jadi sub-fase ini termasuk scaffold-nya.
 - **Notifikasi admin** (dokumen 04 §POST /pesan langkah 4) belum ada.
   Untuk sekarang pesan WhatsApp yang dibawa pelangganlah pemberitahuannya.
   Masuk Fase 2.6.
-- Halaman cek pesanan menampilkan status terkini, belum linimasa
-  `order_events`.
+- ~~Halaman cek pesanan menampilkan status terkini, belum linimasa
+  `order_events`.~~ → **selesai** (28 Desember 2026), lihat bagian di bawah.
 - Belum ada SSR; etalase dirender di klien.
 
 
@@ -1654,3 +1654,60 @@ Yang butuh kamera sungguhan (`mulaiKamera`, `buatPembaca`, putaran
 pemindaian) dan service worker tetap hanya bisa diperiksa di peramban.
 Keduanya tipis dan jarang berubah; antrean dan penggabungan daftar —
 bagian yang rumit dan punya riwayat bug — kini terjaga.
+
+
+## Linimasa pesanan di halaman cek pesanan — SELESAI (28 Desember 2026)
+
+Halaman `/cek-pesanan` dulu hanya menampilkan status terkini. Sekarang di
+bawahnya ada "Riwayat Pesanan": tiap perpindahan status, kapan, dan siapa
+yang memicunya.
+
+### Penyaringan dilakukan di server, bukan di template
+
+Ini keputusan utamanya. `order_events` adalah **jejak audit internal**,
+bukan data pelanggan:
+
+- `note` berisi tulisan admin yang tidak ditujukan ke siapa pun di luar
+  tim — alasan pembatalan apa adanya, catatan "susah dihubungi", dan
+  sejenisnya. Catatan pesanan masuk pun memuat kalimat mentah dari form.
+- `meta` berisi payload revisi.
+- `actor_id` menunjuk staf tertentu.
+
+`App\Services\Order\OrderTimeline` memetakan tiap peristiwa jadi tepat
+empat kolom — `status`, `label`, `by`, `at` — dan tidak ada jalan lain
+dari controller ke halaman. Yang tidak pernah ikut ke props tidak bisa
+bocor lewat sumber halaman, betapa pun rapinya template ditulis. Ada test
+yang menjaga keempat kolom itu, supaya kolom baru di `order_events` tidak
+ikut terbawa ke halaman publik tanpa seseorang memutuskannya.
+
+Nama petugas tidak pernah ikut: customer tidak mengenal siapa pun di tim,
+dan menyebut nama staf di halaman publik memindahkan tanggung jawab tim
+ke satu orang. Yang tampil "Anda", "Tim UndanganKu", atau "Otomatis".
+
+### Yang tidak disembunyikan
+
+Langkah mundur `in_review → in_progress` — putaran revisi — ikut
+ditampilkan apa adanya. Menyembunyikannya membuat customer bertanya-tanya
+kenapa tanggalnya meleset, padahal justru riwayat itu jawabannya.
+
+### Dua hal yang ketahuan saat mengerjakannya
+
+Relasi `Order::events()` membawa `->latest()` untuk papan admin, jadi
+pengurutan maju harus didahului `reorder()`; tanpa itu urutan baru hanya
+jadi kunci kedua di belakang `DESC`-nya. Dan transisi beruntun dalam satu
+permintaan bisa punya `created_at` yang sama persis, jadi `id` dipakai
+sebagai kunci kedua. Keduanya punya test sendiri.
+
+`clientNote()` sengaja **tidak** dipakai di baris linimasa. Kalimat itu
+adalah petunjuk untuk keadaan sekarang ("Silakan lengkapi data
+undangan"), bukan keterangan peristiwa yang sudah lewat; memasangnya di
+langkah lama akan menyuruh customer mengerjakan sesuatu yang sudah
+selesai. Ia tetap di tempatnya, untuk status terkini saja.
+
+### Verifikasi
+
+Pesanan demo UK-DEMO1 punya 7 peristiwa, termasuk putaran revisi, tiga
+transisi pada detik yang sama, dan catatan admin di semuanya. Respons
+mentah Inertia diperiksa langsung: 1.307 byte, tanpa `note`, `meta`,
+`actor_id`, maupun `from_status`, dan tanpa satu pun potongan catatan
+yang tersimpan di basis data.

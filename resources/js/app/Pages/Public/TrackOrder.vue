@@ -7,7 +7,7 @@ import UiCard from '../../Components/Ui/UiCard.vue';
 import UiCopyField from '../../Components/Ui/UiCopyField.vue';
 import UiInput from '../../Components/Ui/UiInput.vue';
 import { ORDER_TONE, toneOf } from '../../Lib/tone';
-import { tanggalPanjang as tanggal } from '../../Lib/format';
+import { tanggalPanjang as tanggal, waktu } from '../../Lib/format';
 
 const props = defineProps({
     order: { type: Object, default: null },
@@ -98,6 +98,42 @@ function submit() {
                     <dd class="text-neutral-900">{{ tanggal(order.created_at) }}</dd>
                 </div>
             </dl>
+
+            <div v-if="order.timeline?.length" class="border-t border-neutral-200 pt-5">
+                <h2 class="font-sans text-sm font-medium text-neutral-900">Riwayat Pesanan</h2>
+
+                <ol class="mt-4 flex flex-col gap-0">
+                    <li
+                        v-for="(item, i) in order.timeline"
+                        :key="`${item.at}-${i}`"
+                        class="relative flex gap-3 pb-5 last:pb-0"
+                    >
+                        <!--
+                            Garis digambar oleh tiap baris kecuali yang
+                            terakhir, supaya tidak menjuntai di bawah titik
+                            penghabisan.
+                        -->
+                        <span
+                            v-if="i < order.timeline.length - 1"
+                            class="absolute top-4 bottom-0 left-[5px] w-px bg-neutral-200"
+                            aria-hidden="true"
+                        />
+                        <span
+                            class="relative mt-1.5 size-[11px] shrink-0 rounded-full border-2"
+                            :class="i === order.timeline.length - 1
+                                ? 'border-sage-600 bg-sage-600'
+                                : 'border-neutral-200 bg-neutral-0'"
+                            aria-hidden="true"
+                        />
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm text-neutral-900">{{ item.label }}</p>
+                            <p class="mt-0.5 text-xs text-neutral-600">
+                                {{ waktu(item.at) }} · {{ item.by }}
+                            </p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
 
             <div v-if="order.invitation_url" class="border-t border-neutral-200 pt-5">
                 <UiCopyField :value="order.invitation_url" label="Alamat Undangan" />

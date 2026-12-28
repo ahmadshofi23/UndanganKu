@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Order\OrderTimeline;
 use App\Services\Order\PhoneNormalizer;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ class TrackOrderController extends Controller
         return Inertia::render('Public/TrackOrder', ['order' => null]);
     }
 
-    public function lookup(Request $request): Response
+    public function lookup(Request $request, OrderTimeline $timeline): Response
     {
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:16'],
@@ -50,6 +51,12 @@ class TrackOrderController extends Controller
                 'invitation_url' => $order->invitation?->slug !== null
                     ? url('/'.$order->invitation->slug)
                     : null,
+
+                /*
+                 * Sudah disaring di OrderTimeline: catatan admin, payload
+                 * revisi dan identitas petugas tidak pernah ikut ke sini.
+                 */
+                'timeline' => $timeline->forClient($order),
             ],
             'notFound' => $order === null,
             'submitted' => ['code' => $validated['code']],
