@@ -10,6 +10,7 @@ use App\Services\Invitation\InvitationAnalytics;
 use App\Services\Order\OrderTimeline;
 use App\Services\Order\PhoneNormalizer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -67,6 +68,19 @@ class TrackOrderController extends Controller
                  * dan deretan nol membuat customer mengira ada yang
                  * rusak padahal undangannya memang belum dibagikan.
                  */
+                /*
+                 * Tautan unduhan dibuat di sini, bukan sebagai rute biasa:
+                 * tanda tangannya hanya terbit untuk orang yang baru saja
+                 * lolos kode dan nomor, dan mati dalam dua jam.
+                 */
+                'wish_book_url' => $order->invitation?->published_at === null
+                    ? null
+                    : URL::temporarySignedRoute(
+                        'order.track.wish-book',
+                        now()->addHours(2),
+                        ['order' => $order->code],
+                    ),
+
                 'analytics' => $order->invitation?->published_at === null
                     ? null
                     : [

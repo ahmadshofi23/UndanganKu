@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\ThemeListController;
 use App\Http\Controllers\Admin\ThemePreviewController;
 use App\Http\Controllers\Admin\ThemePublishController;
 use App\Http\Controllers\Admin\ThemeVersionController;
+use App\Http\Controllers\Admin\WishBookController;
 use App\Http\Controllers\Api\SlugCheckController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
@@ -49,6 +50,7 @@ use App\Http\Controllers\Public\StoreOrderController;
 use App\Http\Controllers\Public\ThemeCatalogController;
 use App\Http\Controllers\Public\ThemeDetailController;
 use App\Http\Controllers\Public\TrackOrderController;
+use App\Http\Controllers\Public\WishBookDownloadController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -77,6 +79,14 @@ Route::get('/cek-pesanan', [TrackOrderController::class, 'show'])->name('order.t
 Route::post('/cek-pesanan', [TrackOrderController::class, 'lookup'])
     ->middleware('throttle:20,1')
     ->name('order.track.lookup');
+
+/*
+ * Buku ucapan PDF (dokumen 16 §4.6). Tautannya bertanda tangan dan
+ * berumur pendek, dibuat saat customer lolos di /cek-pesanan.
+ */
+Route::get('/cek-pesanan/{order}/buku-ucapan', WishBookDownloadController::class)
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('order.track.wish-book');
 
 /*
  * Pemindai check-in petugas penerima tamu (dokumen 04 §6).
@@ -274,6 +284,9 @@ Route::middleware(['auth', 'active', '2fa'])
             Route::get('kehadiran', [AttendanceController::class, 'index'])->name('attendance.index');
             Route::get('kehadiran/data', [AttendanceController::class, 'data'])->name('attendance.data');
             Route::get('kehadiran/ekspor', [AttendanceController::class, 'exportXlsx'])->name('attendance.export');
+
+            // Buku ucapan PDF (dokumen 16 §4.6)
+            Route::get('ucapan/pdf', WishBookController::class)->name('wish-book');
             Route::post('tamu/pesan/template', [GuestMessageController::class, 'saveTemplate'])->name('guests.message.template');
             Route::post('tamu/{guest}/terkirim', [GuestMessageController::class, 'markSent'])->name('guests.mark-sent');
         });

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
-    CalendarCheck, Check, Eye, MailCheck, UserCheck, MessageSquare, Plus, Upload, UserPlus, Users,
+    BookHeart, CalendarCheck, Check, Eye, MailCheck, UserCheck, MessageSquare, Plus, Upload, UserPlus, Users,
 } from 'lucide-vue-next';
 import GuestImportStatus from '../../../Components/GuestImportStatus.vue';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
@@ -232,6 +232,16 @@ const KOLOM = [
                     :icon="CalendarCheck"
                     :href="invitation.attendance_url"
                 >Kehadiran Hari H</UiButton>
+                <!-- external: tanpa ini Inertia menangani kliknya
+                     sebagai kunjungan XHR dan berkasnya tidak pernah
+                     sampai ke pengguna. -->
+                <UiButton
+                    v-if="invitation.wish_book_url"
+                    variant="secondary"
+                    external
+                    :icon="BookHeart"
+                    :href="invitation.wish_book_url"
+                >Buku Ucapan</UiButton>
                 <UiButton :icon="Plus" @click="openCreate">Tambah Tamu</UiButton>
             </template>
         </UiPageHeader>

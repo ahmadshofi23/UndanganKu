@@ -10,6 +10,7 @@ use App\Models\Guest;
 use App\Models\GuestCategory;
 use App\Models\GuestImport;
 use App\Models\Invitation;
+use App\Models\Rsvp;
 use App\Services\Order\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -60,6 +61,13 @@ class GuestController extends Controller
                 // untuk pesanan yang tidak memakainya.
                 'attendance_url' => (bool) data_get($invitation->order?->package->features, 'qr_checkin', false)
                     ? route('admin.attendance.index', $invitation)
+                    : null,
+
+                // Buku ucapan hanya muncul kalau ada yang bisa dibukukan;
+                // PDF berisi sampul dan halaman kosong bukan kenang-kenangan.
+                'wish_book_url' => Rsvp::where('invitation_id', $invitation->id)
+                    ->approved()->withMessage()->exists()
+                    ? route('admin.wish-book', $invitation)
                     : null,
             ],
             'guests' => [

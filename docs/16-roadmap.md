@@ -247,7 +247,7 @@ kode, selama variannya sudah ada.
 | 4.3 | Nomor meja + section `seating` | 0,5 | **selesai** |
 | 4.4 | Rekap hadir realtime + ekspor XLSX | 1 | **selesai** |
 | 4.5 | Analitik per undangan untuk customer | 1,5 | **selesai** |
-| 4.6 | Ekspor PDF ucapan | 1 | — |
+| 4.6 | Ekspor PDF ucapan | 1 | **selesai** |
 | 4.7 | Perpanjangan masa aktif + alur pembayarannya (manual) | 1 | — |
 | 4.8 | Custom domain per undangan | 1,5 | — |
 
@@ -1854,3 +1854,69 @@ berbeda, baru memeriksa di hari mana kunjungannya jatuh.
 
 Kode produksi tidak terkena: `RecordInvitationVisit` membiarkan Eloquent
 mengisi `created_at` dengan `now()` di UTC.
+
+
+## Fase 4.6 — Buku ucapan PDF — SELESAI (28 Desember 2026)
+
+Ucapan yang masuk dirangkum jadi berkas A5 untuk dicetak atau disimpan.
+Bisa diunduh admin dari halaman tamu, dan customer sendiri dari
+`/cek-pesanan`.
+
+### Dompdf, bukan peramban tanpa kepala
+
+Browsershot memberi tipografi yang lebih baik, tapi menuntut Node dan
+Chrome hidup di server. Untuk berkas yang isinya teks, menukar satu
+ketergantungan sistem sebesar itu demi tipografi bukan pertukaran yang
+sepadan — apalagi selagi cerita penyebaran aplikasi ini belum
+ditentukan. Konsekuensinya tata letak harus sederhana: dompdf tidak
+mengenal flexbox, grid, atau properti logis.
+
+### Hanya yang sudah disetujui
+
+Bukan sekadar cerminan apa yang tampil di halaman undangan. Ucapan yang
+belum dimoderasi bisa berisi apa saja, dan berkas ini dibuat untuk
+dicetak dan disimpan — sesuatu yang tidak bisa ditarik kembali setelah
+terkirim.
+
+Urutannya kronologis, bukan `publicOrder()`. Di halaman undangan yang
+terbaru ada di atas supaya tamu melihat yang segar, dan yang dipaku naik
+lebih tinggi lagi; sebuah buku dibaca dari awal, dan ucapan yang dipaku
+kehilangan artinya begitu lepas dari halamannya.
+
+### Penjaga untuk customer: tanda tangan URL
+
+Tautannya dibuat saat customer baru saja lolos kode dan nomor di
+`/cek-pesanan`, dan berumur dua jam. Tidak ada kredensial baru yang
+harus diterbitkan, disimpan atau dicabut, dan tautan yang terlanjur
+tersalin ke mana-mana mati sendiri. Ini berbeda dari keputusan 4.5 yang
+menolak menampilkan daftar tamu di halaman yang sama: ucapan yang sudah
+disetujui memang sudah tampil terbuka di halaman undangan, sedangkan
+siapa yang diundang dan siapa yang membuka tidak pernah publik.
+
+### Emoji dibuang, dan itu disengaja
+
+Dompdf hanya membawa DejaVu, yang tidak punya emoji. Titik kode di luar
+BMP **tidak** keluar sebagai kotak kosong yang sopan — pasangan
+surrogate-nya tergambar sebagai dua glif sampah (`Øß`) di tengah
+kalimat. Ucapan pernikahan penuh emoji, jadi ini bukan kasus pinggiran.
+Di buku yang dicetak, hilang lebih baik daripada jadi coretan. Aksen dan
+tanda baca yang ada di font tetap utuh.
+
+Ketahuan hanya karena PDF-nya benar-benar dibuka dan dibaca isinya; test
+`%PDF-` lulus dengan tenang sepanjang waktu.
+
+### Dua cacat tata letak yang hanya kelihatan saat dilihat
+
+- Footer berjalan (`position: fixed`) ikut tercetak di **sampul**.
+  Dompdf mengulang elemen fixed di semua halaman tanpa peduli letaknya
+  di DOM, jadi footernya dihapus saja.
+- Judul 26pt patah dengan "&" menggantung sendirian di ujung baris: A5
+  dikurangi margin hanya menyisakan 108mm. Turun ke 20pt dengan
+  `line-height` 1.25 — `line-height` 1.55 milik teks isi membuat dua
+  baris judul terlihat seperti dua judul terpisah.
+
+### Catatan ukuran
+
+Berkasnya ~500 KB apa pun jumlah ucapannya: hampir seluruhnya font
+DejaVu yang ditanam dompdf. Wajar untuk unduhan sesekali, tapi jangan
+dikirim sebagai lampiran email tanpa dipikir ulang.

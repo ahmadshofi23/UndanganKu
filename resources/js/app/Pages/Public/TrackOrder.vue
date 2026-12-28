@@ -141,6 +141,16 @@ function submit() {
                     <UiStat label="Ucapan" :value="analytics.summary.wishes" />
                 </div>
 
+                <!-- Hanya kalau ada isinya: buku ucapan kosong bukan
+                     kenang-kenangan, cuma sampul. -->
+                <a
+                    v-if="analytics.summary.wishes > 0 && order.wish_book_url"
+                    :href="order.wish_book_url"
+                    class="mt-4 inline-flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 transition hover:border-brand-700 hover:text-brand-700"
+                >
+                    Unduh buku ucapan (PDF)
+                </a>
+
                 <dl class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-neutral-600">
                     <div class="flex gap-1.5">
                         <dt>Tidak hadir</dt>
