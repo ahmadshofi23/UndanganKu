@@ -23,7 +23,7 @@ const TYPES = [
             tombol, tidak langsung terlihat saat undangan dibuka.
         </p>
 
-        <UiCard v-for="(gift, i) in model" :key="i" class="flex flex-col gap-4 p-5">
+        <UiCard v-for="(gift, i) in model" :key="i" class="flex flex-col gap-4">
             <div class="flex items-center justify-between gap-3">
                 <UiSelect v-model="gift.type" label="Jenis" :options="TYPES" class="flex-1" />
                 <button v-if="!disabled" type="button" class="mt-6 min-h-11 text-sm text-danger hover:underline"

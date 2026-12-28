@@ -1,6 +1,7 @@
 <script setup>
 import { router } from '@inertiajs/vue3';
-import { onBeforeUnmount, watch } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
+import UiAlert from './Ui/UiAlert.vue';
 
 /*
  * Impor besar berjalan di antrean, jadi tidak ada respons yang bisa membawa
@@ -36,19 +37,18 @@ watch(
 );
 
 onBeforeUnmount(berhenti);
+
+// Nada mengikuti keadaan impor, bukan ditulis sebagai kelas per cabang.
+const tone = computed(() => {
+    if (props.import?.running) return 'info';
+    if (props.import?.status === 'failed') return 'danger';
+
+    return 'success';
+});
 </script>
 
 <template>
-    <div
-        v-if="props.import"
-        class="rounded-md px-4 py-3 text-sm"
-        :class="{
-            'bg-sage-50 text-neutral-800': props.import.running,
-            'bg-success/10 text-neutral-800': props.import.status === 'done',
-            'bg-danger/10 text-danger': props.import.status === 'failed',
-        }"
-        aria-live="polite"
-    >
+    <UiAlert v-if="props.import" :tone="tone">
         <template v-if="props.import.running">
             <span class="font-medium">{{ props.import.statusLabel }}</span>
             — {{ props.import.total }} baris sedang dimasukkan. Anda boleh menutup halaman
@@ -56,13 +56,13 @@ onBeforeUnmount(berhenti);
         </template>
 
         <template v-else-if="props.import.status === 'done'">
-            <span class="font-medium">{{ props.import.imported }} tamu ditambahkan.</span>
+            <span class="font-medium"><span class="tabular">{{ props.import.imported }}</span> tamu ditambahkan.</span>
             <template v-if="props.import.skipped > 0">
                 {{ props.import.skipped }} dilewati karena namanya sudah ada.
             </template>
             <ul
                 v-if="props.import.duplicates.length > 0"
-                class="mt-1 text-neutral-600"
+                class="mt-1 list-inside list-disc text-neutral-600"
             >
                 <li v-for="nama in props.import.duplicates" :key="nama">{{ nama }}</li>
             </ul>
@@ -71,5 +71,5 @@ onBeforeUnmount(berhenti);
         <template v-else>
             {{ props.import.message ?? 'Impor gagal diselesaikan.' }}
         </template>
-    </div>
+    </UiAlert>
 </template>

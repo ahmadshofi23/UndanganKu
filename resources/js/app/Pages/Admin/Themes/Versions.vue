@@ -1,10 +1,18 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { CheckCircle2 } from 'lucide-vue-next';
+import UiAlert from '../../../Components/Ui/UiAlert.vue';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
+import UiCard from '../../../Components/Ui/UiCard.vue';
 import UiEmptyState from '../../../Components/Ui/UiEmptyState.vue';
+import UiPage from '../../../Components/Ui/UiPage.vue';
+import UiPageHeader from '../../../Components/Ui/UiPageHeader.vue';
+import UiSection from '../../../Components/Ui/UiSection.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
+import UiTable from '../../../Components/Ui/UiTable.vue';
+import { THEME_TONE, toneOf } from '../../../Lib/tone';
 
 const props = defineProps({
     theme: { type: Object, required: true },
@@ -91,63 +99,60 @@ function pindah() {
         },
     );
 }
+const KOLOM = [
+    { key: 'pick', label: 'Pilih', width: '3rem', srOnly: true },
+    { key: 'title', label: 'Undangan' },
+    { key: 'status', label: 'Status' },
+    { key: 'version', label: 'Versi', align: 'end' },
+];
 </script>
 
 <template>
-    <div class="mx-auto max-w-[1000px] px-5 py-8">
+    <UiPage width="prose">
         <Head :title="`Versi ${theme.name}`" />
 
-        <Link
-            :href="route('admin.themes.index')"
-            class="text-sm text-neutral-600 underline underline-offset-4"
-        >
-            ← Daftar tema
-        </Link>
-
-        <h1 class="mt-3 font-display text-3xl">Versi {{ theme.name }}</h1>
+        <UiPageHeader
+            :title="`Versi ${theme.name}`"
+            description="Riwayat versi tema, bandingan antar versi, dan pemindahan undangan yang masih tertinggal di versi lama."
+            :breadcrumb="[
+                { label: 'Tema', href: route('admin.themes.index') },
+                { label: theme.name },
+            ]"
+        />
 
         <!-- Riwayat ------------------------------------------------------ -->
-        <section class="mt-6">
-            <h2 class="font-display text-xl">Riwayat</h2>
-
-            <ul class="mt-3 flex flex-col gap-2">
+        <UiSection title="Riwayat">
+            <ul class="flex flex-col gap-2">
                 <li
                     v-for="v in versions"
                     :key="v.version"
-                    class="rounded-md border border-neutral-200 px-4 py-3"
+                    class="rounded-lg bg-white px-4 py-3.5 ring-1 ring-neutral-200"
                 >
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-medium">v{{ v.version }}</span>
-                        <UiBadge
-                            :tone="
-                                v.status === 'published'
-                                    ? 'success'
-                                    : v.status === 'draft'
-                                      ? 'gold'
-                                      : 'neutral'
-                            "
-                        >
+                        <span class="tabular font-mono text-sm font-medium text-neutral-900">v{{ v.version }}</span>
+                        <!-- Draf memakai nada emas, bukan "bukan-hijau": draf
+                             adalah keadaan tersendiri, bukan ketiadaan terbit. -->
+                        <UiBadge dot :tone="v.status === 'draft' ? 'gold' : toneOf(THEME_TONE, v.status)">
                             {{ v.statusLabel }}
                         </UiBadge>
                         <span class="text-sm text-neutral-600">
-                            {{ v.usage }} undangan<template v-if="v.publishedAt">
+                            <span class="tabular">{{ v.usage }}</span> undangan<template v-if="v.publishedAt">
                                 · terbit {{ v.publishedAt }}</template
                             >
                         </span>
                     </div>
-                    <p v-if="v.changelog" class="mt-1 text-sm text-neutral-800">
+                    <p v-if="v.changelog" class="mt-1.5 text-sm text-neutral-800">
                         {{ v.changelog }}
                     </p>
-                    <p v-else class="mt-1 text-sm text-neutral-600">Belum ada catatan.</p>
+                    <p v-else class="mt-1.5 text-sm text-neutral-600">Belum ada catatan.</p>
                 </li>
             </ul>
-        </section>
+        </UiSection>
 
         <!-- Banding ------------------------------------------------------ -->
-        <section v-if="versions.length > 1" class="mt-10">
-            <h2 class="font-display text-xl">Bandingkan</h2>
-
-            <div class="mt-3 flex flex-wrap items-end gap-3">
+        <UiSection v-if="versions.length > 1" title="Bandingkan">
+            <UiCard>
+            <div class="flex flex-wrap items-end gap-3">
                 <UiSelect
                     label="Dari versi"
                     :options="pilihan"
@@ -166,13 +171,13 @@ function pindah() {
                 Pilih dua versi yang berbeda.
             </p>
 
-            <p v-else-if="!adaBeda" class="mt-4 text-sm text-neutral-600">
+            <UiAlert v-else-if="!adaBeda" tone="info" class="mt-4">
                 Tidak ada beda yang terbaca antara v{{ dari }} dan v{{ ke }}.
-            </p>
+            </UiAlert>
 
             <template v-else>
-                <div v-if="diff.sections.length > 0" class="mt-4">
-                    <h3 class="text-sm font-medium text-neutral-800">Section</h3>
+                <div v-if="diff.sections.length > 0" class="mt-5">
+                    <h3 class="card-title">Section</h3>
                     <ul class="mt-2 flex flex-col gap-1.5">
                         <li
                             v-for="(b, i) in diff.sections"
@@ -187,7 +192,7 @@ function pindah() {
                 </div>
 
                 <div v-if="diff.tokens.length > 0" class="mt-5">
-                    <h3 class="text-sm font-medium text-neutral-800">Token</h3>
+                    <h3 class="card-title">Token</h3>
                     <ul class="mt-2 flex flex-col gap-1.5">
                         <li
                             v-for="(b, i) in diff.tokens"
@@ -202,106 +207,106 @@ function pindah() {
                                 aria-hidden="true"
                             >
                                 <span
-                                    class="size-4 rounded-sm border border-neutral-200"
+                                    class="size-4 rounded-sm ring-1 ring-inset ring-neutral-300"
                                     :style="{ background: b.from }"
-                                ></span>
+                                />
                                 <span
-                                    class="size-4 rounded-sm border border-neutral-200"
+                                    class="size-4 rounded-sm ring-1 ring-inset ring-neutral-300"
                                     :style="{ background: b.to }"
-                                ></span>
+                                />
                             </span>
                         </li>
                     </ul>
                 </div>
             </template>
-        </section>
+            </UiCard>
+        </UiSection>
 
         <!-- Undangan tertinggal ------------------------------------------ -->
-        <section class="mt-10">
-            <h2 class="font-display text-xl">Undangan di versi lama</h2>
-
+        <UiSection title="Undangan di versi lama">
             <UiEmptyState
                 v-if="tertinggal.length === 0"
-                class="mt-3"
+                :icon="CheckCircle2"
                 title="Semua undangan sudah di versi terbit"
                 description="Tidak ada yang perlu dipindahkan."
             />
 
             <template v-else>
-                <p class="mt-2 text-sm text-neutral-600">
+                <!-- Peringatan di atas tabel, bukan di bawah tombol: yang
+                     membaca setelah mengklik sudah terlambat. -->
+                <UiAlert tone="warning" title="Pindah versi terlihat oleh tamu">
                     Memindahkan mengubah tampilan undangan yang sudah dibagikan ke tamu.
                     Bandingkan versinya dulu di atas.
-                </p>
+                </UiAlert>
 
-                <table class="mt-3 w-full text-left text-sm">
-                    <thead class="border-b border-neutral-200 text-neutral-600">
-                        <tr>
-                            <th scope="col" class="w-8 py-2">
-                                <input
-                                    type="checkbox"
-                                    :checked="semua"
-                                    :disabled="bisaDipindah.length === 0"
-                                    aria-label="Pilih semua undangan"
-                                    @change="togglesSemua"
-                                />
-                            </th>
-                            <th scope="col" class="py-2 font-medium">Undangan</th>
-                            <th scope="col" class="py-2 font-medium">Status</th>
-                            <th scope="col" class="py-2 font-medium">Versi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr
-                            v-for="u in tertinggal"
-                            :key="u.slug"
-                            class="border-b border-neutral-100"
+                <UiTable
+                    class="mt-4"
+                    :columns="KOLOM"
+                    :rows="tertinggal"
+                    row-key="slug"
+                    empty-title="Tidak ada undangan tertinggal"
+                >
+                    <template #header-pick>
+                        <input
+                            type="checkbox"
+                            class="size-4 cursor-pointer rounded accent-sage-500"
+                            :checked="semua"
+                            :disabled="bisaDipindah.length === 0"
+                            aria-label="Pilih semua undangan"
+                            @change="togglesSemua"
                         >
-                            <td class="py-2">
-                                <input
-                                    type="checkbox"
-                                    :checked="dipilih.includes(u.slug)"
-                                    :disabled="u.beku"
-                                    :aria-label="`Pilih ${u.title}`"
-                                    @change="toggle(u.slug)"
-                                />
-                            </td>
-                            <td class="py-2">
-                                <span class="font-medium">{{ u.title }}</span>
-                                <span class="text-neutral-600"> /{{ u.slug }}</span>
-                                <p v-if="u.beku" class="text-neutral-600">
-                                    Susunan section ditimpa khusus untuk undangan ini, jadi
-                                    pindah versi tidak akan mengubah tata letaknya. Hapus
-                                    dulu penimpaannya di editor undangan.
-                                </p>
-                            </td>
-                            <td class="py-2">
-                                <UiBadge :tone="u.live ? 'success' : 'neutral'">
-                                    {{ u.statusLabel }}
-                                </UiBadge>
-                            </td>
-                            <td class="py-2 text-neutral-600">v{{ u.version }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                    </template>
 
-                <div class="mt-4 flex flex-wrap items-center gap-3">
-                    <UiButton
-                        :disabled="dipilih.length === 0 || target === null"
-                        :loading="memindah"
-                        @click="pindah"
-                    >
-                        Pindahkan {{ dipilih.length }} undangan ke v{{ target }}
-                    </UiButton>
+                    <template #cell-pick="{ row }">
+                        <input
+                            type="checkbox"
+                            class="size-4 cursor-pointer rounded accent-sage-500 disabled:cursor-not-allowed"
+                            :checked="dipilih.includes(row.slug)"
+                            :disabled="row.beku"
+                            :aria-label="`Pilih ${row.title}`"
+                            @change="toggle(row.slug)"
+                        >
+                    </template>
 
-                    <p v-if="target === null" class="text-sm text-danger">
+                    <template #cell-title="{ row }">
+                        <span class="font-medium text-neutral-900">{{ row.title }}</span>
+                        <span class="text-neutral-600"> /{{ row.slug }}</span>
+                        <p v-if="row.beku" class="mt-1 max-w-prose text-xs text-neutral-600">
+                            Susunan section ditimpa khusus untuk undangan ini, jadi
+                            pindah versi tidak akan mengubah tata letaknya. Hapus
+                            dulu penimpaannya di editor undangan.
+                        </p>
+                    </template>
+
+                    <template #cell-status="{ row }">
+                        <UiBadge dot :tone="row.live ? 'success' : 'neutral'">{{ row.statusLabel }}</UiBadge>
+                    </template>
+
+                    <template #cell-version="{ row }">
+                        <span class="tabular font-mono text-neutral-600">v{{ row.version }}</span>
+                    </template>
+                </UiTable>
+
+                <div class="mt-5 flex flex-col gap-3">
+                    <UiAlert v-if="target === null" tone="danger">
                         Tema ini belum punya versi terbit untuk dituju.
-                    </p>
-                    <p v-else-if="adaYangTayang" class="text-sm text-warning">
+                    </UiAlert>
+                    <UiAlert v-else-if="adaYangTayang" tone="warning">
                         Ada undangan yang sedang tayang di pilihan ini — tamu akan langsung
                         melihat tampilan barunya.
-                    </p>
+                    </UiAlert>
+
+                    <div>
+                        <UiButton
+                            :disabled="dipilih.length === 0 || target === null"
+                            :loading="memindah"
+                            @click="pindah"
+                        >
+                            Pindahkan {{ dipilih.length }} undangan ke v{{ target }}
+                        </UiButton>
+                    </div>
                 </div>
             </template>
-        </section>
-    </div>
+        </UiSection>
+    </UiPage>
 </template>

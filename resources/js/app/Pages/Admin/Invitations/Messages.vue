@@ -1,8 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { Check, Copy, Send, Users } from 'lucide-vue-next';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
+import UiEmptyState from '../../../Components/Ui/UiEmptyState.vue';
+import UiPage from '../../../Components/Ui/UiPage.vue';
+import UiPageHeader from '../../../Components/Ui/UiPageHeader.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
 import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
 
@@ -78,17 +82,27 @@ const pending = computed(() => props.guests.filter((g) => !g.sent_at).length);
 <template>
     <Head :title="`Pesan — ${invitation.title}`" />
 
-    <div class="mx-auto max-w-[1200px] px-5 py-8">
-        <Link :href="invitation.guests_url" class="text-sm text-sage-700 hover:underline">← Daftar tamu</Link>
-        <h1 class="mt-3 text-h1">Pesan WhatsApp</h1>
-        <p class="mt-1 max-w-2xl text-sm text-neutral-600">
-            Tidak ada kirim massal: tanpa WhatsApp Business API, tautan hanya bisa membuka
-            satu percakapan pada satu waktu. {{ pending }} tamu belum ditandai terkirim.
-        </p>
+    <UiPage>
+        <UiPageHeader
+            title="Pesan WhatsApp"
+            description="Tidak ada kirim massal: tanpa WhatsApp Business API, tautan hanya bisa membuka satu percakapan pada satu waktu."
+            :breadcrumb="[
+                { label: 'Pesanan', href: route('admin.orders.index') },
+                { label: invitation.title, href: invitation.guests_url },
+                { label: 'Pesan' },
+            ]"
+        >
+            <template #meta>
+                <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700">
+                    <Users class="size-3.5" aria-hidden="true" />
+                    <span class="tabular">{{ pending }}</span> tamu belum ditandai terkirim
+                </p>
+            </template>
+        </UiPageHeader>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div class="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
             <div class="flex flex-col gap-5">
-                <UiCard class="flex flex-col gap-4 p-5">
+                <UiCard title="Template Pesan" class="flex flex-col gap-4">
                     <UiSelect
                         label="Template untuk kategori"
                         placeholder="Template bawaan (semua tamu)"
@@ -106,7 +120,7 @@ const pending = computed(() => props.guests.filter((g) => !g.sent_at).length);
                                 v-for="item in placeholders"
                                 :key="item.token"
                                 type="button"
-                                class="rounded-full bg-sage-50 px-3 py-1.5 font-mono text-xs text-sage-700 ring-1 ring-inset ring-sage-100 hover:bg-sage-100"
+                                class="cursor-pointer rounded-full bg-sage-50 px-3 py-1.5 font-mono text-xs text-sage-700 ring-1 ring-inset ring-sage-200 transition-colors duration-[120ms] hover:bg-sage-100"
                                 :title="item.label"
                                 @click="insert(item.token)"
                             >{{ item.token }}</button>
@@ -123,23 +137,30 @@ const pending = computed(() => props.guests.filter((g) => !g.sent_at).length);
                     </div>
                 </UiCard>
 
-                <UiCard v-if="previewGuest" class="p-5">
-                    <h2 class="text-h3">Pratinjau untuk {{ previewGuest.name }}</h2>
-                    <pre class="mt-3 font-sans text-sm whitespace-pre-wrap text-neutral-800">{{ preview }}</pre>
+                <UiCard v-if="previewGuest" :title="`Pratinjau untuk ${previewGuest.name}`">
+                    <pre class="rounded-md bg-neutral-50 p-4 font-sans text-sm whitespace-pre-wrap text-neutral-800 ring-1 ring-inset ring-neutral-200">{{ preview }}</pre>
                     <p class="mt-3 text-xs text-neutral-600">
                         Tanggal, tempat, dan nama mempelai diisi server saat pesan dibuat.
                     </p>
                 </UiCard>
             </div>
 
-            <UiCard class="flex max-h-[70vh] flex-col overflow-hidden p-0">
-                <h2 class="border-b border-neutral-200 px-5 py-4 text-h3">Kirim per Tamu</h2>
+            <!-- Daftar tamu menempel saat template digulir: di layar lebar
+                 keduanya dipakai bergantian. -->
+            <UiCard padding="none" class="flex max-h-[calc(100dvh-8rem)] flex-col overflow-hidden lg:sticky lg:top-6">
+                <h2 class="card-title shrink-0 border-b border-neutral-200 px-5 py-3.5">Kirim per Tamu</h2>
 
-                <ul class="divide-y divide-neutral-200 overflow-y-auto">
-                    <li v-for="guest in guests" :key="guest.id" class="flex items-center gap-3 px-5 py-3">
+                <ul v-if="guests.length" class="divide-y divide-neutral-200 overflow-y-auto">
+                    <li v-for="guest in guests" :key="guest.id" class="flex items-center gap-3 px-4 py-2.5">
                         <div class="min-w-0 flex-1">
-                            <p class="truncate font-medium text-neutral-900">{{ guest.name }}</p>
-                            <p class="text-xs" :class="guest.sent_at ? 'text-success' : 'text-neutral-600'">
+                            <p class="truncate text-sm font-medium text-neutral-900">{{ guest.name }}</p>
+                            <!-- Sudah/belum dikirim dibedakan ikon juga, bukan
+                                 hanya hijau versus abu-abu. -->
+                            <p
+                                class="mt-0.5 inline-flex items-center gap-1 text-xs"
+                                :class="guest.sent_at ? 'text-success' : 'text-neutral-600'"
+                            >
+                                <Check v-if="guest.sent_at" class="size-3.5" aria-hidden="true" />
                                 {{ guest.sent_at ? 'Sudah dikirim' : guest.phone ? 'Belum dikirim' : 'Tanpa nomor' }}
                             </p>
                         </div>
@@ -147,20 +168,32 @@ const pending = computed(() => props.guests.filter((g) => !g.sent_at).length);
                         <button
                             v-if="guest.whatsapp_url"
                             type="button"
-                            class="min-h-11 rounded-md bg-sage-50 px-3 text-sm text-sage-700 ring-1 ring-inset ring-sage-100 hover:bg-sage-100"
+                            class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-sage-50 px-3 text-sm font-medium text-sage-700 ring-1 ring-inset ring-sage-200 transition-colors duration-[120ms] hover:bg-sage-100"
                             @click="send(guest)"
-                        >Kirim</button>
+                        >
+                            <Send class="size-4" aria-hidden="true" />
+                            Kirim
+                        </button>
                         <button
                             v-else
                             type="button"
-                            class="min-h-11 rounded-md px-3 text-sm text-neutral-600 ring-1 ring-inset ring-neutral-200 hover:bg-neutral-100"
+                            class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-medium text-neutral-700 ring-1 ring-inset ring-neutral-200 transition-colors duration-[120ms] hover:bg-neutral-50"
                             @click="copyMessage(guest.message)"
-                        >Salin</button>
+                        >
+                            <Copy class="size-4" aria-hidden="true" />
+                            Salin
+                        </button>
                     </li>
                 </ul>
 
-                <p v-if="!guests.length" class="px-5 py-6 text-sm text-neutral-600">Belum ada tamu.</p>
+                <div v-else class="p-4">
+                    <UiEmptyState
+                        :icon="Users"
+                        title="Belum ada tamu"
+                        description="Tambahkan tamu lebih dulu di halaman daftar tamu."
+                    />
+                </div>
             </UiCard>
         </div>
-    </div>
+    </UiPage>
 </template>

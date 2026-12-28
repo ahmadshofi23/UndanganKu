@@ -15,7 +15,7 @@ defineProps({ disabled: { type: Boolean, default: false } });
             linimasa di undangan.
         </p>
 
-        <UiCard v-for="(story, i) in model" :key="i" class="flex flex-col gap-4 p-5">
+        <UiCard v-for="(story, i) in model" :key="i" class="flex flex-col gap-4">
             <div class="flex items-center justify-between gap-3">
                 <h3 class="text-h3">Momen {{ i + 1 }}</h3>
                 <button v-if="!disabled" type="button" class="min-h-11 text-sm text-danger hover:underline"

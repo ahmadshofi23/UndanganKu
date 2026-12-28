@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { ArrowLeft, ArrowRight, Check, CloudOff, Loader2, Send } from 'lucide-vue-next';
 import GuestImportStatus from '../../Components/GuestImportStatus.vue';
 import MediaCropper from '../../Components/MediaCropper.vue';
 import StepEvents from '../../Components/Portal/StepEvents.vue';
@@ -13,6 +14,7 @@ import UiDialog from '../../Components/Ui/UiDialog.vue';
 import UiInput from '../../Components/Ui/UiInput.vue';
 import UiSelect from '../../Components/Ui/UiSelect.vue';
 import UiTextarea from '../../Components/Ui/UiTextarea.vue';
+import UiAlert from '../../Components/Ui/UiAlert.vue';
 import UiToast from '../../Components/Ui/UiToast.vue';
 
 const props = defineProps({
@@ -279,54 +281,100 @@ function submit() {
     <Head title="Lengkapi Data Undangan" />
 
     <div class="min-h-dvh bg-neutral-50">
-        <header class="border-b border-neutral-200 bg-white">
-            <div class="mx-auto flex max-w-[1100px] flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <header class="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
+            <div class="mx-auto flex max-w-(--container-page) flex-wrap items-center justify-between gap-3 px-5 py-3.5 md:px-8">
                 <div>
                     <p class="font-display text-h3 text-sage-900">Undangan<span class="text-gold-700">Ku</span></p>
                     <p class="text-sm text-neutral-600">
                         {{ order.couple || 'Undangan Anda' }}
-                        <span v-if="order.code" class="font-mono"> · {{ order.code }}</span>
+                        <span v-if="order.code" class="tabular font-mono"> · {{ order.code }}</span>
                     </p>
                 </div>
 
-                <p v-if="!locked" class="text-sm" :class="saveError ? 'text-danger' : 'text-neutral-600'" aria-live="polite">
-                    <span v-if="saveError">{{ saveError }}</span>
-                    <span v-else-if="saving">Menyimpan…</span>
-                    <span v-else-if="savedAt">Tersimpan otomatis</span>
-                    <span v-else>Perubahan tersimpan otomatis</span>
+                <!--
+                    Keadaan simpan otomatis: ikon berputar saat menyimpan,
+                    centang saat selesai. Teks saja terlalu mudah terlewat
+                    padahal inilah yang menenangkan pengisi formulir panjang.
+                -->
+                <p
+                    v-if="!locked"
+                    class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset"
+                    :class="saveError
+                        ? 'bg-danger/10 text-danger ring-danger/25'
+                        : 'bg-neutral-100 text-neutral-700 ring-neutral-200'"
+                    aria-live="polite"
+                >
+                    <template v-if="saveError">
+                        <CloudOff class="size-3.5" aria-hidden="true" />
+                        {{ saveError }}
+                    </template>
+                    <template v-else-if="saving">
+                        <Loader2 class="size-3.5 animate-spin" aria-hidden="true" />
+                        Menyimpan…
+                    </template>
+                    <template v-else-if="savedAt">
+                        <Check class="size-3.5 text-success" aria-hidden="true" />
+                        Tersimpan otomatis
+                    </template>
+                    <template v-else>Perubahan tersimpan otomatis</template>
                 </p>
             </div>
         </header>
 
-        <div v-if="locked" class="bg-success/10 px-5 py-3 text-center text-sm text-success" role="status">
-            Data Anda sudah kami terima dan sedang dikerjakan. Halaman ini jadi
-            hanya-baca. Hubungi kami lewat WhatsApp bila ada yang perlu diubah.
+        <div v-if="locked" class="border-b border-success/25 bg-success/10">
+            <p class="mx-auto max-w-(--container-page) px-5 py-3 text-center text-sm text-success md:px-8" role="status">
+                Data Anda sudah kami terima dan sedang dikerjakan. Halaman ini jadi
+                hanya-baca. Hubungi kami lewat WhatsApp bila ada yang perlu diubah.
+            </p>
         </div>
 
-        <main class="mx-auto grid max-w-[1100px] gap-6 px-5 py-8 lg:grid-cols-[240px_1fr]">
+        <main class="mx-auto grid max-w-(--container-page) items-start gap-6 px-5 py-8 md:px-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
             <!-- Daftar langkah -->
-            <nav aria-label="Langkah pengisian" class="min-w-0">
-                <p class="text-sm text-neutral-600">{{ doneCount }} dari {{ steps.length }} langkah siap</p>
+            <nav aria-label="Langkah pengisian" class="min-w-0 lg:sticky lg:top-24">
+                <!-- Kemajuan sebagai bilah, bukan hanya kalimat: formulir ini
+                     panjang dan pengisi perlu tahu sisanya berapa. -->
+                <p class="text-sm font-medium text-neutral-800">
+                    <span class="tabular">{{ doneCount }}</span> dari
+                    <span class="tabular">{{ steps.length }}</span> langkah siap
+                </p>
+                <div
+                    class="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200"
+                    role="progressbar"
+                    :aria-valuenow="doneCount"
+                    :aria-valuemin="0"
+                    :aria-valuemax="steps.length"
+                >
+                    <div
+                        class="h-full rounded-full bg-sage-500 transition-[width] duration-300 ease-out"
+                        :style="{ width: `${(doneCount / steps.length) * 100}%` }"
+                    />
+                </div>
 
-                <ol class="mt-3 flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
+                <ol class="mt-4 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
                     <li v-for="(step, i) in steps" :key="step.key" class="shrink-0">
                         <button
                             type="button"
-                            class="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm transition-colors"
+                            :aria-current="current === step.key ? 'step' : undefined"
+                            class="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-left text-sm font-medium transition-colors duration-[120ms]"
                             :class="current === step.key
-                                ? 'bg-sage-500 text-white'
-                                : 'text-neutral-800 hover:bg-sage-50'"
+                                ? 'bg-sage-50 text-sage-700 ring-1 ring-inset ring-sage-200'
+                                : 'text-neutral-700 hover:bg-neutral-100'"
                             @click="go(step.key)"
                         >
+                            <!-- Nomor langkah berganti jadi centang saat lengkap:
+                                 bentuknya berubah, bukan hanya warnanya. -->
                             <span
-                                class="flex size-5 shrink-0 items-center justify-center rounded-full text-xs"
+                                class="flex size-5 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold"
                                 :class="completeness[step.key]
                                     ? 'bg-success text-white'
-                                    : current === step.key ? 'bg-white/25' : 'bg-neutral-200'"
+                                    : current === step.key ? 'bg-sage-500 text-white' : 'bg-neutral-200 text-neutral-700'"
                                 aria-hidden="true"
-                            >{{ completeness[step.key] ? '✓' : i + 1 }}</span>
+                            >
+                                <Check v-if="completeness[step.key]" class="size-3" stroke-width="3" />
+                                <template v-else>{{ i + 1 }}</template>
+                            </span>
                             {{ step.label }}
-                            <span v-if="step.optional" class="ml-auto text-xs opacity-70">opsional</span>
+                            <span v-if="step.optional" class="ml-auto text-xs font-normal text-neutral-600">opsional</span>
                             <span class="sr-only">{{ completeness[step.key] ? 'sudah lengkap' : 'belum lengkap' }}</span>
                         </button>
                     </li>
@@ -335,8 +383,9 @@ function submit() {
 
             <!-- Isi langkah -->
             <section class="min-w-0">
-                <h1 class="text-h1">{{ steps[index].label }}</h1>
-                <p class="mt-1 text-neutral-600">{{ steps[index].hint }}</p>
+                <p class="eyebrow">Langkah {{ index + 1 }} dari {{ steps.length }}</p>
+                <h1 class="mt-2 text-h1">{{ steps[index].label }}</h1>
+                <p class="mt-2 max-w-prose text-neutral-600">{{ steps[index].hint }}</p>
 
                 <div class="mt-6">
                     <StepPersons v-if="current === 'persons'" v-model="draft.persons" :disabled="locked" />
@@ -346,13 +395,13 @@ function submit() {
 
                     <!-- Foto -->
                     <div v-else-if="current === 'gallery'" class="flex flex-col gap-5">
-                        <UiCard class="flex flex-col gap-4 p-5">
+                        <UiCard class="flex flex-col gap-4">
                             <div class="flex items-center justify-between gap-3">
                                 <div>
-                                    <h3 class="text-h3">Foto sampul</h3>
+                                    <h3 class="card-title">Foto sampul</h3>
                                     <p class="text-sm text-neutral-600">Satu foto, tampil paling pertama.</p>
                                 </div>
-                                <label v-if="!locked" class="min-h-11 cursor-pointer rounded-md px-3 py-2.5 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50">
+                                <label v-if="!locked" class="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-md bg-white px-4 text-sm font-medium text-neutral-800 ring-1 ring-inset ring-neutral-200 transition-colors duration-[120ms] hover:bg-neutral-50">
                                     {{ cover ? 'Ganti' : 'Unggah' }}
                                     <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
                                            @change="pilihBerkas('cover', $event)">
@@ -371,15 +420,15 @@ function submit() {
                             <p v-else class="text-sm text-neutral-600">Belum ada foto sampul.</p>
                         </UiCard>
 
-                        <UiCard class="flex flex-col gap-4 p-5">
+                        <UiCard class="flex flex-col gap-4">
                             <div class="flex items-center justify-between gap-3">
                                 <div>
-                                    <h3 class="text-h3">Galeri</h3>
+                                    <h3 class="card-title">Galeri</h3>
                                     <p class="text-sm text-neutral-600">
                                         {{ gallery.length }} dari {{ order.max_photos }} foto terpakai.
                                     </p>
                                 </div>
-                                <label v-if="!locked" class="min-h-11 cursor-pointer rounded-md px-3 py-2.5 text-sm text-sage-700 ring-1 ring-inset ring-neutral-200 hover:bg-sage-50">
+                                <label v-if="!locked" class="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-md bg-white px-4 text-sm font-medium text-neutral-800 ring-1 ring-inset ring-neutral-200 transition-colors duration-[120ms] hover:bg-neutral-50">
                                     Unggah
                                     <input type="file" class="sr-only" multiple accept="image/jpeg,image/png,image/webp"
                                            @change="pilihBerkas('gallery', $event)">
@@ -410,7 +459,7 @@ function submit() {
                     </div>
 
                     <!-- Musik -->
-                    <UiCard v-else-if="current === 'music'" class="flex flex-col gap-4 p-5">
+                    <UiCard v-else-if="current === 'music'" class="flex flex-col gap-4">
                         <p class="text-neutral-600">
                             Boleh dilewati. Kirimkan judul lagu lewat WhatsApp dan kami yang
                             memasangkannya — berkas audio berhak cipta tidak kami minta Anda unggah sendiri.
@@ -423,7 +472,7 @@ function submit() {
                     </UiCard>
 
                     <!-- Tamu -->
-                    <UiCard v-else-if="current === 'guests'" class="flex flex-col gap-4 p-5">
+                    <UiCard v-else-if="current === 'guests'" class="flex flex-col gap-4">
                         <p class="text-neutral-600">
                             Boleh dilewati dan dikirim belakangan. Sudah ada
                             <strong>{{ data.guests_count }}</strong> tamu tersimpan.
@@ -475,7 +524,7 @@ function submit() {
                     </UiCard>
 
                     <!-- Pengaturan -->
-                    <UiCard v-else-if="current === 'settings'" class="flex flex-col gap-5 p-5">
+                    <UiCard v-else-if="current === 'settings'" class="flex flex-col gap-5">
                         <UiSelect v-model="draft.settings.locale" label="Bahasa undangan"
                                   :options="[{ value: 'id', label: 'Indonesia' }, { value: 'en', label: 'English' }]" />
 
@@ -503,18 +552,27 @@ function submit() {
                 </div>
 
                 <!-- Navigasi -->
-                <div class="mt-8 flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-6">
-                    <UiButton v-if="prev" variant="ghost" @click="go(prev.key)">← {{ prev.label }}</UiButton>
-                    <UiButton v-if="next" @click="go(next.key)">{{ next.label }} →</UiButton>
-
-                    <div v-if="!next" class="flex-1">
-                        <p v-if="blockers.length" class="mb-3 rounded-md bg-warning/10 px-4 py-3 text-sm text-warning ring-1 ring-inset ring-warning/25">
-                            Sebelum dikirim: {{ blockers.join(' ') }}
-                        </p>
-                        <p v-if="submitForm.errors.submit" class="mb-3 text-sm text-danger">
+                <div class="mt-10 flex flex-col gap-4 border-t border-neutral-200 pt-6">
+                    <div v-if="!next" class="flex flex-col gap-3">
+                        <UiAlert v-if="blockers.length" tone="warning" title="Sebelum dikirim">
+                            {{ blockers.join(' ') }}
+                        </UiAlert>
+                        <UiAlert v-if="submitForm.errors.submit" tone="danger">
                             {{ submitForm.errors.submit }}
-                        </p>
-                        <UiButton size="lg" :disabled="locked || blockers.length > 0"
+                        </UiAlert>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <UiButton v-if="prev" variant="secondary" :icon="ArrowLeft" @click="go(prev.key)">
+                            {{ prev.label }}
+                        </UiButton>
+                        <UiButton v-if="next" class="ml-auto" @click="go(next.key)">
+                            {{ next.label }}
+                            <ArrowRight class="size-[18px]" aria-hidden="true" />
+                        </UiButton>
+
+                        <UiButton v-if="!next" size="lg" class="ml-auto" :icon="Send"
+                                  :disabled="locked || blockers.length > 0"
                                   :loading="submitForm.processing" @click="submit">
                             Kirim ke Admin
                         </UiButton>

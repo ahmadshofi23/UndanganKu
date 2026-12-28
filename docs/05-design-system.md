@@ -80,7 +80,7 @@ emas hanya untuk garis, ikon besar, dan latar badge.
 
 | Peran | Font | Fallback | Pemakaian |
 |---|---|---|---|
-| Display | **Cormorant Garamond** | Georgia, serif | Judul halaman, hero |
+| Display | **Cormorant Garamond** | Georgia, serif | Judul halaman (`h1`) dan judul section (`h2`) saja |
 | Body | **Inter** | system-ui, sans-serif | Semua teks, UI |
 | Script | **Great Vibes** | cursive | Hanya di etalase untuk nuansa, tidak di dashboard |
 | Mono | **JetBrains Mono** | monospace | Kode pesanan, nomor rekening, token |
@@ -96,14 +96,35 @@ seluruh etalase.
 | `text-display` | 3.00 / 2.25 (mobile) | 1.1 | Hero |
 | `text-h1` | 2.25 / 1.875 | 1.15 | Judul halaman |
 | `text-h2` | 1.75 / 1.5 | 1.2 | Judul section |
-| `text-h3` | 1.375 | 1.3 | Judul kartu |
+| `text-h3` | 1.375 | 1.3 | Judul kartu — **Inter 600**, bukan serif |
+| `text-h4` | 1.0625 | 1.4 | Judul kartu padat di dasbor — Inter 600 |
 | `text-body-lg` | 1.125 | 1.6 | Paragraf pengantar |
 | `text-body` | 1.00 | 1.6 | Teks utama |
 | `text-sm` | 0.875 | 1.5 | Label, keterangan tabel |
 | `text-xs` | 0.75 | 1.4 | Badge, catatan kaki |
 
-Judul display memakai `letter-spacing: -0.01em`; teks kecil `+0.01em`.
-Nomor rekening dan kode pesanan memakai `font-variant-numeric: tabular-nums`.
+Judul kartu memakai utilitas `.card-title` (Inter 600, 17 px), apa pun
+tingkat heading-nya. Tingkat heading tetap mengikuti struktur halaman — `h2`
+untuk kartu yang berada langsung di bawah `h1` halaman — supaya urutan
+heading tidak bolong, tapi tampilannya tidak lagi bergantung pada tingkat itu.
+
+`h3` dan `h4` sengaja **tidak** memakai Cormorant. Pada 17–22 px serif ini
+jadi tipis dan lembek, dan di dasbor yang padat ia membuat judul kartu
+terbaca seperti kutipan, bukan label. Serif disimpan untuk `h1`/`h2`, tempat
+ukurannya cukup besar untuk memberi kesan hangat yang kita cari.
+
+Judul display memakai `letter-spacing: -0.015em`; teks kecil `+0.01em`.
+Nomor rekening dan kode pesanan memakai `font-variant-numeric: tabular-nums`
+(utilitas `.tabular`).
+
+**Angka besar tidak memakai serif.** Cormorant punya angka *old-style* yang
+tingginya naik-turun, jadi deretan KPI terlihat goyah walau kotaknya sejajar.
+Semua angka besar — nilai `UiStat`, harga paket, total pesanan — memakai
+utilitas `.numeric` (Inter + tabular-nums + tracking rapat).
+
+`text-display`, `text-h1`, dan `text-h2` memakai `clamp()`, jadi satu token
+sudah mencakup ukuran mobile dan desktop. Halaman **tidak boleh** lagi menulis
+`text-[2.25rem] md:text-display` sendiri.
 
 ---
 
@@ -136,6 +157,16 @@ Kartu memakai `lg`, tombol `md`, input `md`, avatar `full`.
 | `lg` | 1024–1279 | 12 | 24 | 48 |
 | `xl` | ≥ 1280 | 12 | 24 | auto, max 1200 |
 
+Lebar konten tidak pernah ditulis sebagai angka di halaman. Ia datang dari
+token dan dipakai lewat `UiPage`:
+
+| Token | Lebar | Dipakai untuk |
+|---|---|---|
+| `--container-wide` | 1400 px | Papan pesanan, builder tema, editor undangan |
+| `--container-page` | 1200 px | Dasbor dan etalase pada umumnya |
+| `--container-prose` | 800 px | Teks panjang, FAQ, riwayat versi |
+| `--container-form` | 640 px | Formulir satu kolom |
+
 **Halaman undangan adalah pengecualian:** lebar konten dibatasi **480 px**
 dan di-center di layar lebar, dengan latar di luar bingkai memakai warna
 `--uk-color-bg` tema. Dirancang mobile-first dan tidak pernah dilebarkan.
@@ -147,26 +178,66 @@ dan di-center di layar lebar, dengan latar di luar bingkai memakai warna
 Semua ada di `resources/js/app/Components/Ui/`. Tidak boleh ditulis ulang
 per halaman.
 
+### Kerangka halaman
+
+Tiga komponen ini yang mengunci tata letak. Halaman **tidak boleh** menyusun
+pembungkus, judul, atau jarak section sendiri.
+
+| Komponen | Prop | Catatan |
+|---|---|---|
+| `UiPage` | `width` (page/wide/prose/form/full), `density` (snug/roomy/flush) | Lebar + padding halaman. Satu-satunya tempat `mx-auto max-w-…` ditulis |
+| `UiPageHeader` | `title`, `description`, `breadcrumb`, `eyebrow` + slot `title`/`meta`/`actions`/`toolbar` | Kepala halaman dasbor: remah jejak, judul, aksi di kanan, toolbar filter di bawah |
+| `UiSection` | `title`, `description` + slot `actions` | Section di dalam halaman; jarak vertikal (`mt-10`) dikunci di sini |
+
+### Komponen dasar
+
+Semua ada di `resources/js/app/Components/Ui/`. Tidak boleh ditulis ulang
+per halaman.
+
 | Komponen | Varian | Catatan |
 |---|---|---|
-| `UiButton` | primary, secondary, ghost, danger · sm/md/lg | Punya state `loading` yang mengunci klik ganda |
+| `UiButton` | primary, secondary, ghost, subtle, danger · sm/md/lg · `block`, `icon` | Satu primary per layar. Punya state `loading` yang mengunci klik ganda |
 | `UiInput` | text, email, tel, number | Label di atas, pesan error di bawah, bukan placeholder sebagai label |
+| `UiSearchInput` | — | Kolom cari untuk toolbar: label disembunyikan, ada tombol kosongkan |
 | `UiTextarea` | — | Penghitung karakter bila ada batas |
 | `UiSelect` | — | Native select di mobile |
-| `UiDatePicker` | date, datetime | Zona waktu eksplisit |
 | `UiFileDrop` | image, audio | Pratinjau, progres, batas ukuran terlihat sebelum unggah |
-| `UiBadge` | status, tier, kategori | Warna dari tabel status di atas |
-| `UiCard` | plain, interactive | |
-| `UiTable` | — | Sticky header, kosong-state wajib |
-| `UiDialog` | sm/md/lg/fullscreen-mobile | Fokus terkunci, Esc menutup |
-| `UiToast` | success/warning/danger/info | Posisi bawah di mobile |
-| `UiEmptyState` | — | Ikon + kalimat + satu aksi |
-| `UiStat` | — | Angka tabular, label di bawah |
+| `UiBadge` | status, tier, kategori · `dot`, `icon` | Warna dari tabel status di atas. `dot` untuk status, agar tidak bergantung warna saja |
+| `UiCard` | `padding` (none/sm/md/lg), `title`, `interactive` | Padding milik komponen, bukan ditulis sebagai `class="p-5"` |
+| `UiTable` | `columns`, `rows` + slot `cell-<key>`, `header-<key>` | Kepala tabel uppercase, hover baris, empty state wajib dan sudah built-in |
+| `UiPagination` | `links`, `summary` | Paginator Laravel; tombol setinggi target sentuh |
+| `UiSegmented` | `options` (label + icon) | Pemilih tampilan, mis. Papan / Tabel |
+| `UiAlert` | info, success, warning, danger | Pesan tetap di halaman. Tiap nada punya ikon sendiri |
+| `UiSkeleton` | `rows`, `height` | Penahan tempat saat data belum datang |
+| `UiDialog` | sm/md/lg · `description` | Fokus terkunci, Esc menutup, kaki bernada netral |
+| `UiToast` | success/danger | Posisi bawah di mobile, dengan ikon |
+| `UiEmptyState` | `icon` (default `Inbox`) | Ikon + kalimat + satu aksi |
+| `UiStat` | `tone`, `icon`, `href` | Label di atas, angka `.numeric` di bawah, ikon di kanan |
 | `UiTabs` | — | |
 | `UiKanbanColumn` | — | Papan pesanan |
 | `UiPhoneFrame` | — | Bingkai pratinjau undangan 375×812 |
 | `UiStepper` | — | Wizard portal customer |
 | `UiCopyField` | — | Nomor rekening, link tamu, kode pesanan |
+
+### Cangkang
+
+| Layout | Dipakai oleh | Catatan |
+|---|---|---|
+| `AdminLayout` | `Pages/Admin/*` | Sidebar tetap di ≥1024 px, laci di bawah itu. "Keluar" dipisah di kaki sidebar, jauh dari tautan yang sering diklik |
+| `PublicLayout` | `Pages/Public/*` | Header lengket, halaman aktif ditandai garis emas, kaki tiga kolom |
+| `AuthLayout` | `Pages/Auth/*` (kecuali `TwoFactorManage`) | Logo, garis emas, judul, kartu. Sengaja tanpa navigasi |
+
+Portal customer (`Pages/Portal/*`) sengaja tanpa layout bersama: ia tidak boleh
+menampilkan navigasi etalase maupun admin di tengah pengisian.
+
+### Satu sumber untuk status dan format
+
+- `Lib/tone.js` — satu-satunya pemetaan status → nada warna
+  (`ORDER_TONE`, `COLOR_TONE`, `THEME_TONE`, `TIER_TONE`, `URGENCY_EDGE`).
+  Halaman **tidak boleh** mendefinisikan konstanta `TONE` sendiri; dulu ada
+  enam versi yang isinya tidak pernah persis sama.
+- `Lib/format.js` — `rupiah`, `angka`, `tanggal`, `tanggalPanjang`, `waktu`,
+  `sisaHari`. Satu format untuk seluruh aplikasi.
 
 ### Aturan state
 
@@ -183,8 +254,13 @@ ada layar kosong tanpa penjelasan.
 
 ## 6. Ikon
 
-Lucide, ukuran 16/20/24, stroke 1.75. Ikon dekoratif diberi `aria-hidden`;
-ikon yang berdiri sendiri sebagai tombol wajib punya `aria-label`.
+Lucide (`lucide-vue-next`), ukuran 16/18/20/24, stroke 1.75. Ikon dekoratif
+diberi `aria-hidden`; ikon yang berdiri sendiri sebagai tombol wajib punya
+`aria-label` dan kotak sentuh 44×44 px.
+
+Satu set ikon saja, dan satu gaya (outline) untuk seluruh etalase dan dasbor.
+**Emoji tidak pernah dipakai sebagai ikon** — termasuk `✓` dan `—` di daftar
+fitur paket, yang sekarang memakai `Check` dan `Minus`.
 
 ---
 
@@ -223,4 +299,8 @@ menyisakan opacity, di etalase maupun di halaman undangan.
   langsung paham produknya dilihat di ponsel.
 - Ornamen emas hanya sebagai garis pemisah tipis atau sudut kartu, tidak pernah
   sebagai blok penuh.
-- Satu aksi utama per layar. Tombol primary tidak muncul dua kali berdampingan.
+- Satu aksi utama per layar. Tombol primary tidak muncul dua kali berdampingan;
+  aksi pendamping memakai `secondary`, aksi tersier `ghost`.
+- Label kecil di atas judul section memakai utilitas `.eyebrow`; garis ornamen
+  emas memakai `.rule-gold`. Keduanya ada di `@layer components`, bukan ditulis
+  ulang per halaman.

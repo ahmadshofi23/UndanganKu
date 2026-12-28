@@ -1,7 +1,8 @@
 <script setup>
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-vue-next';
+import { ArrowDown, ArrowUp, FilePlus2, GripVertical, Save, Trash2, Upload } from 'lucide-vue-next';
+import UiAlert from '../../../Components/Ui/UiAlert.vue';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
@@ -9,7 +10,10 @@ import UiInput from '../../../Components/Ui/UiInput.vue';
 import UiDialog from '../../../Components/Ui/UiDialog.vue';
 import UiPhoneFrame from '../../../Components/Ui/UiPhoneFrame.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
+import UiPage from '../../../Components/Ui/UiPage.vue';
+import UiPageHeader from '../../../Components/Ui/UiPageHeader.vue';
 import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
+import { THEME_TONE, toneOf } from '../../../Lib/tone';
 
 const props = defineProps({
     theme: { type: Object, required: true },
@@ -24,7 +28,6 @@ const props = defineProps({
 const page = usePage();
 const sukses = computed(() => page.props.flash?.success);
 
-const TONE = { published: 'success', draft: 'neutral', archived: 'warning' };
 
 // Salinan kerja: diseret dan ditoggle di sini, baru dikirim saat disimpan.
 const urut = ref(props.sections.filter((s) => !melayang(s.key)));
@@ -551,27 +554,32 @@ const opsiTerpilih = computed(() =>
 <template>
     <Head :title="`Builder ${theme.name} v${version.version}`" />
 
-    <div class="mx-auto max-w-[1400px] px-5 py-8">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="min-w-0">
-                <Link
-                    :href="route('admin.themes.index')"
-                    class="text-sm text-sage-700 underline underline-offset-4"
-                >
-                    &larr; Daftar tema
-                </Link>
-                <h1 class="mt-2 font-display text-3xl text-neutral-900">{{ theme.name }}</h1>
-                <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
-                    <span>Versi {{ version.version }}</span>
-                    <UiBadge :tone="TONE[version.status] ?? 'neutral'">{{ version.statusLabel }}</UiBadge>
-                    <span v-if="theme.usage > 0">· {{ theme.usage }} undangan memakai tema ini</span>
+    <UiPage width="wide">
+        <UiPageHeader
+            :title="theme.name"
+            :breadcrumb="[
+                { label: 'Tema', href: route('admin.themes.index') },
+                { label: theme.name, href: route('admin.themes.versions', theme.slug) },
+                { label: `v${version.version}` },
+            ]"
+        >
+            <template #meta>
+                <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
+                    <span class="tabular font-mono">v{{ version.version }}</span>
+                    <UiBadge dot :tone="version.status === 'draft' ? 'gold' : toneOf(THEME_TONE, version.status)">
+                        {{ version.statusLabel }}
+                    </UiBadge>
+                    <span v-if="theme.usage > 0">
+                        · <span class="tabular">{{ theme.usage }}</span> undangan memakai tema ini
+                    </span>
                 </p>
-            </div>
+            </template>
 
-            <div class="flex items-center gap-2">
+            <template #actions>
                 <UiButton
                     v-if="version.editable"
-                    variant="ghost"
+                    variant="secondary"
+                    :icon="Save"
                     :loading="menyimpan"
                     :disabled="!kotor"
                     @click="simpan"
@@ -580,6 +588,7 @@ const opsiTerpilih = computed(() =>
                 </UiButton>
                 <UiButton
                     v-if="version.editable"
+                    :icon="Upload"
                     :disabled="kotor || temuanMemblokir.length > 0"
                     @click="dialogPublish = true"
                 >
@@ -587,40 +596,33 @@ const opsiTerpilih = computed(() =>
                 </UiButton>
                 <UiButton
                     v-else
-                    variant="ghost"
+                    variant="secondary"
+                    :icon="FilePlus2"
                     @click="router.post(route('admin.themes.draft', theme.slug))"
                 >
                     Buat Draf Baru
                 </UiButton>
-            </div>
-        </div>
+            </template>
+        </UiPageHeader>
 
-        <p
-            v-if="sukses"
-            class="mt-4 rounded-md bg-sage-50 px-4 py-3 text-sm text-sage-900"
-            aria-live="polite"
-        >
-            {{ sukses }}
-        </p>
+        <UiAlert v-if="sukses" tone="success" class="mt-6">{{ sukses }}</UiAlert>
 
-        <p
-            v-if="!version.editable"
-            class="mt-4 rounded-md bg-warning/10 px-4 py-3 text-sm text-warning"
-        >
+        <UiAlert v-if="!version.editable" tone="warning" class="mt-4">
             Versi {{ version.statusLabel.toLowerCase() }} hanya bisa dibaca. Undangan yang sudah
             tayang menyematkan versi ini, jadi perubahan dibuat di draf baru.
-        </p>
+        </UiAlert>
 
         <nav v-if="versions.length > 1" class="mt-4 flex flex-wrap gap-2" aria-label="Versi tema">
             <Link
                 v-for="v in versions"
                 :key="v.version"
                 :href="route('admin.themes.builder', [theme.slug, v.version])"
-                class="rounded-md px-3 py-1.5 text-sm ring-1 ring-inset"
+                :aria-current="v.version === version.version ? 'page' : undefined"
+                class="inline-flex min-h-11 items-center rounded-md px-3.5 text-sm font-medium ring-1 ring-inset transition-colors duration-[120ms]"
                 :class="
                     v.version === version.version
                         ? 'bg-sage-500 text-white ring-sage-500'
-                        : 'bg-white text-neutral-800 ring-neutral-200 hover:bg-sage-50'
+                        : 'bg-white text-neutral-700 ring-neutral-200 hover:bg-sage-50'
                 "
             >
                 v{{ v.version }} · {{ v.statusLabel }}
@@ -717,7 +719,7 @@ const opsiTerpilih = computed(() =>
                                     <GripVertical :size="18" />
                                 </span>
 
-                                <span class="w-6 text-sm tabular-nums text-neutral-400">{{ i + 1 }}</span>
+                                <span class="w-6 text-sm tabular-nums text-neutral-600">{{ i + 1 }}</span>
 
                                 <button
                                     type="button"
@@ -1179,7 +1181,7 @@ const opsiTerpilih = computed(() =>
                         <div
                             v-else
                             class="flex size-full items-center justify-center px-4 text-center text-sm"
-                            :class="pratinjauGagal ? 'text-danger' : 'text-neutral-400'"
+                            :class="pratinjauGagal ? 'text-danger' : 'text-neutral-600'"
                         >
                             {{ pratinjauGagal ? 'Pratinjau gagal dimuat.' : 'Menyiapkan pratinjau…' }}
                         </div>
@@ -1217,5 +1219,5 @@ const opsiTerpilih = computed(() =>
                 </div>
             </form>
         </UiDialog>
-    </div>
+    </UiPage>
 </template>

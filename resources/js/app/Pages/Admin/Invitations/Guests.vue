@@ -1,6 +1,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import {
+    CalendarCheck, Check, Eye, MailCheck, UserCheck, MessageSquare, Plus, Upload, UserPlus, Users,
+} from 'lucide-vue-next';
 import GuestImportStatus from '../../../Components/GuestImportStatus.vue';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
@@ -8,8 +11,13 @@ import UiCard from '../../../Components/Ui/UiCard.vue';
 import UiDialog from '../../../Components/Ui/UiDialog.vue';
 import UiEmptyState from '../../../Components/Ui/UiEmptyState.vue';
 import UiInput from '../../../Components/Ui/UiInput.vue';
+import UiPage from '../../../Components/Ui/UiPage.vue';
+import UiPageHeader from '../../../Components/Ui/UiPageHeader.vue';
+import UiPagination from '../../../Components/Ui/UiPagination.vue';
+import UiSearchInput from '../../../Components/Ui/UiSearchInput.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
 import UiStat from '../../../Components/Ui/UiStat.vue';
+import UiTable from '../../../Components/Ui/UiTable.vue';
 import UiTextarea from '../../../Components/Ui/UiTextarea.vue';
 
 const props = defineProps({
@@ -189,29 +197,44 @@ const RSVP = [
     { value: 'ragu', label: 'Ragu' },
     { value: 'none', label: 'Belum mengisi' },
 ];
+
+const KOLOM = [
+    // Label kolom centang disembunyikan secara visual, tapi tetap dibacakan.
+    { key: 'pick', label: 'Pilih', width: '3rem', srOnly: true },
+    { key: 'name', label: 'Nama' },
+    { key: 'category', label: 'Kategori' },
+    { key: 'sent', label: 'Kirim' },
+    { key: 'opened', label: 'Dibuka', numeric: true },
+    { key: 'rsvp', label: 'RSVP' },
+    { key: 'actions', label: 'Aksi', align: 'end' },
+];
 </script>
 
 <template>
     <Head :title="`Tamu — ${invitation.title}`" />
 
-    <div class="mx-auto max-w-[1200px] px-5 py-8">
-        <Link :href="invitation.edit_url" class="text-sm text-sage-700 hover:underline">← Editor undangan</Link>
-
-        <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <h1 class="text-h1">Tamu</h1>
-                <p class="mt-1 text-sm text-neutral-600">{{ invitation.title }}</p>
-            </div>
-
-            <div class="flex flex-wrap gap-2">
-                <UiButton variant="ghost" @click="importOpen = true">Impor Daftar</UiButton>
-                <UiButton variant="ghost" :href="invitation.message_url">Buat Pesan</UiButton>
-                <UiButton v-if="invitation.attendance_url" variant="ghost" :href="invitation.attendance_url">
-                    Kehadiran Hari H
-                </UiButton>
-                <UiButton @click="openCreate">Tambah Tamu</UiButton>
-            </div>
-        </div>
+    <UiPage>
+        <UiPageHeader
+            title="Tamu"
+            :description="invitation.title"
+            :breadcrumb="[
+                { label: 'Pesanan', href: route('admin.orders.index') },
+                { label: 'Editor undangan', href: invitation.edit_url },
+                { label: 'Tamu' },
+            ]"
+        >
+            <template #actions>
+                <UiButton variant="secondary" :icon="Upload" @click="importOpen = true">Impor Daftar</UiButton>
+                <UiButton variant="secondary" :icon="MessageSquare" :href="invitation.message_url">Buat Pesan</UiButton>
+                <UiButton
+                    v-if="invitation.attendance_url"
+                    variant="secondary"
+                    :icon="CalendarCheck"
+                    :href="invitation.attendance_url"
+                >Kehadiran Hari H</UiButton>
+                <UiButton :icon="Plus" @click="openCreate">Tambah Tamu</UiButton>
+            </template>
+        </UiPageHeader>
 
         <GuestImportStatus
             :import="props.import"
@@ -219,45 +242,41 @@ const RSVP = [
             class="mt-4"
         />
 
-        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <UiStat label="Total tamu" :value="summary.total" />
-            <UiStat label="Sudah dikirim" :value="summary.sent" />
-            <UiStat label="Sudah membuka" :value="summary.opened" />
+        <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <UiStat label="Total tamu" :value="summary.total" :icon="Users" tone="sage" />
+            <UiStat label="Sudah dikirim" :value="summary.sent" :icon="MailCheck" />
+            <UiStat label="Sudah membuka" :value="summary.opened" :icon="Eye" />
             <UiStat
                 label="Perkiraan hadir"
                 :value="summary.headcount"
                 hint="Jumlah orang dari RSVP hadir — angka untuk katering"
                 tone="success"
+                :icon="UserCheck"
             />
         </div>
 
-        <UiCard class="mt-5 flex flex-wrap items-end gap-3 p-4">
-            <label class="flex flex-col gap-1.5">
-                <span class="text-sm font-medium text-neutral-800">Cari nama</span>
-                <input
-                    v-model="search"
-                    type="search"
-                    class="min-h-11 w-56 rounded-md bg-white px-3 ring-1 ring-inset ring-neutral-200 focus:outline-none focus:ring-sage-500"
-                >
-            </label>
+        <!-- Grid supaya lima kontrol ini tetap sejajar, tidak membungkus
+             sendiri-sendiri seperti versi flex-wrap sebelumnya. -->
+        <UiCard class="mt-5 grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,16rem)_repeat(4,10rem)]" padding="sm">
+            <UiSearchInput v-model="search" label="Cari nama tamu" placeholder="Cari nama…" />
 
             <UiSelect
-                label="Kategori" placeholder="Semua" class="w-40"
+                label="Kategori" placeholder="Semua"
                 :model-value="filters.category ?? ''" :options="categoryOptions"
                 @update:model-value="(v) => apply({ category: v || null })"
             />
             <UiSelect
-                label="Status kirim" placeholder="Semua" class="w-40"
+                label="Status kirim" placeholder="Semua"
                 :model-value="filters.sent ?? ''" :options="SENT"
                 @update:model-value="(v) => apply({ sent: v || null })"
             />
             <UiSelect
-                label="Dibuka" placeholder="Semua" class="w-40"
+                label="Dibuka" placeholder="Semua"
                 :model-value="filters.opened ?? ''" :options="OPENED"
                 @update:model-value="(v) => apply({ opened: v || null })"
             />
             <UiSelect
-                label="RSVP" placeholder="Semua" class="w-40"
+                label="RSVP" placeholder="Semua"
                 :model-value="filters.rsvp ?? ''" :options="RSVP"
                 @update:model-value="(v) => apply({ rsvp: v || null })"
             />
@@ -266,99 +285,115 @@ const RSVP = [
         <!-- Aksi massal muncul hanya saat ada yang dipilih. -->
         <div
             v-if="selected.length"
-            class="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-sage-50 px-4 py-3 ring-1 ring-inset ring-sage-100"
+            class="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-sage-50 px-4 py-3 ring-1 ring-inset ring-sage-200"
+            role="status"
+            aria-live="polite"
         >
-            <p class="text-sm font-medium text-sage-900">{{ selected.length }} tamu dipilih</p>
+            <p class="text-sm font-medium text-sage-900">
+                <span class="tabular">{{ selected.length }}</span> tamu dipilih
+            </p>
             <UiSelect
                 v-model="bulkForm.category_id" placeholder="Pindah kategori…"
                 :options="categoryOptions" class="w-44"
                 @update:model-value="() => runBulk('category')"
             />
-            <UiButton size="sm" variant="ghost" @click="runBulk('mark_sent')">Tandai terkirim</UiButton>
-            <UiButton size="sm" variant="danger" @click="runBulk('delete')">Hapus</UiButton>
-            <button type="button" class="ml-auto text-sm text-neutral-600 hover:underline" @click="selected = []">
-                Batal pilih
-            </button>
+            <UiButton size="sm" variant="secondary" :icon="Check" @click="runBulk('mark_sent')">Tandai terkirim</UiButton>
+            <!-- Hapus dipisah ke kanan, jauh dari aksi yang tidak merusak. -->
+            <UiButton size="sm" variant="danger" class="ml-auto" @click="runBulk('delete')">Hapus</UiButton>
+            <button
+                type="button"
+                class="cursor-pointer text-sm text-neutral-700 underline-offset-2 hover:underline"
+                @click="selected = []"
+            >Batal pilih</button>
         </div>
 
         <UiEmptyState
             v-if="!guests.data.length"
-            class="mt-6"
+            class="mt-5"
+            :icon="UserPlus"
             title="Belum ada tamu"
             description="Tambahkan satu per satu, atau tempel seluruh daftar sekaligus lewat Impor Daftar."
+        >
+            <template #action>
+                <UiButton :icon="Upload" @click="importOpen = true">Impor Daftar</UiButton>
+            </template>
+        </UiEmptyState>
+
+        <UiTable
+            v-else
+            class="mt-5"
+            :columns="KOLOM"
+            :rows="guests.data"
+            empty-title="Tidak ada tamu yang cocok"
+        >
+            <template #header-pick>
+                <input
+                    v-model="allChecked"
+                    type="checkbox"
+                    class="size-4 cursor-pointer rounded accent-sage-500"
+                    aria-label="Pilih semua tamu di halaman ini"
+                >
+            </template>
+
+            <template #cell-pick="{ row }">
+                <input
+                    v-model="selected" :value="row.id" type="checkbox"
+                    class="size-4 cursor-pointer rounded accent-sage-500" :aria-label="`Pilih ${row.name}`"
+                >
+            </template>
+
+            <template #cell-name="{ row }">
+                <span class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium text-neutral-900">{{ row.name }}</span>
+                    <UiBadge v-if="row.is_vip" tone="gold">VIP</UiBadge>
+                </span>
+                <p v-if="row.phone" class="tabular mt-0.5 text-xs text-neutral-600">{{ row.phone }}</p>
+            </template>
+
+            <template #cell-category="{ row }">
+                <UiBadge v-if="row.category" tone="sage">{{ row.category }}</UiBadge>
+                <span v-else class="text-neutral-400">—</span>
+            </template>
+
+            <template #cell-sent="{ row }">
+                <!-- Ikon centang, bukan hanya teks hijau. -->
+                <span
+                    class="inline-flex items-center gap-1.5 whitespace-nowrap"
+                    :class="row.wa_sent_at ? 'text-success' : 'text-neutral-600'"
+                >
+                    <Check v-if="row.wa_sent_at" class="size-4" aria-hidden="true" />
+                    {{ row.wa_sent_at ? 'Terkirim' : 'Belum' }}
+                </span>
+            </template>
+
+            <template #cell-opened="{ row }">
+                {{ row.opened_at ? `${row.opened_count}×` : '—' }}
+            </template>
+
+            <template #cell-rsvp="{ row }">
+                <span v-if="row.rsvp" class="whitespace-nowrap">
+                    {{ row.rsvp.label }}
+                    <span class="tabular text-neutral-600">({{ row.rsvp.headcount }})</span>
+                </span>
+                <span v-else class="text-neutral-400">—</span>
+            </template>
+
+            <template #cell-actions="{ row }">
+                <div class="flex justify-end gap-3 whitespace-nowrap">
+                    <button type="button" class="cursor-pointer text-sage-700 underline-offset-2 hover:underline" @click="copy(row.url)">Salin link</button>
+                    <button type="button" class="cursor-pointer text-sage-700 underline-offset-2 hover:underline" @click="openEdit(row)">Ubah</button>
+                    <button type="button" class="cursor-pointer text-danger underline-offset-2 hover:underline" @click="removeGuest(row)">Hapus</button>
+                </div>
+            </template>
+        </UiTable>
+
+        <UiPagination
+            class="mt-5"
+            :links="guests.links"
+            :summary="guests.total ? `${guests.from}–${guests.to} dari ${guests.total} tamu` : null"
         />
 
-        <UiCard v-else class="mt-5 overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-neutral-200 bg-neutral-50">
-                    <tr>
-                        <th scope="col" class="w-10 px-4 py-3">
-                            <input v-model="allChecked" type="checkbox" class="size-4 rounded accent-sage-500" aria-label="Pilih semua">
-                        </th>
-                        <th scope="col" class="px-4 py-3 font-medium">Nama</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Kategori</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Kirim</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Dibuka</th>
-                        <th scope="col" class="px-4 py-3 font-medium">RSVP</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-neutral-200">
-                    <tr v-for="guest in guests.data" :key="guest.id" class="hover:bg-neutral-50">
-                        <td class="px-4 py-3">
-                            <input
-                                v-model="selected" :value="guest.id" type="checkbox"
-                                class="size-4 rounded accent-sage-500" :aria-label="`Pilih ${guest.name}`"
-                            >
-                        </td>
-                        <td class="px-4 py-3">
-                            <span class="font-medium text-neutral-900">{{ guest.name }}</span>
-                            <UiBadge v-if="guest.is_vip" tone="gold" class="ml-2">VIP</UiBadge>
-                            <p v-if="guest.phone" class="tabular text-xs text-neutral-600">{{ guest.phone }}</p>
-                        </td>
-                        <td class="px-4 py-3">
-                            <UiBadge v-if="guest.category" tone="sage">{{ guest.category }}</UiBadge>
-                            <span v-else class="text-neutral-400">—</span>
-                        </td>
-                        <td class="px-4 py-3">
-                            <span :class="guest.wa_sent_at ? 'text-success' : 'text-neutral-400'">
-                                {{ guest.wa_sent_at ? 'Terkirim' : 'Belum' }}
-                            </span>
-                        </td>
-                        <td class="tabular px-4 py-3">
-                            {{ guest.opened_at ? `${guest.opened_count}×` : '—' }}
-                        </td>
-                        <td class="px-4 py-3">
-                            <span v-if="guest.rsvp">
-                                {{ guest.rsvp.label }}
-                                <span class="tabular text-neutral-600">({{ guest.rsvp.headcount }})</span>
-                            </span>
-                            <span v-else class="text-neutral-400">—</span>
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="flex gap-3">
-                                <button type="button" class="text-sage-700 hover:underline" @click="copy(guest.url)">Salin link</button>
-                                <button type="button" class="text-sage-700 hover:underline" @click="openEdit(guest)">Ubah</button>
-                                <button type="button" class="text-danger hover:underline" @click="removeGuest(guest)">Hapus</button>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </UiCard>
-
-        <nav v-if="guests.links.length > 3" class="mt-5 flex flex-wrap gap-1" aria-label="Halaman">
-            <component
-                :is="link.url ? Link : 'span'"
-                v-for="link in guests.links"
-                :key="link.label"
-                :href="link.url"
-                class="min-h-11 rounded-md px-3 py-2.5 text-sm"
-                :class="link.active ? 'bg-sage-500 text-white' : link.url ? 'text-neutral-600 hover:bg-neutral-100' : 'text-neutral-400'"
-                v-html="link.label"
-            />
-        </nav>
-    </div>
+    </UiPage>
 
     <UiDialog v-model:open="formOpen" :title="editing ? 'Ubah Tamu' : 'Tambah Tamu'">
         <form id="guest-form" class="flex flex-col gap-4" @submit.prevent="saveGuest">

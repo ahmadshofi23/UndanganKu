@@ -1,13 +1,18 @@
 <script setup>
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { Copy, ExternalLink, History, Palette, Plus, Wrench } from 'lucide-vue-next';
+import UiAlert from '../../../Components/Ui/UiAlert.vue';
 import UiBadge from '../../../Components/Ui/UiBadge.vue';
 import UiButton from '../../../Components/Ui/UiButton.vue';
 import UiCard from '../../../Components/Ui/UiCard.vue';
 import UiDialog from '../../../Components/Ui/UiDialog.vue';
 import UiEmptyState from '../../../Components/Ui/UiEmptyState.vue';
 import UiInput from '../../../Components/Ui/UiInput.vue';
+import UiPage from '../../../Components/Ui/UiPage.vue';
+import UiPageHeader from '../../../Components/Ui/UiPageHeader.vue';
 import UiSelect from '../../../Components/Ui/UiSelect.vue';
+import { THEME_TONE, toneOf } from '../../../Lib/tone';
 
 const props = defineProps({
     themes: { type: Array, default: () => [] },
@@ -19,12 +24,21 @@ const props = defineProps({
 const page = usePage();
 const sukses = computed(() => page.props.flash?.success);
 
-const TONE = { published: 'success', draft: 'neutral', retired: 'warning' };
-
 const pilihanStatus = computed(() => [
     { value: '', label: 'Aktif & draf' },
     ...props.statuses,
 ]);
+
+/*
+ * Thumbnail yang berkasnya hilang tidak boleh menyisakan ikon gambar rusak
+ * di tengah kartu — itu terlihat seperti halaman error. Slug tema yang
+ * gagal dicatat di sini supaya kartunya memakai penampung biasa.
+ */
+const thumbnailGagal = ref(new Set());
+
+function tandaiGagal(slug) {
+    thumbnailGagal.value = new Set(thumbnailGagal.value).add(slug);
+}
 
 const dialogBaru = ref(false);
 const dialogDuplikat = ref(false);
@@ -89,12 +103,12 @@ function saring(value) {
 <template>
     <Head title="Tema" />
 
-    <!-- Pembungkus yang sama dengan halaman admin lain; <main> di layout
-         tidak memberi lebar maksimum maupun padding. -->
-    <div class="mx-auto max-w-[1200px] px-5 py-8">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="font-display text-h2 text-sage-900">Tema</h1>
-            <div class="flex items-center gap-2">
+    <UiPage>
+        <UiPageHeader
+            title="Tema"
+            description="Katalog tema yang bisa dipilih customer. Versi terbit tidak pernah disunting di tempat — builder selalu bekerja di draf."
+        >
+            <template #actions>
                 <UiSelect
                     :model-value="filter"
                     class="w-44"
@@ -102,36 +116,44 @@ function saring(value) {
                     :options="pilihanStatus"
                     @update:model-value="saring"
                 />
-                <UiButton type="button" @click="dialogBaru = true">Tema Baru</UiButton>
-            </div>
-        </div>
+                <UiButton type="button" :icon="Plus" @click="dialogBaru = true">Tema Baru</UiButton>
+            </template>
+        </UiPageHeader>
 
-        <p v-if="sukses" class="mt-4 rounded-lg bg-sage-50 p-3 text-sm text-sage-900">
-            {{ sukses }}
-        </p>
+        <UiAlert v-if="sukses" tone="success" class="mt-6">{{ sukses }}</UiAlert>
 
         <UiEmptyState
             v-if="themes.length === 0"
             class="mt-6"
+            :icon="Palette"
             title="Belum ada tema di sini"
-            description="Buat tema baru, atau ubah saringan status."
-        />
+            description="Buat tema baru, atau longgarkan saringan status."
+        >
+            <template #action>
+                <UiButton type="button" :icon="Plus" @click="dialogBaru = true">Tema Baru</UiButton>
+            </template>
+        </UiEmptyState>
 
-        <ul v-else class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul v-else class="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             <li v-for="theme in themes" :key="theme.slug">
-                <UiCard class="flex h-full flex-col overflow-hidden">
-                    <div class="h-56 bg-neutral-100">
+                <UiCard padding="none" interactive class="flex h-full flex-col overflow-hidden">
+                    <!-- Rasio tetap: tanpa ini tinggi kartu ikut tinggi gambar
+                         dan barisnya jadi bergerigi. -->
+                    <div class="aspect-[4/3] shrink-0 bg-neutral-100">
                         <img
-                            v-if="theme.thumbnail"
+                            v-if="theme.thumbnail && !thumbnailGagal.has(theme.slug)"
                             :src="theme.thumbnail"
                             :alt="`Pratinjau tema ${theme.name}`"
-                            class="h-full w-full object-cover"
+                            class="size-full object-cover object-top"
                             loading="lazy"
+                            decoding="async"
+                            @error="tandaiGagal(theme.slug)"
                         />
                         <div
                             v-else
-                            class="flex h-full items-center justify-center text-sm text-neutral-400"
+                            class="flex size-full flex-col items-center justify-center gap-2 text-sm text-neutral-600"
                         >
+                            <Palette class="size-7" stroke-width="1.5" aria-hidden="true" />
                             Belum ada thumbnail
                         </div>
                     </div>
@@ -140,69 +162,80 @@ function saring(value) {
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="truncate font-medium text-neutral-900">{{ theme.name }}</p>
-                                <p class="text-sm text-neutral-500">
+                                <p class="text-sm text-neutral-600">
                                     {{ theme.category }} · {{ theme.tierLabel }}
                                 </p>
                             </div>
-                            <UiBadge :tone="TONE[theme.status] ?? 'neutral'">
+                            <UiBadge dot :tone="toneOf(THEME_TONE, theme.status)">
                                 {{ theme.statusLabel }}
                             </UiBadge>
                         </div>
 
                         <p class="text-sm text-neutral-600">
                             <span v-if="theme.usage > 0">{{ theme.usage }} undangan memakainya</span>
-                            <span v-else class="text-neutral-400">Belum dipakai undangan</span>
+                            <span v-else class="text-neutral-600">Belum dipakai undangan</span>
                             <span v-if="theme.publishedVersion"> · v{{ theme.publishedVersion }} terbit</span>
-                            <span v-else class="text-neutral-400"> · belum ada versi terbit</span>
+                            <span v-else class="text-neutral-600"> · belum ada versi terbit</span>
                         </p>
 
-                        <div class="mt-auto flex flex-wrap gap-2 pt-2">
+                        <!--
+                            Aksi kartu: dua yang utama sebagai tombol, sisanya
+                            lebih kalem. Versi lama memakai enam tautan
+                            bergaris-bawah dengan bobot yang persis sama, jadi
+                            tidak ada yang menonjol dan semuanya ramai.
+                        -->
+                        <div class="mt-auto flex flex-wrap items-center gap-1 border-t border-neutral-200 pt-3">
                             <!-- Membuka draf yang ada, atau membuatkannya dari versi
                                  terakhir: versi terbit tidak boleh disunting di tempat. -->
-                            <button
-                                type="button"
-                                class="text-sm font-medium text-sage-700 underline underline-offset-2"
+                            <UiButton
+                                size="sm"
+                                variant="secondary"
+                                :icon="Wrench"
                                 @click="router.post(route('admin.themes.draft', theme.slug))"
-                            >
-                                Builder
-                            </button>
-                            <Link
+                            >Builder</UiButton>
+
+                            <UiButton
+                                size="sm"
+                                variant="ghost"
+                                :icon="History"
                                 :href="route('admin.themes.versions', theme.slug)"
-                                class="text-sm font-medium text-sage-700 underline underline-offset-2"
-                            >
-                                Versi
-                            </Link>
-                            <Link
+                            >Versi</UiButton>
+
+                            <a
                                 v-if="theme.demoSlug"
                                 :href="`/${theme.demoSlug}`"
                                 target="_blank"
-                                class="text-sm text-sage-700 underline underline-offset-2"
+                                rel="noopener"
+                                class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-neutral-700 transition-colors duration-[120ms] hover:bg-neutral-50"
                             >
+                                <ExternalLink class="size-4" aria-hidden="true" />
                                 Demo
-                            </Link>
-                            <button
-                                type="button"
-                                class="text-sm text-sage-700 underline underline-offset-2"
-                                @click="bukaDuplikat(theme)"
-                            >
-                                Duplikat
-                            </button>
-                            <button
-                                v-if="theme.status !== 'retired'"
-                                type="button"
-                                class="text-sm text-neutral-500 underline underline-offset-2"
-                                @click="pensiunkan(theme)"
-                            >
-                                Pensiunkan
-                            </button>
-                            <button
-                                v-else
-                                type="button"
-                                class="text-sm text-sage-700 underline underline-offset-2"
-                                @click="aktifkan(theme)"
-                            >
-                                Aktifkan lagi
-                            </button>
+                            </a>
+
+                            <div class="flex w-full items-center justify-end gap-1 border-t border-neutral-200 pt-2">
+                                <button
+                                    type="button"
+                                    class="flex size-11 cursor-pointer items-center justify-center rounded-md text-neutral-600 transition-colors duration-[120ms] hover:bg-neutral-100 hover:text-neutral-900"
+                                    :aria-label="`Duplikat tema ${theme.name}`"
+                                    :title="`Duplikat tema ${theme.name}`"
+                                    @click="bukaDuplikat(theme)"
+                                >
+                                    <Copy class="size-4" aria-hidden="true" />
+                                </button>
+
+                                <button
+                                    v-if="theme.status !== 'retired'"
+                                    type="button"
+                                    class="min-h-11 cursor-pointer rounded-md px-3 text-sm text-neutral-600 transition-colors duration-[120ms] hover:bg-neutral-100 hover:text-neutral-900"
+                                    @click="pensiunkan(theme)"
+                                >Pensiunkan</button>
+                                <button
+                                    v-else
+                                    type="button"
+                                    class="min-h-11 cursor-pointer rounded-md px-3 text-sm font-medium text-sage-700 transition-colors duration-[120ms] hover:bg-sage-50"
+                                    @click="aktifkan(theme)"
+                                >Aktifkan lagi</button>
+                            </div>
                         </div>
                     </div>
                 </UiCard>
@@ -228,9 +261,9 @@ function saring(value) {
                 <p class="text-sm text-neutral-600">
                     Tema lahir sebagai draf berisi satu section sampul. Sisanya disusun di builder.
                 </p>
-                <div class="flex justify-end gap-2">
-                    <UiButton type="button" variant="ghost" @click="dialogBaru = false">Batal</UiButton>
-                    <UiButton type="submit" :disabled="formBaru.processing">Buat</UiButton>
+                <div class="flex flex-wrap justify-end gap-2">
+                    <UiButton type="button" variant="secondary" @click="dialogBaru = false">Batal</UiButton>
+                    <UiButton type="submit" :loading="formBaru.processing">Buat</UiButton>
                 </div>
             </form>
         </UiDialog>
@@ -247,11 +280,11 @@ function saring(value) {
                     required
                     :error="formDuplikat.errors.name"
                 />
-                <div class="flex justify-end gap-2">
-                    <UiButton type="button" variant="ghost" @click="dialogDuplikat = false">Batal</UiButton>
-                    <UiButton type="submit" :disabled="formDuplikat.processing">Duplikat</UiButton>
+                <div class="flex flex-wrap justify-end gap-2">
+                    <UiButton type="button" variant="secondary" @click="dialogDuplikat = false">Batal</UiButton>
+                    <UiButton type="submit" :loading="formDuplikat.processing">Duplikat</UiButton>
                 </div>
             </form>
         </UiDialog>
-    </div>
+    </UiPage>
 </template>

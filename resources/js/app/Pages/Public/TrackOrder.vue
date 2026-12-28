@@ -1,10 +1,13 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
+import UiAlert from '../../Components/Ui/UiAlert.vue';
 import UiBadge from '../../Components/Ui/UiBadge.vue';
 import UiButton from '../../Components/Ui/UiButton.vue';
 import UiCard from '../../Components/Ui/UiCard.vue';
 import UiCopyField from '../../Components/Ui/UiCopyField.vue';
 import UiInput from '../../Components/Ui/UiInput.vue';
+import { ORDER_TONE, toneOf } from '../../Lib/tone';
+import { tanggalPanjang as tanggal } from '../../Lib/format';
 
 const props = defineProps({
     order: { type: Object, default: null },
@@ -18,40 +21,35 @@ const form = useForm({
 });
 
 const STATUS = {
-    inquiry: { tone: 'info', note: 'Kami akan menghubungi Anda lewat WhatsApp' },
-    paid: { tone: 'success', note: 'Tautan pengisian data sedang kami siapkan' },
-    waiting_data: { tone: 'warning', note: 'Silakan lengkapi data undangan' },
-    data_received: { tone: 'sage', note: 'Pesanan Anda masuk antrean pengerjaan' },
-    in_progress: { tone: 'sage', note: 'Tim sedang menyusun undangan Anda' },
-    in_review: { tone: 'gold', note: 'Silakan cek dan setujui undangan Anda' },
-    approved: { tone: 'success', note: 'Undangan akan segera diterbitkan' },
-    published: { tone: 'success', note: 'Undangan aktif dan siap dibagikan' },
-    expired: { tone: 'neutral', note: 'Hubungi kami untuk perpanjangan' },
-    cancelled: { tone: 'danger', note: null },
-    archived: { tone: 'neutral', note: null },
+    inquiry: { note: 'Kami akan menghubungi Anda lewat WhatsApp' },
+    paid: { note: 'Tautan pengisian data sedang kami siapkan' },
+    waiting_data: { note: 'Silakan lengkapi data undangan' },
+    data_received: { note: 'Pesanan Anda masuk antrean pengerjaan' },
+    in_progress: { note: 'Tim sedang menyusun undangan Anda' },
+    in_review: { note: 'Silakan cek dan setujui undangan Anda' },
+    approved: { note: 'Undangan akan segera diterbitkan' },
+    published: { note: 'Undangan aktif dan siap dibagikan' },
+    expired: { note: 'Hubungi kami untuk perpanjangan' },
+    cancelled: { note: null },
+    archived: { note: null },
 };
 
 function submit() {
     form.post(route('order.track.lookup'), { preserveScroll: true });
 }
 
-function tanggal(value) {
-    return value
-        ? new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-        : null;
-}
 </script>
 
 <template>
     <Head title="Cek Status Pesanan" />
 
-    <div class="mx-auto max-w-[640px] px-5 py-12 md:px-8 md:py-16">
+    <div class="section-y mx-auto max-w-(--container-form) px-5 md:px-8">
         <h1 class="text-h1">Cek Status Pesanan</h1>
-        <p class="mt-3 text-body-lg text-neutral-600">
+        <p class="mt-4 text-body-lg text-neutral-600">
             Masukkan kode pesanan dan nomor WhatsApp yang Anda pakai saat memesan.
         </p>
 
-        <UiCard class="mt-8 p-6">
+        <UiCard class="mt-8" padding="lg">
             <form class="flex flex-col gap-5" novalidate @submit.prevent="submit">
                 <UiInput
                     v-model="form.code"
@@ -68,19 +66,19 @@ function tanggal(value) {
                     :error="form.errors.phone"
                     placeholder="0812 3456 7890"
                 />
-                <UiButton type="submit" :loading="form.processing">Cek Status</UiButton>
+                <UiButton type="submit" block :loading="form.processing">Cek Status</UiButton>
             </form>
         </UiCard>
 
-        <UiCard v-if="order" class="mt-6 flex flex-col gap-5 p-6">
+        <UiCard v-if="order" class="mt-6 flex flex-col gap-5" padding="lg">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <UiCopyField :value="order.code" label="Kode Pesanan" class="flex-1" />
-                <UiBadge :tone="STATUS[order.status]?.tone ?? 'neutral'">{{ order.status_label }}</UiBadge>
+                <UiBadge dot :tone="toneOf(ORDER_TONE, order.status)">{{ order.status_label }}</UiBadge>
             </div>
 
-            <p v-if="STATUS[order.status]?.note" class="text-neutral-600">
+            <UiAlert v-if="STATUS[order.status]?.note" tone="info">
                 {{ STATUS[order.status].note }}
-            </p>
+            </UiAlert>
 
             <dl class="grid gap-3 border-t border-neutral-200 pt-5 sm:grid-cols-2">
                 <div>
@@ -106,11 +104,9 @@ function tanggal(value) {
             </div>
         </UiCard>
 
-        <UiCard v-else-if="notFound" class="mt-6 p-6">
-            <p class="text-neutral-800">
-                Kode pesanan dan nomor WhatsApp tidak cocok. Periksa lagi, atau
-                hubungi kami langsung.
-            </p>
-        </UiCard>
+        <UiAlert v-else-if="notFound" tone="warning" title="Pesanan tidak ditemukan" class="mt-6">
+            Kode pesanan dan nomor WhatsApp tidak cocok. Periksa lagi, atau
+            hubungi kami langsung lewat WhatsApp.
+        </UiAlert>
     </div>
 </template>
