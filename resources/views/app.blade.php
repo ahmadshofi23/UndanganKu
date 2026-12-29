@@ -8,7 +8,9 @@
     <title inertia>{{ config('app.name') }}</title>
     <meta name="description" content="@yield('description', 'Undangan digital yang dibuatkan, bukan dikerjakan sendiri.')">
 
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     @routes
     @vite(['resources/css/app.css', 'resources/js/app.js'])
