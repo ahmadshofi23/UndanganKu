@@ -178,6 +178,10 @@ it('memakai konfigurasi versi tema yang dipatok, bukan versi terbaru', function 
 });
 
 it('menggabungkan override undangan tanpa menghapus token lain', function () {
+    // Dibaca dari temanya, bukan ditulis tangan: yang diuji di sini
+    // adalah token lain selamat, bukan warnanya kebetulan sekian.
+    $aksenAsli = konteks($this->invitation)->token('color.accent');
+
     $this->invitation->forceFill([
         'theme_overrides' => ['tokens' => ['color' => ['primary' => '#112233']]],
     ])->save();
@@ -185,7 +189,7 @@ it('menggabungkan override undangan tanpa menghapus token lain', function () {
     $ctx = konteks($this->invitation);
 
     expect($ctx->token('color.primary'))->toBe('#112233')
-        ->and($ctx->token('color.accent'))->toBe('#C9A227')
+        ->and($ctx->token('color.accent'))->toBe($aksenAsli)
         ->and($ctx->sections)->not->toBeEmpty();
 });
 

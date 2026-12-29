@@ -34,12 +34,17 @@ it('menyimpan waktu acara dalam UTC dan menampilkannya di zona acara', function 
 
 it('menggabungkan override tema tanpa menghapus token lain', function () {
     $invitation = Invitation::where('slug', 'sage-arch')->firstOrFail();
+
+    // Dibaca dari temanya, bukan ditulis tangan: yang diuji di sini
+    // adalah token lain selamat, bukan warnanya kebetulan sekian.
+    $aksenAsli = $invitation->resolvedConfig()['tokens']['color']['accent'];
+
     $invitation->theme_overrides = ['tokens' => ['color' => ['primary' => '#112233']]];
 
     $config = $invitation->resolvedConfig();
 
     expect($config['tokens']['color']['primary'])->toBe('#112233')
-        ->and($config['tokens']['color']['accent'])->toBe('#C9A227')
+        ->and($config['tokens']['color']['accent'])->toBe($aksenAsli)
         ->and($config['sections'])->not->toBeEmpty();
 });
 

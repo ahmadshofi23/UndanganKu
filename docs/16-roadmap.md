@@ -2585,3 +2585,71 @@ Pelanggan tidak kehilangan apa pun.
 Perilakunya sendiri tidak berubah sedikit pun — galeri tetap
 satu-satunya yang dihitung. Yang berubah: aturannya sekarang tinggal di
 satu tempat, dan yang dijanjikan sama dengan yang diberikan.
+
+## Kontras tema: emas yang tidak terbaca, dan tema baru yang lahir cacat
+
+Peringatan kontras sudah lama muncul di builder, tapi tidak pernah
+ditelusuri sampai ujungnya. Setelah dilihat satu per satu:
+
+### Yang diukur salah
+
+Validator mengukur aksen terhadap **`bg_page`**, bukan `bg` mentah.
+`bg_page` adalah campuran `bg` dengan `text` 90% — untuk sage-arch itu
+`#E6E3DE`, jauh lebih gelap daripada `#FAF7F2`. Perhitungan pertama
+memakai `bg` dan menyimpulkan `#8A6F1B` sudah cukup. Diuji ke
+validatornya sendiri, warna itu hanya 3,75:1 dan tetap gagal.
+
+Pelajarannya: memakai pemeriksa milik proyek, bukan rumus sendiri.
+
+### Yang terdampak
+
+| Tema | Aksen lama | Terdampak |
+|---|---|---|
+| sage-arch | `#C9A227` 1,89:1 | ya |
+| ivory-minimal | `#C9A227` 1,98:1 | ya |
+| gold-luxe | `#E3CE93` 10,5:1 | tidak, sudah bersih |
+
+Aksen dipakai di dua puluh tempat: sepuluh hiasan yang tidak terikat
+aturan kontras, sepuluh sebagai teks. Dari yang teks hanya satu kendali
+sungguhan, tombol `.uk-btn--ghost`. Yang paling kelihatan dampaknya di
+layar adalah **handle Instagram mempelai**, yang praktis tidak terbaca
+di atas krem.
+
+`muted` gagal terpisah dan tidak tersentuh aksen: 4,35:1 di sage-arch
+dan 3,82:1 di ivory-minimal.
+
+Sekarang `accent` `#7B6318` dan `muted` `#6B645D` di kedua tema terang.
+`#7B6318` adalah emas paling terang yang mencapai 4,5:1 — lebih terang
+sedikit saja sudah jatuh.
+
+### Tema baru yang tidak akan pernah bisa diterbitkan
+
+Temuan sampingan, dan lebih berat daripada yang dicari. `starterConfig()`
+di `ThemeController` memberi tema baru `primary #8A9A5B`, yang membuat
+teks tombol 3,06:1 — sebuah galat **pemblokir**, bukan peringatan. Jadi
+setiap tema yang dibuat lewat tombol "Buat Tema" lahir dalam keadaan
+tidak bisa diterbitkan, sampai adminnya menebak sendiri warna mana yang
+salah. Tidak pernah ketahuan karena ketiga tema bawaan datang dari
+seeder, bukan dari tombol itu. Komentar di seeder bahkan sudah
+menjelaskan kenapa `#8A9A5B` diganti `#5F6C3C` di sana — perbaikannya
+hanya tidak pernah sampai ke tombolnya.
+
+Nilai cadangan di `TokenSchema` juga diperbaiki: cadangan yang gagal
+kontras membuat token yang hilang diam-diam menurunkan keterbacaan,
+bukan menjaganya.
+
+### Margin tipis, dijaga test
+
+4,51:1 dan 4,55:1 bukan angka yang nyaman, dan itu disengaja: menjaga
+warna setua mungkin. Yang membuatnya aman adalah
+`ThemeContrastTest` — setiap tema bawaan, tema yang baru dibuat, dan
+setiap nilai cadangan harus lolos validator tanpa satu keluhan pun.
+Diuji dengan mengembalikan aksen ke nilai yang gagal tipis: test jatuh.
+
+### Yang tidak disentuh
+
+`#C9A227` di `OgImageRenderer` adalah nama merek di atas foto yang
+digelapkan — terang di atas gelap. Menggelapkannya justru merusak.
+Aksen di sampul juga tidak terbantu: ia duduk di atas foto pelanggan
+yang berbeda-beda, bukan latar tema, jadi tidak bisa diandalkan dengan
+nilai mana pun. Itu persoalan desain tersendiri.

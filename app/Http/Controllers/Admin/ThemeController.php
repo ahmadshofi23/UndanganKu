@@ -135,14 +135,22 @@ class ThemeController extends Controller
         return [
             'schema_version' => 1,
             'tokens' => [
+                /*
+                 * Setiap warna di sini lolos validator publish. Sebelumnya
+                 * tidak: primary #8A9A5B memberi teks tombol 3,06:1, sebuah
+                 * galat PEMBLOKIR, jadi tema yang baru dibuat tidak akan
+                 * pernah bisa diterbitkan sampai adminnya menebak sendiri
+                 * warna mana yang salah. Tidak ada yang pernah tahu karena
+                 * ketiga tema bawaan diisi seeder, bukan tombol ini.
+                 */
                 'color' => [
-                    'primary' => '#8A9A5B',
+                    'primary' => '#5F6C3C',
                     'secondary' => '#BCC9AC',
-                    'accent' => '#C9A227',
+                    'accent' => '#7B6318',
                     'bg' => '#FAF7F2',
                     'surface' => '#FFFFFF',
                     'text' => '#2E2A26',
-                    'muted' => '#7A736B',
+                    'muted' => '#6B645D',
                     'on_primary' => '#FFFFFF',
                     'overlay' => '#1A1613',
                     'on_cover' => '#FFFFFF',

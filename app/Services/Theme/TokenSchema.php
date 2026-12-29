@@ -24,12 +24,12 @@ class TokenSchema
      * @var array<string, array{label: string, fallback: string, hint?: string}>
      */
     private const COLORS = [
-        'primary' => ['label' => 'Utama', 'fallback' => '#8A9A5B', 'hint' => 'Tombol, nama mempelai, judul section.'],
-        'accent' => ['label' => 'Aksen', 'fallback' => '#C9A227', 'hint' => 'Garis ornamen dan sorotan kecil.'],
+        'primary' => ['label' => 'Utama', 'fallback' => '#5F6C3C', 'hint' => 'Tombol, nama mempelai, judul section.'],
+        'accent' => ['label' => 'Aksen', 'fallback' => '#7B6318', 'hint' => 'Garis ornamen dan sorotan kecil.'],
         'bg' => ['label' => 'Latar halaman', 'fallback' => '#FAF7F2'],
         'surface' => ['label' => 'Latar kartu', 'fallback' => '#FFFFFF'],
         'text' => ['label' => 'Teks', 'fallback' => '#2E2A26'],
-        'muted' => ['label' => 'Teks redup', 'fallback' => '#7A736B', 'hint' => 'Keterangan, label, waktu.'],
+        'muted' => ['label' => 'Teks redup', 'fallback' => '#6B645D', 'hint' => 'Keterangan, label, waktu.'],
         'on_primary' => ['label' => 'Teks di atas warna utama', 'fallback' => '#FFFFFF', 'hint' => 'Dipakai di dalam tombol.'],
         'overlay' => ['label' => 'Lapisan gelap cover', 'fallback' => '#1A1613', 'hint' => 'Warna kabut di atas foto sampul.'],
         // invitation.css: color: var(--uk-color-on-cover, #fff)

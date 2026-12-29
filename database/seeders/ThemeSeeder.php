@@ -58,11 +58,25 @@ class ThemeSeeder extends Seeder
                          * #8A9A5B hanya 3,06:1, gagal aturan 7 dokumen 07 —
                          * tema ini tidak akan bisa diterbitkan oleh validatornya
                          * sendiri. #5F6C3C memberi 5,68:1 tanpa mengubah warna
-                         * teks tombol. muted juga dipertua: 4,37:1 di atas latar.
+                         * teks tombol.
+                         *
+                         * Aksen dan muted menyusul belakangan. Emas #C9A227 hanya
+                         * 1,89:1 di atas bg_page, dan bg_page bukan bg mentah
+                         * melainkan campuran bg dengan teks 90% (#E6E3DE di sini,
+                         * jauh lebih gelap) — salah ukur di situ membuat warna
+                         * yang kelihatan aman ternyata gagal. #7B6318 adalah emas
+                         * paling terang yang mencapai 4,5:1; lebih terang sedikit
+                         * saja sudah jatuh. Yang paling kelihatan dampaknya:
+                         * handle Instagram mempelai, sebelumnya nyaris tak
+                         * terbaca di atas krem.
+                         *
+                         * Marginnya tipis, 4,51:1 dan 4,55:1, demi menjaga warna
+                         * setua mungkin. ThemeContrastTest yang membuat margin
+                         * setipis itu aman dipakai.
                          */
-                        'primary' => '#5F6C3C', 'secondary' => '#BCC9AC', 'accent' => '#C9A227',
+                        'primary' => '#5F6C3C', 'secondary' => '#BCC9AC', 'accent' => '#7B6318',
                         'bg' => '#FAF7F2', 'surface' => '#FFFFFF', 'text' => '#2E2A26',
-                        'muted' => '#6E6760', 'on_primary' => '#FFFFFF', 'overlay' => '#1A1613',
+                        'muted' => '#6B645D', 'on_primary' => '#FFFFFF', 'overlay' => '#1A1613',
                     ],
                     fonts: ['display' => 'Cormorant Garamond', 'body' => 'Inter', 'script' => 'Great Vibes'],
                     style: ['frame' => 'arch', 'ornament_set' => 'floral-sage', 'animation' => 'fade-up'],
@@ -98,9 +112,9 @@ class ThemeSeeder extends Seeder
                 'sort_order' => 2,
                 'config' => $this->config(
                     colors: [
-                        'primary' => '#2E2A26', 'secondary' => '#B3A897', 'accent' => '#C9A227',
+                        'primary' => '#2E2A26', 'secondary' => '#B3A897', 'accent' => '#7B6318',
                         'bg' => '#FFFDF9', 'surface' => '#FFFFFF', 'text' => '#2E2A26',
-                        'muted' => '#7A736B', 'on_primary' => '#FFFFFF', 'overlay' => '#000000',
+                        'muted' => '#6B645D', 'on_primary' => '#FFFFFF', 'overlay' => '#000000',
                     ],
                     fonts: ['display' => 'Cormorant Garamond', 'body' => 'Inter', 'script' => null],
                     style: ['frame' => 'none', 'ornament_set' => 'none', 'animation' => 'fade'],
