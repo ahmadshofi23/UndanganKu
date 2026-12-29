@@ -128,10 +128,24 @@ return [
     // Lihat resources/fonts/README.md.
     'og_font_display' => resource_path('fonts/CormorantGaramond-SemiBold.ttf'),
     'og_font_body' => resource_path('fonts/Inter-Regular.ttf'),
-    'max_image_bytes' => 10 * 1024 * 1024,
-    'max_audio_bytes' => 8 * 1024 * 1024,
 
-    'static_maps_key' => env('STATIC_MAPS_KEY'),
+    /*
+     * Pernah ada tiga kunci di sini yang tidak dibaca satu baris pun:
+     *
+     * - `max_image_bytes` menduplikasi batas yang sebenarnya hidup di
+     *   aturan validasi unggahan (`max:10240` di portal, `max:12288` di
+     *   admin). Dua angka untuk satu aturan, dan yang di sini mati.
+     * - `max_audio_bytes` membatasi fitur yang belum dibangun: tidak ada
+     *   endpoint unggah audio di mana pun.
+     * - `static_maps_key` adalah duplikat dari `maps.key` di atas, yang
+     *   membaca env yang sama persis. Siapa pun yang mengisi
+     *   STATIC_MAPS_KEY melihat dua tempat untuk satu hal, dan hanya
+     *   satu yang berpengaruh.
+     *
+     * Batas unggahan baru pantas pindah ke sini kalau ada yang
+     * membacanya. Sebelum itu, satu-satunya tempatnya adalah aturan
+     * validasi, karena di situlah ia ditegakkan.
+     */
 
     /*
     |---------------------------------------------------------------------
