@@ -2078,3 +2078,60 @@ aplikasi tidak terpengaruh.
 
 Jalur sukses verifikasi hanya tertutup test dengan resolver palsu —
 tidak ada domain yang bisa saya pasangi record TXT sungguhan.
+
+
+## Dua opsi tema yang tidak tersambung — SELESAI (29 Desember 2026)
+
+`wishes.per_page` dan `gift.show_address` sudah lama ada di
+`OptionSchema`, jadi keduanya muncul di panel opsi theme builder dan
+bisa diubah — tapi tidak ada satu pun yang membacanya. Admin mengubah,
+menyimpan, lalu tidak terjadi apa-apa. Dari 56 opsi, 54 bekerja.
+
+Default keduanya (`per_page: 10`, `show_address: true`) kebetulan sama
+dengan perilaku yang dipatok di kode, jadi menyambungkannya tidak
+mengubah apa pun untuk undangan yang sudah ada.
+
+### Kenapa butuh `SectionOptions`
+
+Kedua opsi ini dipakai di endpoint JSON (`/u/{slug}/ucapan` dan
+`/u/{slug}/hadiah`), yang tidak membangun `RenderContext` — terlalu
+berat untuk permintaan yang hanya mengembalikan data. Tanpa tempat
+bersama, kedua sisi akan punya penggabungan opsinya sendiri dan
+pelan-pelan tidak sepakat: halaman memakai satu nilai, endpointnya
+memakai nilai lain. `ThemeResolver::mergeOptions()` sekarang
+mendelegasikan ke sana, jadi definisinya tinggal satu.
+
+`for()` menerima config pengganti karena pratinjau builder merender draf
+yang belum tersimpan — `resolvedConfig()` bukan yang dipakai di sana.
+
+### `show_address` membuang hadiahnya, bukan mengosongkan kolomnya
+
+Kolom `address` hanya terisi pada hadiah bertipe `address`; tipe `bank`
+dan `ewallet` selalu null. Mengosongkan kolomnya akan menyisakan kartu
+"Alamat" tanpa isi di modal hadiah — lebih buruk daripada tidak muncul
+sama sekali. Jadi yang disaring barisnya.
+
+Disaring di server, bukan di klien: alamat rumah pengantin adalah data
+pribadi, dan menyembunyikannya dengan CSS berarti tetap terkirim ke
+siapa pun yang membuka endpoint itu langsung.
+
+### Satu ketidaksesuaian yang ikut ketahuan
+
+`RenderContextFactory` mematok `->limit(10)` untuk halaman pertama yang
+dirender server, sementara endpointnya memakai `per_page`. Tema yang
+menyetel 25 akan menampilkan 10 ucapan, lalu melompat ke 25 begitu tamu
+menekan "muat lagi". Sekarang keduanya memanggil
+`SectionOptions::wishesPerPage()` yang sama.
+
+Nilainya dijepit 5–50 di sana, sesuai batas yang sudah tertulis di
+`OptionSchema`. Angkanya datang dari jsonb yang bisa disunting tangan
+atau tertinggal dari versi tema lama; tanpa jepitan, satu angka nyasar
+membuat endpoint mengirim seluruh ucapan sekaligus.
+
+### Diverifikasi di peramban
+
+Dengan 30 ucapan dan kedua opsi diubah seperti yang ditulis builder:
+halaman pertama yang dirender server dan endpointnya sama-sama 25,
+hadiah yang terkirim tinggal `bank`, dan string alamatnya tidak ada di
+mana pun dalam JSON. Modal hadiahnya hanya berisi kartu BCA — tidak ada
+kartu kosong.

@@ -7,15 +7,15 @@ namespace App\Http\Controllers\Invitation;
 use App\Http\Controllers\Controller;
 use App\Models\Rsvp;
 use App\Services\Invitation\InvitationLocator;
+use App\Services\Invitation\SectionOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class WishesController extends Controller
 {
-    private const PER_PAGE = 10;
-
     public function __construct(
         private readonly InvitationLocator $locator,
+        private readonly SectionOptions $options,
     ) {}
 
     public function __invoke(Request $request, string $slug): JsonResponse
@@ -26,6 +26,8 @@ class WishesController extends Controller
             return response()->json(['message' => 'Undangan tidak ditemukan.'], 404);
         }
 
+        $perPage = $this->options->wishesPerPage($lookup->invitation);
+
         // Keyset pagination: id menurun, jadi halaman tidak bergeser saat ada
         // ucapan baru masuk (dokumen 04 §4).
         $before = $request->integer('before');
@@ -35,11 +37,11 @@ class WishesController extends Controller
             ->withMessage()
             ->when($before > 0, fn ($query) => $query->where('id', '<', $before))
             ->publicOrder()
-            ->limit(self::PER_PAGE + 1)
+            ->limit($perPage + 1)
             ->get();
 
-        $hasMore = $wishes->count() > self::PER_PAGE;
-        $wishes = $wishes->take(self::PER_PAGE);
+        $hasMore = $wishes->count() > $perPage;
+        $wishes = $wishes->take($perPage);
 
         return response()->json([
             'data' => $wishes->map(fn (Rsvp $wish) => [

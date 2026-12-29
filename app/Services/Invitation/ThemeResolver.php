@@ -259,13 +259,9 @@ class ThemeResolver
      */
     private function mergeOptions(SectionVariant $variant, array $definition): array
     {
-        $defaults = $variant->default_options ?? [];
-        $overrides = $definition['options'] ?? [];
-
-        if (! is_array($overrides)) {
-            return $defaults;
-        }
-
-        return array_replace($defaults, $overrides);
+        // Satu definisi saja: endpoint undangan membaca opsi yang sama
+        // lewat SectionOptions, dan dua penggabungan akan pelan-pelan
+        // tidak sepakat.
+        return SectionOptions::merge($variant, $definition);
     }
 }

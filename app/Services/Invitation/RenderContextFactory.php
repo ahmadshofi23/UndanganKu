@@ -12,6 +12,7 @@ class RenderContextFactory
 {
     public function __construct(
         private readonly ThemeResolver $resolver,
+        private readonly SectionOptions $options,
     ) {}
 
     /**
@@ -50,11 +51,17 @@ class RenderContextFactory
             music: $media->firstWhere('collection', MediaCollection::Music),
             stories: $invitation->stories,
             gifts: $invitation->gifts,
+            /*
+             * Halaman pertama dirender server, sisanya diambil endpoint.
+             * Batasnya harus sama: dulu dipatok 10 di sini sementara
+             * endpointnya memakai per_page, jadi tema yang menyetel 25
+             * menampilkan 10 lalu melompat ke 25 saat "muat lagi".
+             */
             wishes: $invitation->rsvps()
                 ->approved()
                 ->withMessage()
                 ->publicOrder()
-                ->limit(10)
+                ->limit($this->options->wishesPerPage($invitation, $config))
                 ->get(),
             guest: $guest,
             preview: $preview,

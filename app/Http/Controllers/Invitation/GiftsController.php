@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Invitation;
 
+use App\Enums\GiftType;
 use App\Http\Controllers\Controller;
 use App\Models\InvitationGift;
 use App\Services\Invitation\InvitationLocator;
+use App\Services\Invitation\SectionOptions;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -17,6 +19,7 @@ class GiftsController extends Controller
 {
     public function __construct(
         private readonly InvitationLocator $locator,
+        private readonly SectionOptions $options,
     ) {}
 
     public function __invoke(string $slug): JsonResponse
@@ -27,7 +30,22 @@ class GiftsController extends Controller
             return response()->json(['message' => 'Undangan tidak ditemukan.'], 404);
         }
 
-        $gifts = $lookup->invitation->gifts()->with('qr')->get();
+        /*
+         * Disaring di sini, bukan disembunyikan di sisi klien: alamat
+         * rumah pengantin adalah data pribadi, dan menyembunyikannya
+         * dengan CSS berarti tetap terkirim ke siapa pun yang membuka
+         * endpoint ini langsung.
+         *
+         * Yang dibuang hadiahnya, bukan hanya kolom alamatnya. Field
+         * `address` hanya terisi pada hadiah bertipe address — dikosongkan
+         * saja, yang tersisa adalah kartu "Alamat" tanpa isi.
+         */
+        $tampilkanAlamat = (bool) ($this->options->for($lookup->invitation, 'gift')['show_address'] ?? true);
+
+        $gifts = $lookup->invitation->gifts()
+            ->with('qr')
+            ->when(! $tampilkanAlamat, fn ($query) => $query->where('type', '!=', GiftType::Address))
+            ->get();
 
         return response()->json([
             'data' => $gifts->map(fn (InvitationGift $gift) => [
