@@ -2371,3 +2371,29 @@ mendahului kolom berkas.
 Catatannya ditaruh di `GuestImportStatus.vue`, bukan di flash controller:
 halaman tamu dan portal sama-sama merender komponen itu dan tidak satu
 pun membaca flash — suntingan di controller tidak akan pernah terlihat.
+
+## Halaman tamu yang 500 untuk setiap undangan sungguhan
+
+Ditemukan saat menguji penguncian fitur paket: untuk mengujinya satu
+undangan demo harus dilepas dari status demonya, dan begitu dilepas,
+halaman tamunya langsung 500.
+
+Penyebabnya satu baris di `ShowInvitationController`:
+
+```php
+RecordInvitationVisit::for($invitation, ...)->dispatch();
+```
+
+`::for()` mengembalikan instance, lalu `->dispatch()` memanggil
+`Dispatchable::dispatch()` yang **statis**. PHP menjalankannya tanpa
+satu pun argumen, jadi yang terjadi adalah pembuatan job kedua dengan
+konstruktor kosong — `ArgumentCountError`, dan tamu menerima 500.
+
+Cabang itu dijaga `if (! $invitation->is_demo)`, sementara ketiga
+undangan di data demo bertanda demo. Jadi jalur ini tidak pernah
+dijalani siapa pun: tidak saat pengembangan, tidak saat end-to-end
+testing, dan tidak oleh satu test pun — test analitik membuat baris
+`InvitationVisit` langsung lewat factory, bukan lewat halaman.
+
+Sekarang `dispatch()` dipanggil sebagai fungsi. Ada tiga test yang
+menjalani cabang non-demo itu dari halamannya, bukan dari factory.

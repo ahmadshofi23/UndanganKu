@@ -41,12 +41,21 @@ class ShowInvitationController extends Controller
         $context = $this->contextFactory->make($invitation, $guest);
 
         if (! $invitation->is_demo) {
-            RecordInvitationVisit::for(
+            /*
+             * dispatch() sebagai fungsi, bukan method pada instance.
+             * Dispatchable::dispatch() itu statis: memanggilnya lewat
+             * `->` pada hasil ::for() justru membuat job kedua tanpa
+             * satu pun argumen, dan konstruktornya melempar — jadi
+             * setiap kunjungan ke undangan sungguhan berakhir 500.
+             * Tidak pernah terlihat karena semua undangan di dev adalah
+             * demo, dan cabang ini hanya jalan untuk yang bukan demo.
+             */
+            dispatch(RecordInvitationVisit::for(
                 $invitation,
                 $guest->guest,
                 $request->headers->get('referer'),
                 $this->device($request),
-            )->dispatch();
+            ));
         }
 
         return response()->view('invitation.show', ['ctx' => $context]);
