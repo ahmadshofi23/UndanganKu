@@ -66,6 +66,15 @@ const tone = computed(() => {
             >
                 <li v-for="nama in props.import.duplicates" :key="nama">{{ nama }}</li>
             </ul>
+            <!--
+                Daftar kategori berubah tanpa ada yang menyentuh layar
+                kategori, jadi perubahannya dikatakan di sini. Kalau
+                tidak, salah ketik di satu sel berkas baru ketahuan
+                berminggu-minggu kemudian, saat penyaringnya dipakai.
+            -->
+            <p v-if="props.import.message" class="mt-1 text-neutral-600">
+                {{ props.import.message }}
+            </p>
         </template>
 
         <template v-else>

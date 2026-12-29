@@ -51,6 +51,7 @@ class ImportGuests implements ShouldQueue
             'imported' => $hasil['imported'],
             'skipped' => $hasil['skipped'],
             'duplicates' => $hasil['duplicates'],
+            'message' => GuestImporter::catatanKategori($hasil['categories_created']),
             // Barisnya memuat nomor telepon tamu; setelah tamunya dibuat,
             // menyimpannya dua kali tidak ada gunanya.
             'rows' => null,

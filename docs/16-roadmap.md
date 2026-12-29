@@ -2344,3 +2344,30 @@ versi berikutnya tidak boleh menarik tema itu dari peredaran.
 Undangan lahir sebagai **draf** dengan `expires_at` kosong. Masa aktif
 yang dibayar pelanggan mulai berjalan saat tamu bisa membuka, bukan saat
 admin mulai menyusun. Menerbitkan tetap keputusan terpisah.
+
+## Kategori tamu yang tidak pernah bisa lahir
+
+Ditemukan saat menguji impor tamu langsung di peramban: kolom kategori
+di berkas impor hanya cocok dengan kategori yang **sudah ada**, dan
+nama yang belum terdaftar dibuang tanpa sepatah kata. Dari enam baris
+uji, empat kehilangan kategorinya sementara layar melaporkan "6 tamu
+ditambahkan".
+
+Yang membuatnya bukan sekadar pesan yang kurang: **tidak ada rute,
+layar, atau perintah apa pun yang membuat `GuestCategory`.** Satu-satunya
+tempat kategori pernah dibuat adalah seeder demo. Jadi untuk setiap
+pelanggan sungguhan, kolom kategori yang dijanjikan di layar impor,
+dropdown "Kategori untuk semua baris", dan penyaring Kategori di daftar
+tamu sama-sama tidak akan pernah terisi — tiga bagian antarmuka yang
+tampak bekerja tetapi mustahil dipakai.
+
+Sekarang impor membuat kategori yang belum ada, mencocokkan yang sudah
+ada tanpa peduli huruf besar-kecilnya ("Keluarga", "keluarga" dan
+"KELUARGA" jadi satu, bukan tiga kembaran yang tak bisa digabung lagi),
+memotong nama di 60 karakter sesuai kolomnya, dan menyebutkan apa yang
+baru dibuat di layar hasil impor. Pilihan admin di dropdown tetap
+mendahului kolom berkas.
+
+Catatannya ditaruh di `GuestImportStatus.vue`, bukan di flash controller:
+halaman tamu dan portal sama-sama merender komponen itu dan tidak satu
+pun membaca flash — suntingan di controller tidak akan pernah terlihat.

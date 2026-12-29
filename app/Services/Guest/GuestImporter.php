@@ -90,6 +90,7 @@ class GuestImporter
             'imported' => $hasil['imported'],
             'skipped' => $hasil['skipped'],
             'duplicates' => $hasil['duplicates'],
+            'message' => self::catatanKategori($hasil['categories_created']),
             'finished_at' => now(),
         ])->save();
 
@@ -313,7 +314,7 @@ class GuestImporter
 
     /**
      * @param  array<int, array<string, mixed>>  $rows
-     * @return array{imported: int, skipped: int, duplicates: array<int, string>}
+     * @return array{imported: int, skipped: int, duplicates: array<int, string>, categories_created: array<int, string>}
      */
     public function import(Invitation $invitation, array $rows, ?int $categoryId = null): array
     {
@@ -325,9 +326,22 @@ class GuestImporter
 
         $imported = 0;
         $duplicates = [];
-        $categories = $invitation->guestCategories()->pluck('id', 'name');
+        $dibuat = [];
 
-        DB::transaction(function () use ($invitation, $rows, $categoryId, &$existing, &$imported, &$duplicates, $categories): void {
+        /*
+         * Dipetakan dengan huruf kecil. Satu daftar tamu menulis
+         * "Keluarga", "keluarga" dan "KELUARGA" untuk hal yang sama,
+         * dan pencocokan persis huruf memecahnya jadi tiga kategori
+         * yang kelihatan kembar di penyaring daftar tamu.
+         */
+        $categories = $invitation->guestCategories()
+            ->pluck('id', 'name')
+            ->mapWithKeys(fn (int $id, string $nama) => [mb_strtolower($nama) => $id])
+            ->all();
+
+        $urutan = (int) $invitation->guestCategories()->max('sort_order');
+
+        DB::transaction(function () use ($invitation, $rows, $categoryId, &$existing, &$imported, &$duplicates, &$categories, &$urutan, &$dibuat): void {
             foreach ($rows as $row) {
                 $key = mb_strtolower(trim((string) $row['name']));
 
@@ -341,8 +355,13 @@ class GuestImporter
                     'name' => $row['name'],
                     'phone' => $row['phone'] ?? null,
                     'quota' => $row['quota'] ?? 1,
-                    'category_id' => $categoryId
-                        ?? ($row['category'] !== null ? $categories->get($row['category']) : null),
+                    'category_id' => $categoryId ?? $this->kategoriId(
+                        $invitation,
+                        $row['category'] ?? null,
+                        $categories,
+                        $urutan,
+                        $dibuat,
+                    ),
                     'token' => Guest::generateToken(),
                 ]);
 
@@ -358,6 +377,65 @@ class GuestImporter
             'imported' => $imported,
             'skipped' => count($duplicates),
             'duplicates' => array_slice($duplicates, 0, 20),
+            'categories_created' => $dibuat,
         ];
+    }
+
+    /**
+     * Id kategori untuk satu baris, dibuat kalau belum ada.
+     *
+     * Impor ini satu-satunya pintu pembuat kategori — tidak ada layar
+     * pengelolanya di mana pun. Kalau nama yang belum terdaftar dibuang
+     * diam-diam, kolom kategori yang dijanjikan di layar impor tidak
+     * akan pernah terisi untuk pelanggan sungguhan, dan penyaring
+     * kategori di daftar tamu ikut kosong selamanya.
+     *
+     * @param  array<string, int>  $peta
+     * @param  array<int, string>  $dibuat
+     */
+    private function kategoriId(
+        Invitation $invitation,
+        ?string $nama,
+        array &$peta,
+        int &$urutan,
+        array &$dibuat,
+    ): ?int {
+        $nama = $nama !== null ? mb_substr(trim($nama), 0, 60) : '';
+
+        if ($nama === '') {
+            return null;
+        }
+
+        $kunci = mb_strtolower($nama);
+
+        if (isset($peta[$kunci])) {
+            return $peta[$kunci];
+        }
+
+        $kategori = $invitation->guestCategories()->create([
+            'name' => $nama,
+            'sort_order' => ++$urutan,
+        ]);
+
+        $peta[$kunci] = $kategori->id;
+        $dibuat[] = $nama;
+
+        return $kategori->id;
+    }
+
+    /**
+     * Catatan untuk admin tentang kategori yang baru terbentuk.
+     *
+     * Dikatakan, bukan dibiarkan: yang diam-diam berubah di daftar
+     * kategori akan ditemukan jauh belakangan, saat penyaringnya
+     * dipakai dan isinya ternyata tidak seperti yang diingat.
+     *
+     * @param  array<int, string>  $dibuat
+     */
+    public static function catatanKategori(array $dibuat): ?string
+    {
+        return $dibuat === []
+            ? null
+            : 'Kategori baru dibuat: '.implode(', ', $dibuat).'.';
     }
 }
