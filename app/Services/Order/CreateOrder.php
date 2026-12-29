@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\Package;
 use App\Models\PromoCode;
 use App\Models\Theme;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,7 +38,14 @@ class CreateOrder
                 ? Theme::where('slug', $data['theme_slug'])->first()
                 : null;
 
-            $promo = $this->resolvePromo($data['promo_code'] ?? null, $package);
+            /*
+             * Diklaim dulu, baru dipotong. Kuota promo tidak pernah
+             * berkurang sebelum ini: used_count hanya dibaca isUsable()
+             * dan tidak ada satu baris pun yang menaikkannya, jadi kode
+             * berkuota satu bisa dipakai siapa saja berkali-kali.
+             */
+            $promo = $this->resolvePromo($data['promo_code'] ?? null);
+            $promo = $promo !== null && $this->claimPromo($promo) ? $promo : null;
             $discount = $promo?->discountFor($package->price) ?? 0;
 
             $order = Order::create([
@@ -124,7 +132,7 @@ class CreateOrder
         return $client;
     }
 
-    private function resolvePromo(?string $code, Package $package): ?PromoCode
+    private function resolvePromo(?string $code): ?PromoCode
     {
         if (blank($code)) {
             return null;
@@ -135,6 +143,25 @@ class CreateOrder
             ->first();
 
         return $promo?->isUsable() === true ? $promo : null;
+    }
+
+    /**
+     * Mengambil satu jatah kuota, atau menolak kalau sudah habis.
+     *
+     * Satu pernyataan UPDATE bersyarat, bukan baca-lalu-tulis: dua
+     * pemesan yang menekan tombol pada detik yang sama sama-sama lolos
+     * isUsable(), dan increment biasa akan melewatkan keduanya pada
+     * kode berkuota satu. Di sini yang kedua mendapat 0 baris
+     * terpengaruh, lalu memesan tanpa potongan.
+     */
+    private function claimPromo(PromoCode $promo): bool
+    {
+        return PromoCode::query()
+            ->whereKey($promo->id)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('quota')
+                ->orWhereColumn('used_count', '<', 'quota'))
+            ->increment('used_count') === 1;
     }
 
     /**

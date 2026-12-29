@@ -2488,3 +2488,62 @@ Itu benar saat ditulis; sekarang halaman cek pesanan dan detail pesanan
 admin membacanya sebagai `expires_in_days`. Komentarnya dikoreksi —
 komentar yang tertinggal dari masa lalu lebih berbahaya daripada tidak
 ada komentar, karena yang membacanya akan percaya.
+
+## Pengukuran cakupan: 87,5%, dan satu kuota yang hiasan
+
+Sisiran sebelumnya memakai penanda manual atas cabang yang *dicurigai*.
+Itu bukan pengukuran. Dengan izin pemilik, `pcov` dipasang di mesin
+pengembangan (`pecl install pcov`, butuh `CFLAGS=-I/opt/homebrew/include`
+karena PHP Homebrew tidak membawa header pcre2), lalu seluruh test
+dijalankan dengan `--coverage`. Laporannya butuh memori lebih dari 128 MB
+bawaan, jadi `php -d memory_limit=6G vendor/bin/pest --coverage`.
+
+Hasilnya **87,5%** untuk seluruh `app/`.
+
+### Yang benar-benar kosong
+
+| Berkas | Cakupan | Kesimpulan |
+|---|---|---|
+| `Http/Controllers/Admin/OrderNotesController` | 0% | Dipakai, tanpa test. Sekarang lima. |
+| `Enums/PromoType` | 0% | **Bug kuota**, di bawah. |
+| `Services/Dns/DnsLookup` | 0% | Test memakai `FakeDnsLookup`. Yang asli sudah dijalani langsung saat menguji domain kustom. |
+| `Console/Commands/ProcessMediaCommand` | 0% | Dijalankan: 7 media diproses, 1 gambar OG dibuat. Sehat. |
+| `Console/Commands/GenerateDemoMediaCommand` | 0% | Perkakas data demo. |
+| `Enums/GiftType`, `MediaCollection`, `MediaType`, `PersonRole` | 0% | Metodenya nol pemanggil: `needsAccountNumber`, `countsTowardPhotoQuota`, `needsVariants`. Mati, tapi tidak dihapus — lihat catatan. |
+
+### Kuota promo yang tidak pernah berkurang
+
+`PromoType::discountFor()` 0%, `PromoCode` 37,5%, padahal formulir
+pemesanan publik punya field "Kode Promo (opsional)" dan `CreateOrder`
+benar-benar memotong harga dengannya.
+
+`isUsable()` dan `scopeUsable()` sama-sama menolak ketika
+`used_count >= quota`. Tetapi **tidak ada satu baris pun di seluruh
+aplikasi yang menaikkan `used_count`.** Dibuktikan langsung: kode promo
+20% berkuota 1 dipakai tiga kali berturut-turut, ketiganya mendapat
+potongan Rp 29.800, dan `used_count` tetap 0. Kuotanya hiasan.
+
+Sekarang kuotanya diklaim sebelum dipotong, lewat satu UPDATE
+bersyarat — bukan baca-lalu-tulis. Dua pemesan yang menekan tombol pada
+detik yang sama sama-sama lolos `isUsable()`, dan `increment()` biasa
+akan meloloskan keduanya pada kode berkuota satu; di sini yang kedua
+mendapat nol baris terpengaruh lalu memesan tanpa potongan.
+
+Aritmetikanya sendiri ternyata benar dan terjepit di [0, harga] — tidak
+ada total negatif sekalipun potongan tetapnya melebihi harga paket. Ada
+sebelas test sekarang, tiga di antaranya gagal kalau klaim kuotanya
+dicabut.
+
+Parameter `$package` pada `resolvePromo()` tidak pernah dipakai —
+`promo_codes` tidak punya kolom paket. Dihapus; bisa kembali saat promo
+per-paket benar-benar ada.
+
+### Yang sengaja tidak dihapus
+
+Empat metode enum nol pemanggil. Berbeda dari `isLive()` yang menyalin
+logika hidup, keempatnya mendeskripsikan sifat yang memang benar
+(`MediaType::Audio` memang tidak butuh varian gambar). Yang mengganggu
+adalah `countsTowardPhotoQuota()`: dua controller menghitung kuota foto
+dengan `$collection !== MediaCollection::Gallery` yang ditulis tangan,
+bukan dengan metode ini. Dua sumber untuk satu aturan. Menyatukannya
+mengubah perilaku kuota, jadi itu keputusan pemilik, bukan pembersihan.
