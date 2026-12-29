@@ -37,6 +37,21 @@ class ThemeResolver
     ];
 
     /**
+     * Section yang hanya ada pada paket tertentu.
+     *
+     * Dikunci di sini, satu-satunya tempat yang dilewati semua render:
+     * halaman tamu, pratinjau admin, dan pratinjau builder. Menguncinya
+     * di editor saja berarti section tetap tayang untuk tamu begitu
+     * temanya mengaktifkannya, dan tema dipakai bersama lintas paket.
+     *
+     * @var array<string, string>
+     */
+    private const FITUR_PAKET = [
+        'video' => 'video',
+        'music' => 'custom_music',
+    ];
+
+    /**
      * Mengisi $context->sections, $context->floating, dan $context->skipped.
      * Section yang tidak memenuhi syarat dilewati diam-diam, bukan error.
      */
@@ -70,6 +85,19 @@ class ThemeResolver
 
             if (! $variant->is_active) {
                 $skipped[] = new SkippedSection($key, $variantKey, 'variant_inactive');
+
+                continue;
+            }
+
+            /*
+             * Diperiksa sebelum syarat data: tidak ada gunanya menyuruh
+             * admin mengunggah video untuk section yang memang tidak
+             * dibeli pelanggan ini.
+             */
+            $fitur = self::FITUR_PAKET[$key] ?? null;
+
+            if ($fitur !== null && ! $context->invitation->packageAllows($fitur)) {
+                $skipped[] = new SkippedSection($key, $variantKey, 'package_locked');
 
                 continue;
             }
@@ -119,12 +147,14 @@ class ThemeResolver
                 continue;
             }
 
+            $options = $this->kunciOpsi($key, $this->mergeOptions($variant, $definition), $context);
+
             if ($this->registry->isFloating($variant)) {
                 $floating[] = new ResolvedSection(
                     key: $key,
                     variant: $variantKey,
                     order: 0,
-                    options: $this->mergeOptions($variant, $definition),
+                    options: $options,
                     view: $variant->viewPath(),
                     floating: true,
                 );
@@ -137,11 +167,13 @@ class ThemeResolver
             $candidates[] = [
                 'key' => $key,
                 'definition' => $definition,
-                'options' => $this->mergeOptions($variant, $definition),
+                'options' => $options,
                 'view' => $variant->viewPath(),
                 'variant' => $variantKey,
             ];
         }
+
+        $candidates = $this->jaminKredit($candidates, $context);
 
         $orders = $this->resolveOrders($candidates);
 
@@ -248,6 +280,80 @@ class ThemeResolver
         }
 
         return $orders;
+    }
+
+    /**
+     * Opsi tema menimpa default registry; kunci yang tidak disebut tetap
+     * memakai default.
+     *
+     * @param  array<string, mixed>  $definition
+     * @return array<string, mixed>
+     */
+    /**
+     * Kredit yang tidak bisa dihilangkan dengan membuang sectionnya.
+     *
+     * Mengunci opsi show_brand saja masih bisa dilewati: hapus section
+     * footer dari tema, atau matikan saja centangnya, dan kreditnya
+     * lenyap untuk setiap undangan yang memakai tema itu — termasuk
+     * paket yang belum membeli penghapusannya. Tema dipakai bersama
+     * lintas paket, jadi satu suntingan tema membagikan fitur berbayar
+     * ke semua orang. Kalau paketnya tidak membuka remove_watermark dan
+     * tidak ada footer yang lolos, satu dipasang di sini.
+     *
+     * @param  array<int, array{key: string, definition: array<string, mixed>, options: array<string, mixed>, view: string, variant: string}>  $candidates
+     * @return array<int, array{key: string, definition: array<string, mixed>, options: array<string, mixed>, view: string, variant: string}>
+     */
+    private function jaminKredit(array $candidates, RenderContext $context): array
+    {
+        if ($context->invitation->packageAllows('remove_watermark')) {
+            return $candidates;
+        }
+
+        foreach ($candidates as $candidate) {
+            if ($candidate['key'] === 'footer') {
+                return $candidates;
+            }
+        }
+
+        $variant = $this->registry->find('footer', 'footer-credit');
+
+        if ($variant === null || ! $variant->is_active || ! View::exists($variant->viewPath())) {
+            return $candidates;
+        }
+
+        $candidates[] = [
+            'key' => 'footer',
+            // Tanpa 'order': urutan bakunya menaruh footer paling akhir,
+            // yang memang tempatnya.
+            'definition' => ['key' => 'footer', 'variant' => 'footer-credit'],
+            'options' => array_replace($this->mergeOptions($variant, []), ['show_brand' => true]),
+            'view' => $variant->viewPath(),
+            'variant' => 'footer-credit',
+        ];
+
+        return $candidates;
+    }
+
+    /**
+     * Opsi setelah yang dikunci paket dipaksa kembali.
+     *
+     * Kredit UndanganKu bukan section tersendiri melainkan satu opsi di
+     * footer, jadi ia tidak bisa dilewati seperti video dan musik: yang
+     * dimatikan tema dinyalakan lagi di sini. Tanpa ini paket Basic
+     * kehilangan kreditnya hanya karena satu kotak centang di builder
+     * tema — padahal menghapus kredit itulah yang dijual sebagai fitur
+     * paket yang lebih mahal.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    private function kunciOpsi(string $key, array $options, RenderContext $context): array
+    {
+        if ($key === 'footer' && ! $context->invitation->packageAllows('remove_watermark')) {
+            $options['show_brand'] = true;
+        }
+
+        return $options;
     }
 
     /**

@@ -2397,3 +2397,50 @@ testing, dan tidak oleh satu test pun — test analitik membuat baris
 
 Sekarang `dispatch()` dipanggil sebagai fungsi. Ada tiga test yang
 menjalani cabang non-demo itu dari halamannya, bukan dari factory.
+
+## Tiga fitur paket yang dijual tapi tidak dikunci
+
+`video`, `custom_music`, dan `remove_watermark` ada di jsonb `features`
+tiap paket dan tampil di halaman harga dengan centang per paket, tetapi
+tidak ada satu baris kode pun yang membacanya — `Package::hasFeature()`
+sendiri tidak pernah dipanggil dari mana-mana. Paket Basic mendapatkan
+ketiganya begitu temanya mengaktifkannya.
+
+### Di mana dikunci
+
+Semuanya di `ThemeResolver::apply()`, satu-satunya tempat yang dilewati
+seluruh render: halaman tamu, pratinjau admin, dan pratinjau builder.
+Menguncinya di editor saja tidak cukup — tema dipakai bersama lintas
+paket, jadi satu suntingan tema membagikan fitur berbayar ke semua
+pemakainya sekaligus.
+
+- **video** dan **custom_music** jadi section yang dilewati dengan
+  alasan `package_locked`. Diperiksa sebelum syarat data, supaya admin
+  tidak disuruh mengunggah video untuk section yang memang tidak dibeli.
+- **remove_watermark** bukan section melainkan opsi `footer.show_brand`,
+  jadi tidak bisa dilewati: yang dimatikan tema dinyalakan kembali. Dan
+  karena kredit juga bisa dihapus dengan membuang section footer dari
+  tema, satu footer dipasang kalau tidak ada yang lolos.
+
+Di portal, langkah Musik hilang dari wizard untuk paket tanpa
+`custom_music`, penyebut kemajuannya ikut menyusut jadi 7, dan
+penyimpanan langkah itu ditolak server — bukan hanya disembunyikan dari
+layar, karena tab lama masih memegang formulirnya.
+
+### Yang sengaja dilepas
+
+Undangan demo dan undangan tanpa pesanan. Contoh tema di etalase milik
+platform, bukan pelanggan; menguncinya ke paket termurah membuat etalase
+memamerkan sesuatu yang lebih miskin daripada yang dijual.
+
+### Yang tidak dikunci
+
+Unggahan lagu dari portal: endpoint medianya memang tidak pernah
+menerima koleksi `music` — hanya cover, gallery, dan qris. Gerbang di
+sana akan jadi pengaman yang tidak pernah berbunyi, jadi yang dipasang
+adalah test yang gagal kalau koleksi musik suatu saat ditambahkan ke
+daftar itu tanpa memikirkan paketnya.
+
+Admin tetap boleh mengunggah lagu untuk paket mana pun. Yang menolak
+adalah mesin render, dan editor undangan menyebutkan alasannya:
+"Section 'music' tidak termasuk paket pesanan ini."

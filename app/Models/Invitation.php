@@ -187,6 +187,27 @@ class Invitation extends Model
         return $this->belongsTo(Order::class);
     }
 
+    /**
+     * Apakah paket pesanan ini membuka sebuah fitur.
+     *
+     * Undangan demo dan undangan tanpa pesanan adalah milik platform,
+     * bukan pelanggan. Keduanya dilepas: contoh tema di etalase harus
+     * memperlihatkan kemampuan penuh temanya, dan mengunci contoh itu
+     * ke paket termurah membuat etalase memamerkan sesuatu yang lebih
+     * miskin daripada yang dijual. Yang dibeli pelangganlah yang
+     * dibatasi, dan itu selalu punya pesanan.
+     */
+    public function packageAllows(string $feature): bool
+    {
+        if ($this->is_demo) {
+            return true;
+        }
+
+        $package = $this->order?->package;
+
+        return $package === null || $package->hasFeature($feature);
+    }
+
     /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {

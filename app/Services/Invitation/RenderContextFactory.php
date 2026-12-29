@@ -29,6 +29,8 @@ class RenderContextFactory
     ): RenderContext {
         $invitation->loadMissing([
             'eventType',
+            // Dibaca per section oleh pengunci fitur paket di ThemeResolver.
+            'order.package',
             'themeVersion.theme',
             'persons',
             'events',

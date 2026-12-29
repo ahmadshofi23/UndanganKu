@@ -26,6 +26,12 @@ final readonly class SkippedSection
             'variant_inactive' => "Varian '{$this->variant}' belum aktif pada fase ini.",
             'view_missing' => "Varian '{$this->variant}' belum punya partial Blade.",
             'event_type_unsupported' => "Section '{$this->key}' tidak didukung jenis acara ini.",
+            /*
+             * Bukan sesuatu yang bisa diperbaiki admin dengan melengkapi
+             * data, jadi dikatakan sebagai urusan paket — bukan sebagai
+             * section yang rusak.
+             */
+            'package_locked' => "Section '{$this->key}' tidak termasuk paket pesanan ini.",
             'missing_data' => "Section '{$this->key}' belum tampil karena data belum lengkap: ".implode(', ', $this->missing).'.',
             /*
              * Bukan cacat data. Syarat ini soal siapa yang membuka halaman,

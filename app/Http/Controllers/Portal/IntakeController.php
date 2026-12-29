@@ -42,7 +42,7 @@ class IntakeController extends Controller
 
         return Inertia::render('Portal/Intake', [
             'order' => $this->order($invitation),
-            'steps' => collect(IntakeStep::ordered())->map(fn (IntakeStep $step) => [
+            'steps' => collect($this->steps($invitation))->map(fn (IntakeStep $step) => [
                 'key' => $step->value,
                 'label' => $step->label(),
                 'hint' => $step->hint(),
@@ -71,6 +71,16 @@ class IntakeController extends Controller
         }
 
         $step = IntakeStep::from((string) $request->input('step'));
+
+        /*
+         * Layarnya memang tidak menampilkan langkah ini, tapi yang
+         * menolak harus server: formulirnya diisi lewat XHR, dan sebuah
+         * langkah yang hilang dari layar masih bisa dikirim oleh tab
+         * lama yang dibuka sebelum paketnya turun.
+         */
+        if (! in_array($step, $this->steps($invitation), strict: true)) {
+            return back()->with('error', 'Langkah ini tidak termasuk paket pesanan Anda.');
+        }
 
         $payload = validator(
             (array) $request->input('payload', []),
@@ -179,11 +189,39 @@ class IntakeController extends Controller
         ], strict: true);
     }
 
+    /**
+     * Langkah yang benar-benar ditanyakan ke pemilik pesanan ini.
+     *
+     * Paket tanpa custom_music tidak boleh dimintai lagu: berkasnya
+     * tidak akan pernah diputar, dan meminta sesuatu yang tidak dibeli
+     * membuat pelanggan mengira ia mendapatkannya — lalu kecewa di hari
+     * yang paling tidak tepat.
+     *
+     * @return array<int, IntakeStep>
+     */
+    private function steps(Invitation $invitation): array
+    {
+        return array_values(array_filter(
+            IntakeStep::ordered(),
+            fn (IntakeStep $step) => $step !== IntakeStep::Music
+                || $invitation->packageAllows('custom_music'),
+        ));
+    }
+
     private function completenessHeader(Invitation $invitation): string
     {
-        $done = collect($this->wizard->completeness($invitation->refresh()))->filter()->count();
+        $langkah = $this->steps($invitation);
 
-        return $done.'/'.count(IntakeStep::cases());
+        // Penyebutnya ikut langkah yang ditanyakan, bukan seluruh enum:
+        // "8/8" di layar yang hanya punya tujuh langkah tidak akan pernah
+        // tercapai, dan yang membacanya mengira ada yang terlewat.
+        $done = collect($this->wizard->completeness($invitation->refresh()))
+            ->filter()
+            ->keys()
+            ->intersect(array_map(fn (IntakeStep $s) => $s->value, $langkah))
+            ->count();
+
+        return $done.'/'.count($langkah);
     }
 
     /** @return array<string, mixed> */
