@@ -1,0 +1,10 @@
+# Penjadwal Laravel. Dipasangkan dengan timer bernama sama.
+[Unit]
+Description=UndanganKu scheduler
+
+[Service]
+Type=oneshot
+User=undanganku
+Group=undanganku
+WorkingDirectory=/var/www/undanganku/current
+ExecStart=/usr/bin/php artisan schedule:run

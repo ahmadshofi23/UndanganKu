@@ -1,0 +1,13 @@
+# Timer systemd, bukan baris cron: statusnya bisa dilihat dengan
+# `systemctl status` bersama service lain, dan tidak hilang diam-diam
+# saat crontab pengguna tertimpa.
+[Unit]
+Description=Jalankan scheduler UndanganKu tiap menit
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

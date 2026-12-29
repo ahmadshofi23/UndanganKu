@@ -1,0 +1,90 @@
+# Caddy untuk UndanganKu.
+#
+# Dipasang ke /etc/caddy/Caddyfile. Dua nilai diganti saat provisioning:
+#   {$UNDANGANKU_DOMAIN}  domain utama, mis. undanganku.id
+#   {$UNDANGANKU_ROOT}    biasanya /var/www/undanganku/current/public
+#
+# Caddy dipilih menggantikan Nginx (dokumen 15 §1) karena undangan punya
+# domain kustom per pelanggan: tiap domain butuh sertifikatnya sendiri,
+# dan domainnya baru diketahui saat pelanggan menambahkannya. Caddy
+# menerbitkannya sendiri saat permintaan pertama masuk. Dengan Nginx itu
+# berarti merangkai certbot plus hook setiap kali ada domain baru.
+
+{
+	email {$UNDANGANKU_ACME_EMAIL}
+
+	# Sertifikat untuk host yang tidak tercantum di berkas ini hanya
+	# diterbitkan setelah aplikasi menyetujuinya. Tanpa gerbang ini
+	# siapa pun bisa mengarahkan domainnya ke IP server dan menghabiskan
+	# jatah penerbitan Let's Encrypt kami.
+	on_demand_tls {
+		ask http://127.0.0.1:8080/caddy/ask
+		interval 2m
+		burst 5
+	}
+}
+
+# ----------------------------------------------------------- domain utama
+
+{$UNDANGANKU_DOMAIN}, www.{$UNDANGANKU_DOMAIN} {
+	root * {$UNDANGANKU_ROOT}
+	encode zstd gzip
+
+	php_fastcgi unix//run/php/php8.4-fpm.sock
+	file_server
+
+	# Aset ber-hash dari Vite tidak pernah berubah isinya; yang lain
+	# jangan di-cache lama karena undangan bisa disunting menjelang acara.
+	@aset path /build/assets/*
+	header @aset Cache-Control "public, max-age=31536000, immutable"
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Berkas pribadi tidak pernah ada di public/, tapi ini jaring kedua.
+	@tersembunyi path /.env /.git/* /storage/*
+	respond @tersembunyi 404
+
+	log {
+		output file /var/log/caddy/undanganku.log {
+			roll_size 50MiB
+			roll_keep 7
+		}
+	}
+}
+
+# ------------------------------------------------- domain kustom pelanggan
+
+# Blok tangkap-semua: host apa pun yang sampai ke sini dilayani hanya bila
+# endpoint ask menjawab 200, yaitu bila domainnya terverifikasi di tabel
+# invitation_domains. Middleware RestrictCustomDomain yang membatasi
+# jalur mana saja yang boleh diakses dari domain ini — Caddy tidak perlu
+# tahu aturan itu.
+:443 {
+	tls {
+		on_demand
+	}
+
+	root * {$UNDANGANKU_ROOT}
+	encode zstd gzip
+	php_fastcgi unix//run/php/php8.4-fpm.sock
+	file_server
+
+	@aset path /build/assets/*
+	header @aset Cache-Control "public, max-age=31536000, immutable"
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+# Endpoint ask hanya boleh dijangkau dari server itu sendiri.
+http://127.0.0.1:8080 {
+	root * {$UNDANGANKU_ROOT}
+	php_fastcgi unix//run/php/php8.4-fpm.sock
+}

@@ -8,8 +8,8 @@ acaranya sudah lewat.
 
 | Komponen | Pilihan | Catatan |
 |---|---|---|
-| Server | VPS Ubuntu 24.04 LTS, 2 vCPU / 4 GB untuk mulai | Shared hosting Indonesia jarang punya Postgres |
-| Web server | Nginx + PHP-FPM 8.4 | |
+| Server | VPS Ubuntu 24.04 LTS, 2 vCPU / 4 GB untuk mulai | Biznet Gio (Jakarta): tamu hampir semuanya di Indonesia |
+| Web server | **Caddy** + PHP-FPM 8.4 | Lihat §12: TLS domain kustom |
 | Database | PostgreSQL 17 | Di server yang sama pada awalnya |
 | Cache & Queue | Redis 7 | |
 | Penyimpanan media | Disk lokal → Cloudflare R2 saat > 20 GB | R2 tanpa biaya egress |
@@ -146,3 +146,61 @@ ringkasan pagi.
 | Media hilang | Pulihkan dari off-site | < 2 jam |
 
 Skrip provisioning disimpan di repo (`ops/`), bukan di kepala seseorang.
+
+
+## 12. Caddy dan TLS domain kustom — DIPUTUSKAN (30 Desember 2026)
+
+§1 semula memilih Nginx. Diganti **Caddy** karena Fase 4.8: tiap
+pelanggan bisa memasang domainnya sendiri, dan tiap domain butuh
+sertifikat TLS-nya sendiri yang baru diketahui saat pelanggan
+menambahkannya. Dengan Nginx itu berarti merangkai certbot plus hook
+setiap kali ada domain baru; Caddy menerbitkannya sendiri saat
+permintaan HTTPS pertama masuk.
+
+Inilah yang menyelesaikan separuh Fase 4.8 yang semula ditinggalkan.
+
+### Gerbang penerbitan
+
+TLS on-demand tanpa penjaga adalah lubang: siapa pun bisa mengarahkan
+domainnya ke IP server dan memaksa kami meminta sertifikat atas
+namanya. Let's Encrypt membatasi jumlah permintaan gagal per akun, jadi
+beberapa menit penyalahgunaan bisa membekukan penerbitan untuk
+pelanggan yang sah.
+
+Caddy karena itu bertanya dulu ke `GET /caddy/ask?domain=<host>`
+(`CaddyAskController`). Jawabannya 200 hanya untuk domain aplikasi
+sendiri dan domain kustom yang `verified_at`-nya terisi — jadi sertifikat
+hanya terbit setelah pelanggan membuktikan kepemilikan lewat TXT, aturan
+yang sudah ada sejak 4.8. Endpoint-nya hanya dijangkau dari 127.0.0.1.
+
+Caddy tidak perlu tahu jalur mana yang boleh diakses dari domain kustom;
+itu tetap urusan middleware `RestrictCustomDomain`.
+
+## 13. Isi `ops/`
+
+§11 menjanjikan skrip provisioning disimpan di repo. Sekarang ada:
+
+| Berkas | Isi |
+|---|---|
+| `ops/provision.sh` | Server Ubuntu 24.04 dari kosong: PHP 8.4, PostgreSQL, Redis, Caddy, pool PHP-FPM, unit systemd, ufw. Aman dijalankan ulang. |
+| `ops/deploy.sh` | Rilis bernomor + symlink, migrasi, cache, uji asap, `--rollback` |
+| `ops/Caddyfile` | Domain utama, blok tangkap-semua untuk domain kustom, gerbang ask |
+| `ops/systemd/` | Horizon, scheduler (timer, bukan cron) |
+| `ops/env.production.example` | Contoh `.env` produksi |
+
+`provision.sh` sengaja **tidak** membuat basis data dan tidak menulis
+`.env`: keduanya memuat kata sandi, dan kata sandi tidak boleh lahir
+dari skrip yang tersimpan di git.
+
+`deploy.sh` menolak jalan bila ada acara dalam 48 jam, sesuai aturan
+jendela deploy di §4, kecuali diketik `darurat`.
+
+### Yang masih manual, dan sengaja
+
+1. Membuat basis data dan penggunanya.
+2. Mengisi `shared/.env` lalu `php artisan key:generate`.
+3. Mengarahkan DNS.
+4. Akun Resend + SPF/DKIM di DNS.
+5. Monitoring eksternal (§8) — tetap butuh layanan di luar server ini.
+6. Uji pemulihan cadangan (§7). Cadangan yang belum pernah dipulihkan
+   bukan cadangan, dan ini belum pernah dilakukan.

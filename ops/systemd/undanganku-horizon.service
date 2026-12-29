@@ -1,0 +1,25 @@
+# Worker antrean (Horizon). Dipasang ke /etc/systemd/system/.
+#
+# Horizon dipakai, bukan `queue:work` lepas, karena dokumen 15 §6
+# membagi tiga antrean dengan jumlah worker berbeda dan Horizon yang
+# mengurus pembagian itu dari config/horizon.php.
+[Unit]
+Description=UndanganKu Horizon
+After=network.target postgresql.service redis-server.service
+
+[Service]
+Type=simple
+User=undanganku
+Group=undanganku
+Restart=always
+RestartSec=3
+WorkingDirectory=/var/www/undanganku/current
+ExecStart=/usr/bin/php artisan horizon
+
+# `horizon:terminate` menyelesaikan job yang sedang jalan dulu. Tanpa
+# ini deploy bisa memotong pemrosesan gambar atau impor tamu di tengah.
+ExecStop=/usr/bin/php artisan horizon:terminate
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

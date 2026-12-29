@@ -2220,3 +2220,42 @@ interaksi — dialog terbuka, galeri lightbox, formulir RSVP yang sudah
 terisi. Poin 5 dan 6 (perangkat sungguhan dan alur ujung-ke-ujung oleh
 orang yang bukan developer) tetap belum dikerjakan dan tidak digantikan
 oleh audit ini.
+
+
+## Persiapan deploy VPS — SELESAI (30 Desember 2026)
+
+Target deploy ditetapkan: VPS Biznet Gio (Jakarta). Dokumen 15 sudah
+memuat rencananya sejak fase perencanaan, tapi §11 menjanjikan skrip
+provisioning ada di repo dan direktori `ops/` tidak pernah dibuat.
+Sekarang ada: provision, deploy dengan rollback, Caddyfile, unit
+systemd, contoh `.env` produksi.
+
+### Sisa Fase 4.8 ikut selesai
+
+4.8 ditutup "tanpa TLS" karena menerbitkan sertifikat per domain
+pelanggan terlalu berat dengan Nginx + certbot. Dengan Caddy itu
+bawaan: `on_demand_tls` menerbitkannya saat permintaan pertama masuk,
+setelah bertanya ke `CaddyAskController`, yang hanya menjawab 200 untuk
+domain yang `verified_at`-nya terisi. Jadi aturan kepemilikan lewat TXT
+dari 4.8 justru menjadi penjaga penerbitan sertifikat.
+
+Tanpa gerbang itu siapa pun bisa mengarahkan domainnya ke IP server dan
+menghabiskan jatah penerbitan Let's Encrypt kami.
+
+### Kerentanan dependensi yang ikut ketahuan
+
+`composer audit` melaporkan 8 advisory di 5 paket, semuanya transitif
+dan sudah ada sebelumnya — tidak terlihat karena `composer check` tidak
+menjalankan audit. Dua di antaranya tepat mengenai yang sedang
+disiapkan: `egulias/email-validator` (injeksi perintah SMTP) justru saat
+email mau dinyalakan, dan `predis/predis` (respons bocor antar-permintaan
+pada koneksi persisten) yang dipakai cache dan antrean. Kelimanya
+diperbarui; tidak ada perubahan kode yang diperlukan dan semua test
+tetap hijau.
+
+### Belum dikerjakan
+
+Servernya sendiri belum disentuh: saya tidak punya dan tidak meminta
+akses SSH ke VPS itu. Semua skrip di `ops/` belum pernah dijalankan di
+mesin sungguhan — baru diperiksa sintaksnya. Domain juga belum ada,
+jadi TLS dan domain kustom belum bisa diuji ujung ke ujung.

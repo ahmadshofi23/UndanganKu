@@ -35,6 +35,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Checkin\ScannerController;
 use App\Http\Controllers\Checkin\ScannerWorkerController;
+use App\Http\Controllers\Infra\CaddyAskController;
 use App\Http\Controllers\Invitation\CalendarController;
 use App\Http\Controllers\Invitation\GiftsController;
 use App\Http\Controllers\Invitation\ShowDemoController;
@@ -80,6 +81,16 @@ Route::get('/pesan', OrderFormController::class)->name('order.create');
 Route::post('/pesan', StoreOrderController::class)
     ->middleware('throttle:order')
     ->name('order.store');
+
+/*
+ * Ditanya Caddy sebelum menerbitkan sertifikat TLS untuk sebuah host.
+ * Hanya dapat dijangkau dari server itu sendiri (Caddy memanggil
+ * 127.0.0.1); dipasang throttle karena jalur ini menyentuh cache dan
+ * basis data untuk host yang belum dikenal.
+ */
+Route::get('/caddy/ask', CaddyAskController::class)
+    ->middleware('throttle:60,1')
+    ->name('caddy.ask');
 
 Route::get('/cek-pesanan', [TrackOrderController::class, 'show'])->name('order.track');
 Route::post('/cek-pesanan', [TrackOrderController::class, 'lookup'])

@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+#
+# Provisioning server UndanganKu di VPS Ubuntu 24.04 LTS (Biznet Gio).
+#
+# Dokumen 15 §11: "Skrip provisioning disimpan di repo, bukan di kepala
+# seseorang." Ini skrip itu. Aman dijalankan ulang — setiap langkah
+# memeriksa dulu apakah sudah terpasang.
+#
+#   sudo UNDANGANKU_DOMAIN=undanganku.id \
+#        UNDANGANKU_ACME_EMAIL=anda@contoh.id \
+#        bash ops/provision.sh
+#
+# Sengaja TIDAK membuat basis data atau menulis .env: keduanya memuat
+# kata sandi, dan kata sandi tidak boleh lahir dari skrip yang tersimpan
+# di git. Langkahnya ada di dokumen 15.
+set -euo pipefail
+
+DOMAIN="${UNDANGANKU_DOMAIN:?setel UNDANGANKU_DOMAIN, mis. undanganku.id}"
+ACME_EMAIL="${UNDANGANKU_ACME_EMAIL:?setel UNDANGANKU_ACME_EMAIL}"
+APP_USER="${UNDANGANKU_USER:-undanganku}"
+APP_DIR="${UNDANGANKU_DIR:-/var/www/undanganku}"
+PHP_V="8.4"
+
+info() { printf '\n\033[1m==> %s\033[0m\n' "$1"; }
+
+[[ $EUID -eq 0 ]] || { echo "Jalankan dengan sudo."; exit 1; }
+
+info "Paket dasar"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq software-properties-common curl git unzip ca-certificates \
+	debian-keyring debian-archive-keyring apt-transport-https
+
+info "PHP ${PHP_V}"
+# Ubuntu 24.04 hanya membawa PHP 8.3; repo ondrej untuk 8.4.
+add-apt-repository -y ppa:ondrej/php >/dev/null
+apt-get update -qq
+# intl wajib: HostNormalizer memakai idn_to_ascii untuk domain non-ASCII.
+# gd untuk intervention/image, zip untuk impor/ekspor XLSX openspout.
+apt-get install -y -qq \
+	"php${PHP_V}-fpm" "php${PHP_V}-cli" "php${PHP_V}-pgsql" "php${PHP_V}-mbstring" \
+	"php${PHP_V}-xml" "php${PHP_V}-curl" "php${PHP_V}-zip" "php${PHP_V}-gd" \
+	"php${PHP_V}-intl" "php${PHP_V}-bcmath"
+
+info "PostgreSQL dan Redis"
+apt-get install -y -qq postgresql postgresql-contrib redis-server
+systemctl enable --now postgresql redis-server
+
+info "Composer"
+if ! command -v composer >/dev/null; then
+	curl -fsSL https://getcomposer.org/installer -o /tmp/composer-setup.php
+	php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer --quiet
+	rm -f /tmp/composer-setup.php
+fi
+
+info "Node 22"
+if ! command -v node >/dev/null; then
+	curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+	apt-get install -y -qq nodejs
+fi
+
+info "Caddy"
+if ! command -v caddy >/dev/null; then
+	curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key \
+		| gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+	curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt \
+		> /etc/apt/sources.list.d/caddy-stable.list
+	apt-get update -qq
+	apt-get install -y -qq caddy
+fi
+
+info "Pengguna dan direktori"
+id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --shell /bin/bash --home "$APP_DIR" "$APP_USER"
+mkdir -p "$APP_DIR"/{releases,shared/storage,shared/cadangan}
+chown -R "$APP_USER:$APP_USER" "$APP_DIR"
+mkdir -p /var/log/caddy && chown caddy:caddy /var/log/caddy
+
+info "PHP-FPM"
+# www-data tidak dipakai: berkas rilis dimiliki $APP_USER, dan pool yang
+# berjalan sebagai pengguna lain hanya menghasilkan masalah izin.
+POOL="/etc/php/${PHP_V}/fpm/pool.d/undanganku.conf"
+cat > "$POOL" <<POOLCONF
+[undanganku]
+user = ${APP_USER}
+group = ${APP_USER}
+listen = /run/php/php${PHP_V}-fpm.sock
+listen.owner = caddy
+listen.group = caddy
+pm = dynamic
+pm.max_children = 20
+pm.start_servers = 4
+pm.min_spare_servers = 2
+pm.max_spare_servers = 8
+; Hari H undangan dibuka serentak; biarkan proses didaur ulang.
+pm.max_requests = 500
+php_admin_value[upload_max_filesize] = 12M
+php_admin_value[post_max_size] = 14M
+php_admin_value[memory_limit] = 256M
+POOLCONF
+rm -f "/etc/php/${PHP_V}/fpm/pool.d/www.conf"
+systemctl enable --now "php${PHP_V}-fpm"
+
+info "Caddyfile"
+UNDANGANKU_DOMAIN="$DOMAIN" \
+UNDANGANKU_ACME_EMAIL="$ACME_EMAIL" \
+UNDANGANKU_ROOT="${APP_DIR}/current/public" \
+	envsubst < "$(dirname "$0")/Caddyfile" > /etc/caddy/Caddyfile
+systemctl enable caddy
+
+info "Unit systemd"
+cp "$(dirname "$0")"/systemd/*.service "$(dirname "$0")"/systemd/*.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable undanganku-horizon.service undanganku-scheduler.timer
+
+info "Firewall"
+apt-get install -y -qq ufw
+ufw allow OpenSSH >/dev/null
+ufw allow 80/tcp >/dev/null
+ufw allow 443/tcp >/dev/null
+# PostgreSQL dan Redis tidak pernah dibuka ke luar: keduanya di server
+# yang sama dan hanya diakses lewat localhost.
+ufw --force enable >/dev/null
+
+cat <<SELESAI
+
+Provisioning selesai. Yang tersisa dan sengaja tidak diotomatiskan:
+
+  1. Buat basis data dan penggunanya (lihat dokumen 15 §2).
+  2. Tulis ${APP_DIR}/shared/.env dari ops/env.production.example,
+     lalu: php artisan key:generate
+  3. Arahkan DNS A record ${DOMAIN} dan www.${DOMAIN} ke IP server ini.
+  4. Deploy pertama: bash ops/deploy.sh
+
+Caddy belum dijalankan: ia akan meminta sertifikat begitu start, dan itu
+gagal selama DNS belum mengarah ke sini. Jalankan setelah langkah 3:
+
+  systemctl start caddy
+
+SELESAI
