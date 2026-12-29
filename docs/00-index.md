@@ -25,6 +25,7 @@ dokumen yang diperbarui, bukan dokumen yang diabaikan.
 | 16 | [Roadmap](16-roadmap.md) | Milestone per fase, urutan kerja, definisi selesai | Semua |
 | 17 | [Standar Koding](17-coding-standards.md) | Konvensi penamaan, struktur, aturan review | Developer |
 | 18 | [Copywriting](18-content-copy.md) | Teks landing, FAQ, pesan sistem, template WA | Konten |
+| 19 | [Rilis pertama](19-rilis-pertama.md) | Domain, VPS Biznet, DNS, Resend, checklist go-live | Operasional |
 
 ## Keputusan yang sudah terkunci
 

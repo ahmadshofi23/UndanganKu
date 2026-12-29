@@ -26,6 +26,18 @@ return [
     'display_timezone' => env('DISPLAY_TIMEZONE', 'Asia/Jakarta'),
 
     /*
+     * Alamat IP server, ditampilkan di panel domain kustom.
+     *
+     * Verifikasi TXT membuktikan kepemilikan, tapi tidak membuat domain
+     * itu sampai ke sini: tanpa A record, verifikasi berhasil dan
+     * situsnya tetap tidak terbuka. Admin perlu melihat IP-nya untuk
+     * diteruskan ke pemilik domain. Kosong berarti petunjuk A record
+     * tidak ditampilkan — lebih baik diam daripada menyuruh orang
+     * mengarahkan domainnya ke alamat yang salah.
+     */
+    'server_ip' => env('SERVER_IP', ''),
+
+    /*
     |---------------------------------------------------------------------
     | Keamanan masuk
     |---------------------------------------------------------------------

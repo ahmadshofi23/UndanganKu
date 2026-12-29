@@ -343,11 +343,31 @@ const METHODS = [
                              DNS pelanggan, bukan mengarang formatnya sendiri. -->
                         <div v-if="!domain.verified" class="mt-3 flex flex-col gap-2">
                             <p class="text-sm text-neutral-600">
-                                Minta pemilik domain menambahkan record TXT ini, lalu verifikasi.
-                                Perubahan DNS bisa butuh beberapa jam.
+                                Minta pemilik domain menambahkan <strong>dua</strong> record berikut,
+                                lalu verifikasi. Perubahan DNS bisa butuh beberapa jam.
+                            </p>
+
+                            <!-- A record disebut lebih dulu karena inilah yang
+                                 paling sering terlewat: TXT saja membuat
+                                 verifikasi lolos sementara domainnya tetap
+                                 tidak terbuka, dan gejalanya menyesatkan. -->
+                            <template v-if="domain.server_ip">
+                                <p class="mt-1 text-xs font-medium text-neutral-800">1. A record — supaya domainnya sampai ke server</p>
+                                <UiCopyField label="Nama record" :value="domain.host" />
+                                <UiCopyField label="Isi record" :value="domain.server_ip" />
+                            </template>
+
+                            <p class="mt-1 text-xs font-medium text-neutral-800">
+                                {{ domain.server_ip ? '2. ' : '' }}TXT record — bukti kepemilikan
                             </p>
                             <UiCopyField label="Nama record" :value="domain.txt_name" />
                             <UiCopyField label="Isi record" :value="domain.txt_value" />
+
+                            <UiAlert v-if="!domain.server_ip" tone="warning" class="mt-1">
+                                SERVER_IP belum disetel, jadi petunjuk A record tidak bisa
+                                ditampilkan. Tanpa A record, verifikasi TXT bisa berhasil
+                                tetapi undangannya tetap tidak terbuka di domain itu.
+                            </UiAlert>
                         </div>
 
                         <p v-if="domain.last_checked_at" class="mt-3 text-xs text-neutral-600">
@@ -355,8 +375,8 @@ const METHODS = [
                         </p>
 
                         <p v-if="domain.verified" class="mt-3 text-xs text-neutral-600">
-                            Undangan sudah dilayani di domain ini. Sertifikat TLS belum
-                            diterbitkan otomatis — itu masih pekerjaan infrastruktur.
+                            Undangan sudah dilayani di domain ini, dan sertifikat TLS-nya
+                            diterbitkan otomatis saat kunjungan pertama.
                         </p>
                     </div>
                 </UiCard>

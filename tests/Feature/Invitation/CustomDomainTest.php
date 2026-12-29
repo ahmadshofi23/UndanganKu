@@ -316,3 +316,31 @@ it('melepas domain', function () {
     // Dan host itu langsung berhenti melayani, bukan setelah cache habis.
     $this->get('http://ayu-rizky.com/')->assertInertia(fn ($page) => $page->component('Public/Home'));
 });
+
+it('menyertakan IP server agar admin bisa meminta A record', function () {
+    /*
+     * Verifikasi TXT membuktikan kepemilikan tapi tidak membuat domain
+     * sampai ke server. Tanpa petunjuk A record, gejalanya menyesatkan:
+     * panel bilang "Terverifikasi" sementara domainnya tidak terbuka
+     * sama sekali.
+     */
+    config()->set('undanganku.server_ip', '203.0.113.10');
+
+    domainUji();
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.orders.show', $this->pesanan->code))
+        ->assertInertia(fn ($page) => $page->where('domain.server_ip', '203.0.113.10'));
+});
+
+it('mengirim IP server kosong bila belum disetel', function () {
+    // Lebih baik panelnya diam daripada menyuruh orang mengarahkan
+    // domainnya ke alamat yang salah.
+    config()->set('undanganku.server_ip', '');
+
+    domainUji();
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.orders.show', $this->pesanan->code))
+        ->assertInertia(fn ($page) => $page->where('domain.server_ip', ''));
+});

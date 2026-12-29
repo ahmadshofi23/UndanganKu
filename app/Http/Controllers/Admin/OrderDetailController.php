@@ -75,6 +75,10 @@ class OrderDetailController extends Controller
             // panel DNS pelanggan tanpa mengarang formatnya sendiri.
             'txt_name' => $domain?->txtName(),
             'txt_value' => $domain?->verification_token,
+
+            // Tanpa A record, TXT boleh lolos tapi domainnya tidak
+            // pernah sampai ke server ini.
+            'server_ip' => (string) config('undanganku.server_ip'),
         ];
     }
 
