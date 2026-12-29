@@ -24,10 +24,6 @@ class OptionSchema
      *
      * @var array<int, string>
      */
-    private const BELUM_DIDUKUNG = [
-        'wishes.per_page',
-        'gift.show_address',
-    ];
 
     /**
      * Definisi per `section.option`, dengan cadangan per nama opsi.
@@ -224,8 +220,29 @@ class OptionSchema
 
     public function supported(string $sectionKey, string $option): bool
     {
-        return ! in_array("{$sectionKey}.{$option}", self::BELUM_DIDUKUNG, strict: true)
+        return ! in_array("{$sectionKey}.{$option}", self::belumDidukung(), strict: true)
             && isset(self::SCHEMA["{$sectionKey}.{$option}"]);
+    }
+
+    /**
+     * Opsi yang ada di SCHEMA tapi belum dibaca engine.
+     *
+     * Panel builder menyembunyikannya dan SectionCatalog melaporkannya
+     * ke admin sebagai "belum didukung", supaya tidak ada kontrol yang
+     * bisa diubah tapi tidak mengubah apa pun.
+     *
+     * Kosong sejak 30 Desember 2026: `wishes.per_page` dan
+     * `gift.show_address` disambungkan ke engine sehari sebelumnya tapi
+     * tertinggal di daftar ini, jadi panelnya tetap menyembunyikan dua
+     * kontrol yang sebenarnya sudah bekerja. Daftarnya dipertahankan
+     * karena opsi baru biasanya masuk SCHEMA lebih dulu daripada ke
+     * engine.
+     *
+     * @return list<string>
+     */
+    private static function belumDidukung(): array
+    {
+        return [];
     }
 
     /**

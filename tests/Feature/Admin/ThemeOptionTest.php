@@ -64,12 +64,21 @@ it('mengirim bentuk tiap opsi beserta nilai bawaannya', function (): void {
         });
 });
 
-it('menyebut opsi yang belum didukung engine, bukan menyembunyikannya', function (): void {
+it('menawarkan opsi yang sudah dibaca engine', function (): void {
+    /*
+     * Dulu test ini menegaskan kebalikannya: gift.show_address dan
+     * wishes.per_page terdaftar "belum didukung" sehingga panel
+     * menyembunyikannya. Keduanya disambungkan ke engine pada 29
+     * Desember 2026, tapi tertinggal di daftar itu — jadi engine
+     * membacanya sementara admin tidak punya kontrol untuk mengubahnya,
+     * dan test ini mengunci keadaan setengah jalan tersebut.
+     */
     $catalog = app(SectionCatalog::class);
 
-    expect($catalog->unsupportedOptions('gift'))->toBe(['Tampilkan alamat kirim hadiah'])
-        ->and(array_column($catalog->options('gift'), 'key'))
-        ->not->toContain('show_address');
+    expect($catalog->unsupportedOptions('gift'))->toBe([])
+        ->and(array_column($catalog->options('gift'), 'key'))->toContain('show_address')
+        ->and($catalog->unsupportedOptions('wishes'))->toBe([])
+        ->and(array_column($catalog->options('wishes'), 'key'))->toContain('per_page');
 });
 
 it('tidak lagi menawarkan opsi yang dibuang dari registry', function (): void {
