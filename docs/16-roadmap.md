@@ -2444,3 +2444,47 @@ daftar itu tanpa memikirkan paketnya.
 Admin tetap boleh mengunggah lagu untuk paket mana pun. Yang menolak
 adalah mesin render, dan editor undangan menyebutkan alasannya:
 "Section 'music' tidak termasuk paket pesanan ini."
+
+## Sisiran cabang yang tidak pernah dijalani
+
+Setelah bug 500 di halaman tamu — yang lolos karena cabangnya hanya
+berjalan untuk undangan non-demo — setiap cabang sejenis disisir.
+Bukan dengan membacanya, tapi dengan memasang penanda di tiap cabang
+lalu menjalankan seluruh test dan melihat penanda mana yang diam.
+Penanda yang diam berarti cabangnya tidak pernah dijalani siapa pun.
+
+Alat cakupan sungguhan (pcov/xdebug) tidak terpasang di mesin ini dan
+memasangnya adalah perubahan di luar repositori, jadi penanda manual
+yang dipakai. Hasilnya sama untuk daftar cabang sependek ini.
+
+### Yang ternyata sehat
+
+- Pratinjau builder tanpa data contoh — punya tampilan sendiri dan test.
+- Undangan kedaluwarsa dan diarsipkan — 410 dengan halamannya sendiri.
+- Empat jalur `undanganku:kirim-pengingat` — keempatnya dimasuki test,
+  dan rekap H+1 benar-benar sampai ke tahap mengirim.
+- Pola `::for(...)->dispatch()` yang menyebabkan bug 500 itu: dicari di
+  seluruh aplikasi, tidak ada lagi. Sisanya pemanggilan statis berargumen.
+
+### Yang diam
+
+**Rute demo yang menolak undangan pelanggan.** `themes.demo_slug`
+menunjuk slug undangan, dan tidak ada apa pun yang mencegahnya menunjuk
+slug milik pelanggan — salah ketik admin, atau pelanggan yang kebetulan
+memilih alamat yang sama. Rute `/demo/{slug}` tidak dijaga tamu: siapa
+pun boleh membukanya tanpa token. Penjaganya ternyata **bekerja** (404,
+tanpa membocorkan nama siapa pun), tapi belum pernah dijalani satu test
+pun. Sekarang ada empat.
+
+**`Invitation::isLive()`.** Nol rujukan di seluruh repositori, termasuk
+test. Dihapus. Logikanya sudah ada di `InvitationLocator` dalam bentuk
+yang benar-benar dipakai; menyimpan salinan kedua yang tidak pernah
+dijalankan hanya menunggu keduanya berselisih.
+
+### Satu komentar yang berbohong
+
+Docblock `expiresInDays()` menyatakan "metode ini belum pernah dipakai".
+Itu benar saat ditulis; sekarang halaman cek pesanan dan detail pesanan
+admin membacanya sebagai `expires_in_days`. Komentarnya dikoreksi —
+komentar yang tertinggal dari masa lalu lebih berbahaya daripada tidak
+ada komentar, karena yang membacanya akan percaya.

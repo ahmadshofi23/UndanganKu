@@ -368,19 +368,14 @@ class Invitation extends Model
         return $this->expires_at !== null && $this->expires_at->isPast();
     }
 
-    public function isLive(): bool
-    {
-        return $this->status->isPubliclyVisible() && ! $this->isExpired();
-    }
-
     /**
      * Sisa hari masa aktif: positif selagi hidup, negatif setelah mati.
      *
      * Versi sebelumnya menghitung ke arah sebaliknya — selisih dari
      * tanggal mati ke sekarang — sehingga undangan yang masih hidup dua
      * belas hari lagi melaporkan -12. Namanya menjanjikan sisa, jadi
-     * sisa yang diberikan. (Tidak ada pemanggil yang bergantung pada
-     * tanda lama; metode ini belum pernah dipakai.)
+     * sisa yang diberikan. Sekarang dibaca halaman cek pesanan dan
+     * detail pesanan admin sebagai expires_in_days.
      *
      * Dibulatkan ke atas: sisa 11,9 hari dibaca orang sebagai 12, dan
      * sisa setengah hari sebagai 1 — bukan 0, yang terbaca "habis hari
