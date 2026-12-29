@@ -21,6 +21,7 @@ const props = defineProps({
     payments: { type: Array, required: true },
     extensions: { type: Array, default: () => [] },
     domain: { type: Object, default: null },
+    invitationDraft: { type: Object, default: null },
     warnings: { type: Array, required: true },
     can: { type: Object, required: true },
 });
@@ -214,6 +215,37 @@ const LINK_TYPES = [
     { key: 'data_intake', label: 'Pengisian Data', hint: 'Dikirim setelah pembayaran diterima.' },
     { key: 'review', label: 'Review', hint: 'Dikirim saat undangan siap ditinjau customer.' },
 ];
+
+/*
+ * Pembuatan undangan. Nilainya diisi dari apa yang pelanggan jawab di
+ * formulir pemesanan, jadi admin tinggal memastikan — bukan mengetik
+ * ulang sesuatu yang sudah pernah dijawab.
+ */
+const buatUndanganOpen = ref(false);
+
+const undanganForm = useForm({
+    event_type_id: props.invitationDraft?.suggested.event_type_id ?? '',
+    theme_id: props.invitationDraft?.suggested.theme_id ?? '',
+    slug: props.invitationDraft?.suggested.slug ?? '',
+    title: '',
+    party_a_nickname: props.invitationDraft?.suggested.party_a_nickname ?? '',
+    party_b_nickname: props.invitationDraft?.suggested.party_b_nickname ?? '',
+});
+
+const pilihanJenisAcara = computed(
+    () => (props.invitationDraft?.event_types ?? []).map((e) => ({ value: e.id, label: e.name })),
+);
+
+const pilihanTema = computed(
+    () => (props.invitationDraft?.themes ?? []).map((t) => ({ value: t.id, label: t.name })),
+);
+
+function buatUndangan() {
+    undanganForm.post(route('admin.orders.invitation.store', props.order.code), {
+        preserveScroll: true,
+        onSuccess: () => { buatUndanganOpen.value = false; },
+    });
+}
 
 const METHODS = [
     { value: 'transfer', label: 'Transfer bank' },
@@ -488,6 +520,27 @@ const METHODS = [
                     >Batalkan Pesanan</UiButton>
                 </UiCard>
 
+                <!--
+                    Tanpa undangan, pesanan mentok: portal pengisian data,
+                    editor, tamu dan penerbitan semuanya bergantung padanya.
+                    Karena itu kartunya berdiri sendiri, bukan satu tombol
+                    lagi di deret Tindakan.
+                -->
+                <UiCard v-if="invitationDraft && can.createInvitation" class="flex flex-col gap-3">
+                    <h2 class="card-title">Belum ada undangan</h2>
+                    <p class="text-sm text-neutral-600">
+                        Portal pengisian data baru bisa dikirim setelah undangannya dibuat.
+                    </p>
+                    <UiAlert
+                        v-if="!invitationDraft.themes.length"
+                        tone="warning"
+                    >Belum ada tema terbit yang dijangkau paket {{ order.package }}. Terbitkan dulu versi temanya.</UiAlert>
+                    <UiButton
+                        v-else
+                        @click="buatUndanganOpen = true"
+                    >Buat Undangan</UiButton>
+                </UiCard>
+
                 <UiCard v-if="order.invitation" class="flex flex-col gap-2">
                     <h2 class="card-title">Undangan</h2>
                     <p class="text-sm text-neutral-600">{{ order.invitation.status }}</p>
@@ -653,6 +706,65 @@ const METHODS = [
             <UiButton variant="ghost" @click="konfirmasiPin = false">Batal</UiButton>
             <UiButton @click="buatPin">Buat PIN baru</UiButton>
         </template>
+    </UiDialog>
+
+    <UiDialog v-model:open="buatUndanganOpen" title="Buat Undangan">
+        <form v-if="invitationDraft" class="flex flex-col gap-4" @submit.prevent="buatUndangan">
+            <p class="text-sm text-neutral-600">
+                Sudah diisi dari jawaban pelanggan di formulir pemesanan. Undangan dibuat
+                sebagai draf — masa aktifnya baru berjalan saat diterbitkan.
+            </p>
+
+            <UiSelect
+                v-model="undanganForm.event_type_id"
+                label="Jenis acara"
+                placeholder="Pilih jenis acara"
+                :options="pilihanJenisAcara"
+                :error="undanganForm.errors.event_type_id"
+            />
+
+            <UiSelect
+                v-model="undanganForm.theme_id"
+                label="Tema"
+                placeholder="Pilih tema"
+                :options="pilihanTema"
+                hint="Hanya tema terbit yang dijangkau paket ini."
+                :error="undanganForm.errors.theme_id"
+            />
+
+            <UiInput
+                v-model="undanganForm.slug"
+                label="Alamat undangan"
+                required
+                hint="Dipakai di tautan yang dibagikan ke tamu, dan tidak mudah diubah setelah dibagikan."
+                :error="undanganForm.errors.slug"
+            />
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <UiInput
+                    v-model="undanganForm.party_a_nickname"
+                    label="Nama panggilan (1)"
+                    :error="undanganForm.errors.party_a_nickname"
+                />
+                <UiInput
+                    v-model="undanganForm.party_b_nickname"
+                    label="Nama panggilan (2)"
+                    :error="undanganForm.errors.party_b_nickname"
+                />
+            </div>
+
+            <UiInput
+                v-model="undanganForm.title"
+                label="Judul (opsional)"
+                hint="Kosongkan untuk disusun dari jenis acara dan nama panggilan."
+                :error="undanganForm.errors.title"
+            />
+
+            <div class="flex justify-end gap-2">
+                <UiButton type="button" variant="ghost" @click="buatUndanganOpen = false">Batal</UiButton>
+                <UiButton type="submit" :disabled="undanganForm.processing">Buat Undangan</UiButton>
+            </div>
+        </form>
     </UiDialog>
 
     <UiDialog v-model:open="paymentOpen" title="Catat Pembayaran">

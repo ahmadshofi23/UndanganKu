@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\ThemeStatus;
 use App\Enums\ThemeTier;
+use App\Enums\VersionStatus;
 use Database\Factories\ThemeFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -101,9 +102,19 @@ class Theme extends Model
      */
     public function publishedVersion(): HasOne
     {
-        return $this->hasOne(ThemeVersion::class)
-            ->published()
-            ->latestOfMany('version');
+        /*
+         * Batasan "terbit" harus masuk ke dalam subquery agregat, bukan
+         * ditempel di query luar. ->published()->latestOfMany('version')
+         * mengambil MAX(version) dari SELURUH versi lalu baru menyaring
+         * statusnya, sehingga tema yang sedang digarap draf v2 kehilangan
+         * versi terbitnya sama sekali: hilang dari daftar tema di editor
+         * undangan, dan tidak bisa dipakai undangan baru — padahal v1-nya
+         * masih terbit dan dipakai tamu.
+         */
+        return $this->hasOne(ThemeVersion::class)->ofMany(
+            ['version' => 'max'],
+            fn (Builder $query) => $query->where('status', VersionStatus::Published),
+        );
     }
 
     /**

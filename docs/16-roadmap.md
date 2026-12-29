@@ -2301,3 +2301,46 @@ dari kode. Sekarang menyebut nama perintahnya.
 Baris ketiga tabel §10, media undangan kedaluwarsa ke penyimpanan dingin
 setelah 180 hari, masih belum ada: belum ada penyimpanan dingin untuk
 dituju. `retention.cold_storage_days` karena itu tetap tidak terbaca.
+
+
+## Jembatan pesanan → undangan — SELESAI (30 Desember 2026)
+
+Ditemukan saat menjalankan alur ujung-ke-ujung di peramban: tidak ada
+satu pun tempat di `app/` yang membuat `Invitation`. Satu-satunya
+pembuatnya `DemoInvitationSeeder`. Pesanan sungguhan bisa masuk,
+dibayar, pindah ke "Menunggu data" — lalu mentok. Kodenya sendiri sudah
+tahu keadaan ini ada dan tidak punya jawabannya:
+
+    abort_if($invitation === null, 404, 'Pesanan ini belum punya undangan.');
+
+Semua yang teruji di hilirnya selama ini hanya berjalan di atas tiga
+undangan demo bawaan seeder. 761 test tidak menangkapnya, karena yang
+hilang adalah kode yang tidak pernah ada.
+
+### Data intake yang hilang
+
+Jenis acara dan nama panggilan mempelai hanya ikut sebagai teks bebas di
+catatan pesanan pertama, padahal `invitations.event_type_id` NOT NULL.
+Jadi pesanan tidak menyimpan hal yang dibutuhkan undangan. Ditambahkan
+`event_type_id`, `party_a_nickname`, `party_b_nickname` ke `orders`,
+nullable — pesanan lama memang tidak pernah menyimpannya dan tidak ada
+sumber jujur untuk mengisinya surut.
+
+### Bug kedua yang ikut ketahuan
+
+`Theme::publishedVersion()` memakai `->published()->latestOfMany('version')`,
+yang mengambil MAX(version) dari SELURUH versi lalu baru menyaring
+statusnya. Akibatnya tema yang sedang digarap draf v2 kehilangan versi
+terbitnya sama sekali: hilang dari daftar tema di editor undangan, dan
+tidak bisa dipakai undangan baru — padahal v1-nya masih terbit dan
+dipakai tamu.
+
+Dua dari tiga tema bawaan terkena. Batasannya sekarang masuk ke dalam
+subquery agregat lewat `ofMany()`. Ada test regresinya: mulai menggarap
+versi berikutnya tidak boleh menarik tema itu dari peredaran.
+
+### Yang sengaja tidak dilakukan
+
+Undangan lahir sebagai **draf** dengan `expires_at` kosong. Masa aktif
+yang dibayar pelanggan mulai berjalan saat tamu bisa membuka, bukan saat
+admin mulai menyusun. Menerbitkan tetap keputusan terpisah.

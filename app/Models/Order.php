@@ -86,6 +86,9 @@ class Order extends Model
         'client_id',
         'package_id',
         'theme_id',
+        'event_type_id',
+        'party_a_nickname',
+        'party_b_nickname',
         'invitation_id',
         'promo_code_id',
         'requested_slug',
@@ -136,6 +139,12 @@ class Order extends Model
     public function theme(): BelongsTo
     {
         return $this->belongsTo(Theme::class);
+    }
+
+    /** @return BelongsTo<EventType, $this> */
+    public function eventType(): BelongsTo
+    {
+        return $this->belongsTo(EventType::class);
     }
 
     /** @return HasMany<OrderReminder, $this> */

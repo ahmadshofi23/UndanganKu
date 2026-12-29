@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\GuestImportController;
 use App\Http\Controllers\Admin\GuestMessageController;
+use App\Http\Controllers\Admin\InvitationCreateController;
 use App\Http\Controllers\Admin\InvitationDataController;
 use App\Http\Controllers\Admin\InvitationDomainController;
 use App\Http\Controllers\Admin\InvitationEditorController;
@@ -281,6 +282,14 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::post('pesanan/{order}/email', [CustomerEmailController::class, 'store'])->name('orders.email');
         Route::post('pesanan/{order}/pin', [CheckinPinController::class, 'store'])->name('orders.pin.store');
         Route::delete('pesanan/{order}/pin', [CheckinPinController::class, 'destroy'])->name('orders.pin.destroy');
+        /*
+         * Jembatan pesanan → undangan. Sebelum ini tidak ada rute mana pun
+         * yang membuat Invitation, jadi pesanan sungguhan mentok di
+         * "Menunggu data" dan portal pelanggan tidak pernah bisa dibuka.
+         */
+        Route::post('pesanan/{order}/undangan', [InvitationCreateController::class, 'store'])
+            ->name('orders.invitation.store');
+
         Route::post('pesanan/{order}/tautan', [MagicLinkController::class, 'store'])->name('orders.links.store');
         Route::delete('pesanan/{order}/tautan/{link}', [MagicLinkController::class, 'destroy'])->name('orders.links.destroy');
 

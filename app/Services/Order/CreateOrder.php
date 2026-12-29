@@ -8,6 +8,7 @@ use App\Enums\ActorType;
 use App\Enums\OrderStatus;
 use App\Events\OrderPlaced;
 use App\Models\Client;
+use App\Models\EventType;
 use App\Models\Order;
 use App\Models\Package;
 use App\Models\PromoCode;
@@ -44,6 +45,18 @@ class CreateOrder
                 'client_id' => $client->id,
                 'package_id' => $package->id,
                 'theme_id' => $theme?->id,
+
+                /*
+                 * Jenis acara dan nama panggilan disimpan terstruktur, bukan
+                 * hanya sebagai teks di catatan: undangan mewajibkan jenis
+                 * acara, dan admin tidak boleh menebaknya ulang.
+                 */
+                'event_type_id' => isset($data['event_type'])
+                    ? EventType::where('key', $data['event_type'])->value('id')
+                    : null,
+                'party_a_nickname' => $data['party_a_nickname'] ?? null,
+                'party_b_nickname' => $data['party_b_nickname'] ?? null,
+
                 'promo_code_id' => $promo?->id,
                 'requested_slug' => $data['requested_slug'] ?? null,
 

@@ -456,6 +456,7 @@ Prefix `/admin`, middleware `auth` + `EnsureActive`.
 | GET | `/admin/pesanan/{order}` | `admin.orders.show` |
 | POST | `/admin/pesanan/{order}/status` | `admin.orders.status` |
 | POST | `/admin/pesanan/{order}/pembayaran` | `admin.orders.payment` |
+| POST | `/admin/pesanan/{order}/undangan` | `admin.orders.invitation.store` |
 | POST | `/admin/pesanan/{order}/tautan` | `admin.orders.links.store` |
 | DELETE | `/admin/pesanan/{order}/tautan/{link}` | `admin.orders.links.destroy` |
 
@@ -526,3 +527,47 @@ storage, assets, build, images, img, css, js, favicon.ico, robots.txt,
 sitemap.xml, well-known, uk, undanganku, blog, kontak, tentang, privasi,
 syarat
 ```
+
+
+## 7. `POST /admin/pesanan/{order}/undangan`
+
+Membuat undangan untuk sebuah pesanan. Sampai 30 Desember 2026 rute ini
+tidak ada sama sekali: satu-satunya pembuat `Invitation` adalah seeder
+demo, sehingga pesanan sungguhan mentok di `waiting_data` dan seluruh
+alur di hilirnya — portal pengisian data, editor, tamu, penerbitan —
+tidak pernah bisa dijalani pelanggan nyata.
+
+Hak akses: admin, sekelas menerbitkan. Membuat undangan memaku alamat
+publik dan versi tema yang akan dilihat tamu.
+
+### Request
+
+| Field | Wajib | Catatan |
+|---|---|---|
+| `event_type_id` | ya | Terisi dari pesanan bila pelanggan sudah memilihnya |
+| `theme_id` | ya | Hanya tema dengan versi terbit, dan yang dijangkau tier paket |
+| `slug` | ya | Huruf kecil, angka, tanda hubung; dibandingkan `lower(slug)` |
+| `title` | tidak | Kosong → disusun dari jenis acara dan nama panggilan |
+| `party_a_nickname` | tidak | Terisi dari pesanan |
+| `party_b_nickname` | tidak | Terisi dari pesanan |
+
+### Yang dibuat
+
+- `Invitation` berstatus `draft`, `is_demo` false, dipaku ke versi tema
+  yang sedang terbit.
+- `expires_at` **kosong**: masa aktif mulai berjalan saat diterbitkan,
+  bukan saat draf dibuat.
+- Baris `invitation_persons` dari nama panggilan — `bride`/`groom` untuk
+  acara berpasangan, satu tokoh utama (`child`, `graduate`, `celebrant`)
+  untuk sisanya. Selain nama panggilan dibiarkan kosong: itu tugas portal.
+- `orders.invitation_id` ditautkan, dan satu `OrderEvent` dicatat.
+
+### Penolakan
+
+Semuanya dikembalikan sebagai galat validasi di field `slug`:
+
+- Alamat sudah dipakai, termasuk oleh undangan yang sudah dihapus —
+  slug-nya masih memegang tempat sampai retensi 30 hari membuangnya.
+- Tema di luar jangkauan tier paket.
+- Tema belum punya versi terbit.
+- Pesanan sudah punya undangan.

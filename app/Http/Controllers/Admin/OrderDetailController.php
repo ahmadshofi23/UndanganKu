@@ -6,11 +6,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\MagicLinkType;
 use App\Enums\OrderStatus;
+use App\Enums\ThemeStatus;
 use App\Http\Controllers\Controller;
+use App\Models\EventType;
+use App\Models\Invitation;
 use App\Models\InvitationLink;
 use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\PaymentRecord;
+use App\Models\Theme;
 use App\Services\Notification\CustomerEmail;
 use App\Services\Notification\CustomerMessages;
 use App\Services\Order\PhoneNormalizer;
@@ -40,6 +44,7 @@ class OrderDetailController extends Controller
             'payments' => $this->payments($order),
             'extensions' => $this->extensions($order),
             'domain' => $this->domain($order),
+            'invitationDraft' => $this->invitationDraft($order),
             'warnings' => $this->warnings($order),
             'can' => [
                 'transition' => request()->user()?->can('transition', $order),
@@ -49,8 +54,55 @@ class OrderDetailController extends Controller
                 'extend' => $order->invitation !== null
                     && (bool) request()->user()?->can('extend', $order->invitation),
                 'cancel' => request()->user()?->can('cancel', $order),
+                'createInvitation' => $order->invitation === null
+                    && (bool) request()->user()?->can('create', Invitation::class),
             ],
         ]);
+    }
+
+    /**
+     * Bekal formulir pembuatan undangan: pilihan yang sah, sudah terisi
+     * dari apa yang pelanggan jawab di formulir pemesanan.
+     *
+     * Hanya tema bertema versi terbit yang ditawarkan — tema draf tidak
+     * bisa dipakukan ke undangan mana pun — dan hanya yang dijangkau
+     * paketnya, karena pelanggan membayar untuk tingkat tertentu.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function invitationDraft(Order $order): ?array
+    {
+        if ($order->invitation !== null) {
+            return null;
+        }
+
+        $themes = Theme::query()
+            ->whereHas('versions', fn ($q) => $q->where('status', ThemeStatus::Published))
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Theme $t): bool => $order->package->allowsTheme($t))
+            ->map(fn (Theme $t): array => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'tier' => $t->tier->value,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'event_types' => EventType::query()->orderBy('id')
+                ->get()
+                ->map(fn (EventType $e): array => ['id' => $e->id, 'name' => $e->name])
+                ->all(),
+            'themes' => $themes,
+            'suggested' => [
+                'event_type_id' => $order->event_type_id,
+                'theme_id' => $order->theme_id,
+                'slug' => $order->requested_slug,
+                'party_a_nickname' => $order->party_a_nickname,
+                'party_b_nickname' => $order->party_b_nickname,
+            ],
+        ];
     }
 
     /** @return array<string, mixed>|null */
