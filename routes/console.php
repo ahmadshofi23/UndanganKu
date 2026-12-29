@@ -26,3 +26,13 @@ Schedule::command('undanganku:cadangkan')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping()
     ->runInBackground();
+
+/*
+ * Retensi dokumen 12 §10. Dijalankan dini hari waktu Jakarta: tamu
+ * paling jarang membuka undangan pada jam itu, dan penghapusan baris
+ * kunjungan menyentuh tabel yang sama dengan pencatatan kunjungan.
+ */
+Schedule::command('undanganku:pangkas')
+    ->dailyAt('03:30')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();

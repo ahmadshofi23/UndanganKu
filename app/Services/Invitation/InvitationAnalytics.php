@@ -56,8 +56,15 @@ class InvitationAnalytics
              */
             'not_opened' => $invited - $opened,
 
-            // view_count dipakai, bukan jumlah baris kunjungan: barisnya
-            // dipangkas setelah 90 hari, penghitungnya tidak.
+            /*
+             * view_count dipakai, bukan jumlah baris kunjungan:
+             * `undanganku:pangkas` membuang baris yang lebih tua dari
+             * retention.visits_days, penghitungnya tidak dikurangi.
+             *
+             * Komentar ini dulu menyatakan pemangkasan itu sudah ada
+             * padahal job-nya belum pernah dibuat — ditulis dari dokumen
+             * 12, bukan dari kode.
+             */
             'views' => $invitation->view_count,
 
             'rsvp_total' => (clone $rsvps)->count(),

@@ -148,9 +148,9 @@ style inline.
 
 | Data | Retensi |
 |---|---|
-| `invitation_visits` | 90 hari, dipangkas job harian |
-| Undangan `expired` | Data tetap; media dipindah ke penyimpanan dingin setelah 180 hari |
-| Undangan dihapus (soft delete) | Dipermanenkan setelah 30 hari oleh job |
+| `invitation_visits` | 90 hari, dipangkas `undanganku:pangkas` tiap 03.30 WIB |
+| Undangan `expired` | Data tetap; media dipindah ke penyimpanan dingin setelah 180 hari — **belum diimplementasikan**, menunggu penyimpanan dingin yang sungguhan |
+| Undangan dihapus (soft delete) | Dipermanenkan setelah 30 hari oleh `undanganku:pangkas`, berikut medianya |
 | Bukti transfer | 2 tahun (keperluan pembukuan) |
 | `order_events` | Permanen |
 | Log aplikasi | 30 hari, tanpa PII |
@@ -170,3 +170,30 @@ Unggahan musik mandiri berisiko melanggar hak cipta. Mitigasi:
 - Unggahan mandiri memunculkan konfirmasi bahwa customer bertanggung jawab atas
   hak pakainya, dicatat di `order_events`.
 - Syarat & ketentuan menyebut ini eksplisit.
+
+
+## 12. Status retensi — 30 Desember 2026
+
+Tabel §10 ditulis saat perencanaan dan selama ini belum berjalan: tidak
+ada job terjadwal sama sekali kecuali pengingat dan cadangan, sehingga
+`invitation_visits` tumbuh selamanya. Catatan siapa membuka undangan
+siapa tersimpan tanpa batas waktu, persis kebalikan dari yang dijanjikan
+halaman ini.
+
+`undanganku:pangkas` sekarang menjalankan dua baris pertama tabel itu,
+terjadwal tiap hari pukul 03.30 WIB — jam tersepi untuk tamu, dan
+penghapusan baris kunjungan menyentuh tabel yang sama dengan pencatatan
+kunjungan.
+
+Dua hal yang sengaja tidak dilakukan perintah itu:
+
+- **`view_count` tidak dikurangi.** Angka itu total sepanjang masa yang
+  ditampilkan ke customer; memangkas riwayat tidak berarti kunjungannya
+  tidak pernah terjadi.
+- **Berkas yang dipakai undangan lain tidak dihapus.** Data demo memakai
+  berkas bersama di bawah `demo/`; menghapusnya karena satu undangan
+  dibuang akan membuat undangan lain kehilangan gambarnya, dan itu tidak
+  bisa dibatalkan.
+
+Baris "penyimpanan dingin 180 hari" masih belum dikerjakan: belum ada
+penyimpanan dingin untuk dituju.

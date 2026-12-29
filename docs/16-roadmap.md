@@ -2259,3 +2259,45 @@ Servernya sendiri belum disentuh: saya tidak punya dan tidak meminta
 akses SSH ke VPS itu. Semua skrip di `ops/` belum pernah dijalankan di
 mesin sungguhan — baru diperiksa sintaksnya. Domain juga belum ada,
 jadi TLS dan domain kustom belum bisa diuji ujung ke ujung.
+
+
+## Retensi data — SELESAI (30 Desember 2026)
+
+Dokumen 12 §10 menjanjikan `invitation_visits` dipangkas job harian
+setelah 90 hari dan undangan terhapus dipermanenkan setelah 30 hari.
+Tidak satu pun pernah dibuat: jadwal hanya berisi pengingat dan
+cadangan, dan config `retention` tidak dibaca siapa pun. Baris kunjungan
+— catatan siapa membuka undangan siapa — tersimpan selamanya.
+
+Ditemukan lewat audit fitur, bukan lewat test. Tidak ada test yang bisa
+menangkapnya: yang hilang adalah kode yang tidak pernah ada.
+
+`undanganku:pangkas` menjalankan keduanya, terjadwal 03.30 WIB.
+Penghapusan kunjungan dipecah per 1.000 baris supaya satu DELETE besar
+tidak mengunci tabel yang juga dipakai pencatatan kunjungan.
+
+Dua penahan yang sengaja dipasang:
+
+- `view_count` tidak ikut dikurangi — itu total sepanjang masa yang
+  dilihat customer, dan memangkas riwayat tidak membatalkan kunjungannya.
+- Berkas yang masih dirujuk undangan lain tidak dihapus. Data demo
+  memakai berkas bersama di bawah `demo/`; tanpa penahan ini, membuang
+  satu undangan akan mengosongkan galeri undangan lain, dan itu tidak
+  bisa dibatalkan.
+
+`orders.invitation_id` memang SET NULL, bukan CASCADE, jadi catatan
+pesanan tetap ada setelah undangannya dipermanenkan — sesuai dokumen 12
+yang menyebut `order_events` permanen.
+
+### Komentar yang keliru ikut diperbaiki
+
+`InvitationAnalytics` menyebut baris kunjungan "dipangkas setelah 90
+hari" sebagai alasan memakai `view_count`. Alasannya benar, tapi
+pemangkasannya belum ada — komentar itu ditulis dari dokumen 12, bukan
+dari kode. Sekarang menyebut nama perintahnya.
+
+### Belum dikerjakan
+
+Baris ketiga tabel §10, media undangan kedaluwarsa ke penyimpanan dingin
+setelah 180 hari, masih belum ada: belum ada penyimpanan dingin untuk
+dituju. `retention.cold_storage_days` karena itu tetap tidak terbaca.
