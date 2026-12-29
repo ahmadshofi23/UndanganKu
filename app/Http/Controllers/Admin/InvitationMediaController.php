@@ -134,7 +134,7 @@ class InvitationMediaController extends Controller
     /** Batas foto datang dari paket yang dibayar pelanggan. */
     private function quotaExceeded(Invitation $invitation, MediaCollection $collection, int $incoming): ?string
     {
-        if ($collection !== MediaCollection::Gallery) {
+        if (! $collection->countsTowardPhotoQuota()) {
             return null;
         }
 
@@ -145,9 +145,10 @@ class InvitationMediaController extends Controller
         }
 
         $current = $invitation->media()->where('collection', $collection)->count();
+        $left = $package->max_photos - $current;
 
         return $current + $incoming > $package->max_photos
-            ? "Paket {$package->name} memuat maksimal {$package->max_photos} foto."
+            ? "Paket {$package->name} memuat maksimal {$package->max_photos} foto galeri. Sisa jatah Anda {$left} foto."
             : null;
     }
 }

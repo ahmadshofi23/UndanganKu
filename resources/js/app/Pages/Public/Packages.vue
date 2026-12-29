@@ -57,7 +57,7 @@ defineProps({
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-neutral-600">Foto</dt>
+                        <dt class="text-neutral-600">Foto galeri</dt>
                         <dd class="tabular font-medium text-neutral-900">Maks. {{ pkg.max_photos }}</dd>
                     </div>
                     <div>

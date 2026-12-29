@@ -2547,3 +2547,41 @@ adalah `countsTowardPhotoQuota()`: dua controller menghitung kuota foto
 dengan `$collection !== MediaCollection::Gallery` yang ditulis tangan,
 bukan dengan metode ini. Dua sumber untuk satu aturan. Menyatukannya
 mengubah perilaku kuota, jadi itu keputusan pemilik, bukan pembersihan.
+
+## Kuota foto: satu aturan, bukan tiga
+
+Pengukuran cakupan menemukan `MediaCollection::countsTowardPhotoQuota()`
+nol pemanggil. Setelah diperiksa, ternyata bukan sekadar metode
+menganggur — tiga sumber mengatakan tiga hal berbeda:
+
+| Sumber | Yang dikatakan |
+|---|---|
+| `countsTowardPhotoQuota()`, tak pernah dipanggil | Sampul **dan** galeri dihitung |
+| Dua controller unggahan, kode yang hidup | Hanya galeri |
+| Halaman harga yang dibaca pembeli | "Maksimal 6 foto", tanpa kata galeri |
+
+Pesan penolakannya pun berbeda: admin menulis "maksimal 6 foto",
+portal menulis "maksimal 6 foto galeri".
+
+Jadi pembeli Basic membaca "Maksimal 6 foto" lalu sebenarnya mendapat
+enam foto galeri **plus** satu sampul — tujuh gambar. Perbedaan yang
+tidak merugikan siapa pun, tapi tetap janji yang tidak akurat, dan enum
+yang bertentangan itu bom waktu: pemanggil pertamanya kelak akan
+menghitung kuota berbeda dari dua controller yang sudah ada.
+
+Keputusan pemiliknya: **galeri saja, kalimatnya yang diperjelas.**
+Pelanggan tidak kehilangan apa pun.
+
+- Enum dikoreksi jadi galeri saja, dengan alasannya tertulis: sampul
+  bagian dari susunan tema, bukan jatah yang bisa dibelanjakan, karena
+  setiap undangan punya tepat satu.
+- Kedua controller berhenti menuliskan `$collection !== Gallery` sendiri
+  dan memanggil enum itu. Satu sumber aturan.
+- Pesan penolakan keduanya kini sama persis, dan keduanya menyebut
+  sisa jatah — sebelumnya hanya portal yang menyebutkannya.
+- Halaman harga: kolom "Foto" jadi "Foto galeri". Detail tema:
+  "Maksimal N foto galeri, di luar sampul".
+
+Perilakunya sendiri tidak berubah sedikit pun — galeri tetap
+satu-satunya yang dihitung. Yang berubah: aturannya sekarang tinggal di
+satu tempat, dan yang dijanjikan sama dengan yang diberikan.

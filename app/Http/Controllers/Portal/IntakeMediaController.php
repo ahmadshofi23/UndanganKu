@@ -139,7 +139,7 @@ class IntakeMediaController extends Controller
 
     private function quotaExceeded(Invitation $invitation, MediaCollection $collection, int $incoming): ?string
     {
-        if ($collection !== MediaCollection::Gallery) {
+        if (! $collection->countsTowardPhotoQuota()) {
             return null;
         }
 

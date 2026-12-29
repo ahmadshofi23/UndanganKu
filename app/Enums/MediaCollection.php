@@ -25,9 +25,21 @@ enum MediaCollection: string
         };
     }
 
-    /** Dihitung terhadap batas max_photos paket. */
+    /**
+     * Dihitung terhadap batas max_photos paket.
+     *
+     * Galeri saja. Sampul tidak ikut: setiap undangan punya tepat satu,
+     * ia bagian dari susunan temanya dan bukan jatah yang bisa dibelanjakan
+     * pelanggan. Menghitungnya membuat paket Basic berarti lima foto
+     * galeri, bukan enam.
+     *
+     * Metode ini sempat menyebut Cover juga, tapi tidak pernah dipanggil:
+     * kedua controller unggahan menuliskan sendiri aturannya dan hanya
+     * menghitung galeri. Dua sumber untuk satu aturan, dan yang tidak
+     * dipakai itulah yang keliru. Sekarang keduanya memanggil ke sini.
+     */
     public function countsTowardPhotoQuota(): bool
     {
-        return in_array($this, [self::Cover, self::Gallery], strict: true);
+        return $this === self::Gallery;
     }
 }

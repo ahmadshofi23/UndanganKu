@@ -64,7 +64,12 @@ function orderUrl(packageSlug = null) {
                     <p class="numeric mt-3 text-[1.75rem]/[1.1] font-semibold text-brand-700">{{ rupiah(pkg.price) }}</p>
                     <ul class="mt-4 flex flex-col gap-1.5 border-t border-neutral-200 pt-4 text-sm text-neutral-600">
                         <li>Aktif <span class="tabular">{{ pkg.duration_days }}</span> hari</li>
-                        <li>Maksimal <span class="tabular">{{ pkg.max_photos }}</span> foto</li>
+                        <!--
+                            "foto" saja membuat pembeli mengira sampul ikut
+                            dihitung. Tidak: jatahnya galeri, dan sampul di
+                            luar itu.
+                        -->
+                        <li>Maksimal <span class="tabular">{{ pkg.max_photos }}</span> foto galeri, di luar sampul</li>
                         <li><span class="tabular">{{ pkg.max_revisions }}</span> kali revisi</li>
                     </ul>
                     <UiButton class="mt-6" block variant="secondary" :href="orderUrl(pkg.slug)">
