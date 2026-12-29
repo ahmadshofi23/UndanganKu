@@ -45,6 +45,28 @@ it('membuat pelanggan, pesanan, dan jejak auditnya', function () {
         ->and($order->events()->count())->toBe(1);
 });
 
+it('memberi klien Inertia perintah pindah halaman, bukan pengalihan XHR', function () {
+    /*
+     * Formulirnya dikirim lewat XHR oleh Inertia, dan XHR tidak bisa
+     * mengikuti pengalihan lintas-origin. Dengan redirect()->away()
+     * peramban hanya diam dan mencatat galat CORS: pesanannya masuk, tapi
+     * pelanggan tidak pernah sampai ke WhatsApp — langkah paling
+     * menentukan di seluruh produk ini buntu.
+     *
+     * Test lama hanya mem-POST tanpa header Inertia, jadi menerima 302 dan
+     * lulus. Itu sebabnya bugnya tidak pernah tertangkap sampai alurnya
+     * dijalankan di peramban sungguhan.
+     */
+    $response = $this->post(route('order.store'), pesanan(), ['X-Inertia' => 'true']);
+
+    $response->assertStatus(409);
+
+    $target = urldecode((string) $response->headers->get('X-Inertia-Location'));
+
+    expect($target)->toStartWith('https://wa.me/')
+        ->and($target)->toContain(Order::firstOrFail()->code);
+});
+
 it('mengarahkan pelanggan ke WhatsApp dengan data pesanannya', function () {
     // Belum ada pembayaran di web: pesan inilah serah-terima ke admin.
     $response = $this->post(route('order.store'), pesanan(['notes' => 'Mohon nuansa hijau']));

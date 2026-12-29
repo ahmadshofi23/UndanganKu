@@ -8,7 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Order\StoreOrderRequest;
 use App\Services\Order\CreateOrder;
 use App\Services\Order\WhatsAppMessage;
-use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 class StoreOrderController extends Controller
 {
@@ -16,19 +17,24 @@ class StoreOrderController extends Controller
         StoreOrderRequest $request,
         CreateOrder $createOrder,
         WhatsAppMessage $whatsapp,
-    ): RedirectResponse {
+    ): Response {
         $order = $createOrder->handle($request->orderData());
+
+        session()->flash('order_code', $order->code);
 
         /*
          * Pelanggan dikirim ke WhatsApp dengan data pesanan sudah terlampir.
          * Belum ada notifikasi otomatis ke admin (dokumen 13, Fase 2.6) —
          * pesan inilah pemberitahuannya untuk sekarang.
          *
-         * away() dipakai karena tujuannya di luar aplikasi; redirect()->to()
-         * akan ditolak sebagai host asing.
+         * Inertia::location(), bukan redirect()->away(): formulirnya dikirim
+         * lewat XHR, dan XHR tidak bisa mengikuti pengalihan lintas-origin.
+         * Dengan away() peramban hanya diam dan mencatat galat CORS —
+         * pesanannya masuk, tapi pelanggan tidak pernah sampai ke WhatsApp.
+         * location() membalas 409 + X-Inertia-Location supaya klien
+         * berpindah halaman sungguhan; untuk permintaan biasa (tanpa JS)
+         * ia tetap mengembalikan 302 seperti semula.
          */
-        return redirect()
-            ->away($whatsapp->linkForOrder($order, $request->input('notes')))
-            ->with('order_code', $order->code);
+        return Inertia::location($whatsapp->linkForOrder($order, $request->input('notes')));
     }
 }
