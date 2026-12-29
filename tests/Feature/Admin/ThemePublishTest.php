@@ -9,6 +9,7 @@ use App\Models\Theme;
 use App\Models\ThemeVersion;
 use App\Models\User;
 use App\Services\Invitation\SectionRegistry;
+use App\Services\Theme\Contrast;
 use App\Services\Theme\PublishValidator;
 use Database\Seeders\SectionVariantSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,7 +69,17 @@ function publish(array $data = ['changelog' => 'Versi pertama.']): TestResponse
 // ------------------------------------------------------------- validator
 
 it('meloloskan konfigurasi yang sah', function (): void {
-    expect(aturan(konfigSah()))->toBe([]);
+    /*
+     * Palet ini menyalin sage-arch yang sungguhan, dan sejak kontras
+     * diukur ke latar halaman yang benar-benar dirender, ia membawa dua
+     * peringatan yang jujur: teks redup 4,35:1 dan teks aksen 1,89:1.
+     * Keduanya peringatan, bukan penghalang — yang diuji di sini adalah
+     * tidak ada yang memblokir publikasi.
+     */
+    $temuan = app(PublishValidator::class)->check(konfigSah());
+
+    expect(collect($temuan)->where('level', 'blocking')->pluck('rule')->all())->toBe([])
+        ->and(app(PublishValidator::class)->passes(konfigSah()))->toBeTrue();
 });
 
 it('menolak schema_version yang tidak dikenal', function (): void {
@@ -151,6 +162,56 @@ it('memblokir kontras teks tombol di bawah ambang', function (): void {
 
     expect($kontras['level'])->toBe('blocking')
         ->and($kontras['message'])->toContain('3,06');
+});
+
+it('mengukur kontras ke latar halaman yang benar-benar dirender', function (): void {
+    /*
+     * Latar halaman bukan token `bg` melainkan turunannya di stylesheet:
+     * color-mix(in srgb, bg 90%, text). Dulu validator mengukur ke `bg`,
+     * jadi hasilnya selalu lebih optimistis daripada halaman sungguhan —
+     * pada palet bawaan sage-arch teks redup 5,21:1 terhadap `bg` tapi
+     * hanya 4,35:1 di tempat ia dipakai, dan audit axe-core menangkapnya
+     * sementara validator meluluskannya.
+     */
+    $kontras = app(Contrast::class);
+    $warna = konfigSah()['tokens']['color'];
+
+    $keBg = $kontras->ratio($warna['muted'], $warna['bg']);
+    $keLatarHalaman = $kontras->ratio(
+        $warna['muted'],
+        $kontras->mix($warna['bg'], $warna['text'], 90),
+    );
+
+    expect($keBg)->toBeGreaterThan(4.5)
+        ->and($keLatarHalaman)->toBeLessThan(4.5);
+
+    // Dan validatorlah yang sekarang memakai angka kedua.
+    $temuan = collect(app(PublishValidator::class)->check(konfigSah()))
+        ->firstWhere('rule', 'contrast_muted_bg');
+
+    expect($temuan)->not->toBeNull()
+        ->and($temuan['level'])->toBe('warning');
+});
+
+it('memperingatkan teks aksen yang tidak terbaca di atas latar halaman', function (): void {
+    // Emas di atas krem: 1,89:1. Accent dipakai sebagai warna teks di
+    // belasan tempat dan dulu tidak pernah diperiksa sama sekali.
+    $temuan = collect(app(PublishValidator::class)->check(konfigSah()))
+        ->firstWhere('rule', 'contrast_accent_bg');
+
+    expect($temuan)->not->toBeNull()
+        ->and($temuan['level'])->toBe('warning')
+        // Peringatan saja: tema bawaan harus tetap bisa dipublikasikan.
+        ->and(app(PublishValidator::class)->passes(konfigSah()))->toBeTrue();
+});
+
+it('mencampur warna seperti color-mix di stylesheet', function (): void {
+    $kontras = app(Contrast::class);
+
+    expect($kontras->mix('#FAF7F2', '#2E2A26', 90))->toBe('#E6E3DE')
+        ->and($kontras->mix('#FFFFFF', '#000000', 50))->toBe('#808080')
+        ->and($kontras->mix('#FFFFFF', '#000000', 100))->toBe('#FFFFFF')
+        ->and($kontras->mix('bukan-hex', '#000000', 50))->toBeNull();
 });
 
 it('hanya memperingatkan kontras teks redup, tidak memblokir', function (): void {

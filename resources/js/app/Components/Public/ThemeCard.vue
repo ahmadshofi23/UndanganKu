@@ -6,9 +6,18 @@ import UiCard from '../Ui/UiCard.vue';
 import UiPhoneFrame from '../Ui/UiPhoneFrame.vue';
 import { TIER_LABEL, TIER_TONE, toneOf } from '../../Lib/tone';
 
-defineProps({
+const props = defineProps({
     theme: { type: Object, required: true },
+    /*
+     * Baku h3 karena kartu ini biasanya duduk di bawah judul section (h2).
+     * Di katalog tema kartunya langsung di bawah h1, jadi h3 di sana
+     * melompati satu tingkat — pembaca layar membacanya seolah ada judul
+     * yang hilang.
+     */
+    titleLevel: { type: Number, default: 3 },
 });
+
+const titleTag = `h${Math.min(Math.max(props.titleLevel, 1), 6)}`;
 </script>
 
 <template>
@@ -21,7 +30,7 @@ defineProps({
 
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-                <h3 class="text-h3">{{ theme.name }}</h3>
+                <component :is="titleTag" class="text-h3">{{ theme.name }}</component>
                 <p class="mt-0.5 text-sm text-neutral-600 capitalize">{{ theme.category }}</p>
             </div>
             <UiBadge :tone="toneOf(TIER_TONE, theme.tier)">{{ TIER_LABEL[theme.tier] ?? theme.tier }}</UiBadge>

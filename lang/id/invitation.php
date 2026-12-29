@@ -55,6 +55,8 @@ return [
         'count' => ':count ucapan',
         'load_more' => 'Muat lebih banyak',
         'empty' => 'Belum ada ucapan. Jadilah yang pertama.',
+        // Nama daerah gulir; dibacakan pembaca layar saat fokus masuk.
+        'region' => 'Daftar ucapan, dapat digulir',
     ],
 
     'gift' => [

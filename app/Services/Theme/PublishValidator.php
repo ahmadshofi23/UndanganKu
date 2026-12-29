@@ -189,9 +189,24 @@ class PublishValidator
             }
         }
 
+        /*
+         * Latar halaman yang sebenarnya dirender bukan token `bg`,
+         * melainkan turunannya di stylesheet:
+         *
+         *   --uk-bg-page: color-mix(in srgb, var(--uk-color-bg) 90%, var(--uk-color-text))
+         *
+         * Dulu aturan "di atas latar halaman" diukur ke `bg`, jadi selalu
+         * sedikit lebih optimistis daripada halaman sungguhan. Pada
+         * sage-arch selisihnya menentukan: teks redup 5,21:1 terhadap `bg`
+         * tapi hanya 4,32:1 di tempat ia benar-benar dipakai, dan audit
+         * axe-core menangkapnya sementara validator ini meluluskannya.
+         */
+        $colors['bg_page'] = $this->contrast->mix($colors['bg'] ?? null, $colors['text'] ?? null, 90)
+            ?? ($colors['bg'] ?? null);
+
         $pasangan = [
             // Aturan 6 & 7 — memblokir.
-            ['text', 'bg', 'blocking', 'contrast_text_bg', 'Teks di atas latar halaman'],
+            ['text', 'bg_page', 'blocking', 'contrast_text_bg', 'Teks di atas latar halaman'],
             ['on_primary', 'primary', 'blocking', 'contrast_on_primary', 'Teks di dalam tombol'],
             /*
              * Tidak disebut dokumen 07 tapi sama-sama teks berukuran normal.
@@ -199,8 +214,16 @@ class PublishValidator
              * aturan memblokir akan mengubah syarat publish tanpa diputuskan
              * siapa pun.
              */
-            ['muted', 'bg', 'warning', 'contrast_muted_bg', 'Teks redup di atas latar halaman'],
+            ['muted', 'bg_page', 'warning', 'contrast_muted_bg', 'Teks redup di atas latar halaman'],
             ['text', 'surface', 'warning', 'contrast_text_surface', 'Teks di atas kartu'],
+            /*
+             * Accent dipakai sebagai warna teks di belasan tempat
+             * (kutipan, sumber ayat, tautan Instagram, tautan footer).
+             * Tidak pernah diperiksa sebelumnya, dan di dua dari tiga tema
+             * bawaan rasionya di bawah 2,5:1. Peringatan, bukan penghalang,
+             * dengan alasan yang sama seperti `muted`.
+             */
+            ['accent', 'bg_page', 'warning', 'contrast_accent_bg', 'Teks aksen di atas latar halaman'],
         ];
 
         foreach ($pasangan as [$depan, $belakang, $level, $rule, $label]) {

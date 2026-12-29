@@ -40,7 +40,7 @@ watch(() => props.src, () => (gagal.value = false));
                         class="size-full object-cover object-top"
                         @error="gagal = true"
                     >
-                    <div v-else class="flex size-full items-center justify-center px-4 text-center text-sm text-neutral-400">
+                    <div v-else class="flex size-full items-center justify-center px-4 text-center text-sm text-neutral-600">
                         {{ title ?? 'Pratinjau belum tersedia' }}
                     </div>
                 </slot>

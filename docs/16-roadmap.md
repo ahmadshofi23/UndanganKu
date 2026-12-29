@@ -2135,3 +2135,88 @@ halaman pertama yang dirender server dan endpointnya sama-sama 25,
 hadiah yang terkirim tinggal `bank`, dan string alamatnya tidak ada di
 mana pun dalam JSON. Modal hadiahnya hanya berisi kartu BCA — tidak ada
 kartu kosong.
+
+
+## Audit aksesibilitas — SELESAI (29 Desember 2026)
+
+Poin 3 definisi selesai ("tidak ada pelanggaran aksesibilitas level
+serious/critical") belum pernah benar-benar dijalankan di fase mana pun.
+Sekarang sudah: `npm run test:a11y` menjalankan axe-core 4.14 atas 13
+halaman lewat Playwright, dan keluar dengan kode 1 bila masih ada
+pelanggaran serious/critical, supaya bisa dipakai sebagai gerbang dan
+bukan sekadar laporan. Tambahkan `--semua` untuk ikut memeriksa halaman
+admin; skripnya masuk sendiri memakai kredensial seeder.
+
+Hasil akhir: **13 halaman bersih di semua tingkat**, bukan hanya
+serious/critical.
+
+### Temuan terpenting: validator kontras mengukur ke warna yang tidak pernah dirender
+
+Latar halaman undangan bukan token `bg`. Stylesheet menurunkannya:
+
+    --uk-bg-page: color-mix(in srgb, var(--uk-color-bg) 90%, var(--uk-color-text));
+
+Validator publish memeriksa "teks di atas latar halaman" terhadap `bg`,
+jadi setiap angkanya sedikit lebih optimistis daripada halaman
+sungguhan. Pada sage-arch selisihnya menentukan: teks redup 5,21:1
+terhadap `bg` — lulus — tapi hanya 4,35:1 di tempat ia benar-benar
+dipakai. Validator meluluskannya selama ini; axe-core menangkapnya dalam
+sekali jalan. Inilah alasan poin 3 ada di definisi selesai.
+
+`Contrast::mix()` sekarang meniru `color-mix(in srgb, ...)` di PHP, dan
+ketiga aturan "latar halaman" diukur ke warna turunan itu. Aturan
+pemblokir tidak berubah perilakunya: `text` tetap 11:1 ke atas di semua
+tema bawaan, jadi tidak ada tema yang mendadak gagal publish.
+
+Ikut ditambahkan: pasangan `accent` terhadap latar halaman, yang tidak
+pernah diperiksa sama sekali padahal accent dipakai sebagai warna teks
+di belasan tempat (kutipan, sumber ayat, tautan Instagram, tautan
+footer). Peringatan, bukan penghalang, dengan alasan yang sama seperti
+`muted`.
+
+**Akibatnya dua dari tiga tema bawaan kini membawa peringatan yang
+jujur**, dan keduanya nyata:
+
+| Tema | muted / latar | accent / latar |
+|---|---|---|
+| sage-arch | 4,35:1 | 1,89:1 |
+| ivory-minimal | 3,82:1 | 1,98:1 |
+| gold-luxe | 5,91:1 | 8,91:1 |
+
+Paletnya sengaja tidak diubah — itu keputusan desain, bukan perbaikan
+teknis. Yang diperbaiki adalah tempat warna itu benar-benar jatuh di
+bawah ambang pada teks yang dirender.
+
+### Yang diperbaiki
+
+| Temuan | Halaman | Perbaikan |
+|---|---|---|
+| `color-contrast` 4,32:1 dan 1,87:1 | Undangan, footer | Kredit footer memakai `--uk-color-text`, bukan muted/accent |
+| `link-in-text-block` | Undangan, footer | Tautan digarisbawahi (WCAG 1.4.1) |
+| `scrollable-region-focusable` | Undangan, ucapan | `tabindex="0"`, `role="region"`, label, dan gaya fokus |
+| `color-contrast` 2,39:1 | Beranda, detail tema | Teks pratinjau `neutral-400` → `neutral-600` |
+| `color-contrast` 2,70:1 | Paket | Fitur tak termasuk `neutral-400` → `neutral-600` |
+| `color-contrast` 3,81:1 | Daftar tema | `opacity-70` dilepas dari angka hitung |
+| `landmark-one-main`, `region` | Undangan, masuk | Isi dibungkus `<main>` |
+| `heading-order` | Daftar tema | `ThemeCard` dapat prop `titleLevel` |
+
+Catatan pada daerah gulir ucapan: tanpa `tabindex` pengguna papan ketik
+tidak bisa menggulirnya sama sekali — isinya terpotong di `max_height`
+dan tidak ada cara mencapai sisanya tanpa tetikus. Atributnya hanya
+dipasang saat daerahnya memang menggulir; kalau `max_height` bernilai
+`none` tidak ada yang tersembunyi dan tab stop tambahan justru
+menghalangi. Diverifikasi sungguhan, bukan hanya lewat axe: fokus masuk
+dengan papan ketik lalu panah bawah menggeser 90px.
+
+`neutral-500` (#8a8073) tidak dipakai sebagai pengganti karena hanya
+3,88:1 di atas putih; `neutral-600` (#6f665b) lulus di putih (5,63) dan
+di krem (4,99).
+
+### Yang belum tercakup
+
+Portal customer dan pemindai check-in belum ikut diaudit: keduanya butuh
+token dan PIN. Begitu pula keadaan-keadaan yang hanya muncul setelah
+interaksi — dialog terbuka, galeri lightbox, formulir RSVP yang sudah
+terisi. Poin 5 dan 6 (perangkat sungguhan dan alur ujung-ke-ujung oleh
+orang yang bukan developer) tetap belum dikerjakan dan tidak digantikan
+oleh audit ini.

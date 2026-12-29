@@ -16,7 +16,7 @@ defineProps({
 </script>
 
 <template>
-    <div class="flex min-h-dvh flex-col items-center justify-center bg-neutral-50 px-5 py-12">
+    <main class="flex min-h-dvh flex-col items-center justify-center bg-neutral-50 px-5 py-12">
         <div class="w-full" :class="width">
             <div class="text-center">
                 <p class="font-display text-h2 text-brand-900">
@@ -35,5 +35,5 @@ defineProps({
                 <slot name="footer" />
             </div>
         </div>
-    </div>
+    </main>
 </template>

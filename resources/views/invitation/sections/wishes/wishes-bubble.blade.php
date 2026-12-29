@@ -7,7 +7,17 @@
         <p class="uk-wishes__count" data-uk-wishes-count>{{ __('invitation.wishes.count', ['count' => $ctx->invitation->wishes_count]) }}</p>
     @endif
 
-    <div class="uk-wishes__scroll" @if (($o['max_height'] ?? 480) !== 'none') style="max-height: {{ (int) ($o['max_height'] ?? 480) }}px" @endif>
+    {{--
+        tabindex dan role hanya saat daerahnya benar-benar menggulir: kalau
+        max_height 'none' tidak ada yang tersembunyi, dan tab stop tambahan
+        justru menghalangi.
+    --}}
+    @php($menggulir = ($o['max_height'] ?? 480) !== 'none')
+    <div class="uk-wishes__scroll"
+         @if ($menggulir)
+             style="max-height: {{ (int) ($o['max_height'] ?? 480) }}px"
+             tabindex="0" role="region" aria-label="{{ __('invitation.wishes.region') }}"
+         @endif>
         <ul class="uk-wishes__list" data-uk-wishes-list>
             @forelse ($ctx->wishes as $wish)
                 <li class="uk-wishes__item" data-id="{{ $wish->id }}">

@@ -76,7 +76,7 @@ defineProps({
                              centang versus strip, plus teks untuk pembaca layar. -->
                         <Check v-if="feature.included" class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
                         <Minus v-else class="mt-0.5 size-4 shrink-0 text-neutral-400" aria-hidden="true" />
-                        <span :class="feature.included ? 'text-neutral-800' : 'text-neutral-400'">
+                        <span :class="feature.included ? 'text-neutral-800' : 'text-neutral-600'">
                             {{ feature.label }}
                         </span>
                         <span class="sr-only">{{ feature.included ? 'termasuk' : 'tidak termasuk' }}</span>

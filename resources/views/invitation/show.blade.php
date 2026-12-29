@@ -82,11 +82,11 @@
     <div class="uk-preview-banner">{{ __('invitation.preview.badge') }} — {{ __('invitation.preview.notice') }}</div>
 @endif
 
-<div class="uk-shell" id="uk-shell">
+<main class="uk-shell" id="uk-shell">
     @foreach ($ctx->sections as $section)
         @include($section->view, ['ctx' => $ctx, 'o' => $section->options, 'section' => $section])
     @endforeach
-</div>
+</main>
 
 @foreach ($ctx->floating as $section)
     @include($section->view, ['ctx' => $ctx, 'o' => $section->options, 'section' => $section])

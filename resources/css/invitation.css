@@ -449,7 +449,13 @@ textarea.uk-input { min-height: 90px; resize: vertical; }
 
 .uk-wishes { text-align: center; }
 .uk-wishes__count { font-size: .8rem; color: var(--uk-color-muted); margin-bottom: 16px; }
+/*
+ * tabindex="0" dipasang di partial-nya: tanpa itu pengguna papan ketik
+ * tidak bisa menggulir daftar ucapan sama sekali — isinya terpotong di
+ * max-height dan tidak ada cara mencapai sisanya tanpa tetikus.
+ */
 .uk-wishes__scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: left; }
+.uk-wishes__scroll:focus-visible { outline: 2px solid var(--uk-color-accent); outline-offset: 2px; }
 .uk-wishes__list { display: grid; gap: 12px; }
 
 .uk-wishes__item {
@@ -588,8 +594,17 @@ body:not(.is-locked) .uk-footer { padding-bottom: calc(72px + env(safe-area-inse
 /* --------------------------------------------------------------- footer */
 
 .uk-footer { padding: 28px 24px; text-align: center; background: var(--uk-bg-page); }
-.uk-footer__credit { font-size: .72rem; color: var(--uk-color-muted); letter-spacing: .04em; }
-.uk-footer__credit a { color: var(--uk-color-accent); text-decoration: none; }
+/*
+ * Memakai --uk-color-text, bukan muted/accent. Footer duduk di atas
+ * --uk-bg-page, yang lebih gelap daripada --uk-color-bg: muted di sana
+ * hanya 4,32:1 dan accent 1,87:1 pada sage-arch. Kesannya tetap tenang
+ * lewat ukuran huruf, bukan lewat kontras rendah.
+ *
+ * Tautannya digarisbawahi karena warna saja tidak cukup membedakannya
+ * dari teks di sekitarnya (WCAG 1.4.1).
+ */
+.uk-footer__credit { font-size: .72rem; color: var(--uk-color-text); letter-spacing: .04em; }
+.uk-footer__credit a { color: var(--uk-color-text); text-decoration: underline; }
 
 /* -------------------------------------------------------------- preview */
 

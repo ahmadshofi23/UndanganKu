@@ -70,7 +70,10 @@ const GROUPS = [
                         @click="apply(group.key, facet.value)"
                     >
                         {{ facet.label }}
-                        <span class="tabular opacity-70">({{ facet.count }})</span>
+                        <!-- Tanpa opacity: tombolnya berganti jadi putih di atas
+                             brand-800 saat terpilih, jadi warna yang diredupkan
+                             akan jatuh di bawah 4,5:1 pada salah satu keadaan. -->
+                        <span class="tabular">({{ facet.count }})</span>
                     </button>
                 </div>
             </div>
@@ -85,7 +88,7 @@ const GROUPS = [
         </div>
 
         <div v-if="themes.length" class="mt-10 grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <ThemeCard v-for="theme in themes" :key="theme.id" :theme="theme" />
+            <ThemeCard v-for="theme in themes" :key="theme.id" :theme="theme" :title-level="2" />
         </div>
 
         <UiEmptyState

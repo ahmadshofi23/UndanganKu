@@ -34,6 +34,52 @@ class Contrast
         return round(($terang + 0.05) / ($gelap + 0.05), 2);
     }
 
+    /**
+     * Padanan `color-mix(in srgb, $a {$persen}%, $b)` dari stylesheet.
+     *
+     * Dibutuhkan karena latar halaman undangan bukan token tema: CSS
+     * menurunkannya dengan --uk-bg-page: color-mix(in srgb,
+     * var(--uk-color-bg) 90%, var(--uk-color-text)). Validator yang
+     * mengukur ke --uk-color-bg mengukur ke warna yang tidak pernah
+     * dirender, dan hasilnya selalu sedikit lebih optimistis daripada
+     * halaman sungguhan.
+     *
+     * Dicampur di ruang sRGB tanpa linearisasi, persis seperti
+     * color-mix(in srgb, ...) yang dipakai stylesheet.
+     */
+    public function mix(?string $a, ?string $b, float $persen): ?string
+    {
+        $ca = $this->channels($a);
+        $cb = $this->channels($b);
+
+        if ($ca === null || $cb === null) {
+            return null;
+        }
+
+        $w = max(0.0, min(1.0, $persen / 100));
+
+        return sprintf(
+            '#%02X%02X%02X',
+            (int) round($ca[0] * $w + $cb[0] * (1 - $w)),
+            (int) round($ca[1] * $w + $cb[1] * (1 - $w)),
+            (int) round($ca[2] * $w + $cb[2] * (1 - $w)),
+        );
+    }
+
+    /** @return array{0: int, 1: int, 2: int}|null */
+    private function channels(?string $hex): ?array
+    {
+        if ($hex === null || preg_match('/^#[0-9A-Fa-f]{6}$/', $hex) !== 1) {
+            return null;
+        }
+
+        return [
+            (int) hexdec(substr($hex, 1, 2)),
+            (int) hexdec(substr($hex, 3, 2)),
+            (int) hexdec(substr($hex, 5, 2)),
+        ];
+    }
+
     public function passes(?string $a, ?string $b, float $ambang = self::AA): bool
     {
         $ratio = $this->ratio($a, $b);
