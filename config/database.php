@@ -97,6 +97,17 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            /*
+             * Kolom waktu memakai timestamptz, jadi Postgres mengembalikannya
+             * dengan offset zona waktu *sesi*. Tanpa baris ini offset itu
+             * diwarisi dari setelan TimeZone server database, yang berbeda
+             * dari satu mesin ke mesin lain (ServBay lokal: Asia/Jakarta,
+             * Ubuntu baru: UTC) — dan seluruh logika jam acara, jendela
+             * check-in, serta pengelompokan kunjungan ikut bergeser diam-diam.
+             * Aplikasi berjalan UTC (config/app.php); sesi database harus
+             * sama. WIB hanya dipakai saat menampilkan.
+             */
+            'timezone' => env('DB_TIMEZONE', 'UTC'),
         ],
 
         'sqlsrv' => [
