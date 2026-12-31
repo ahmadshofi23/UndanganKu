@@ -17,6 +17,7 @@ use App\Models\Rsvp;
 use App\Models\Theme;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Satu undangan demo per tema, dibangun dari EventType::sample_data.
@@ -25,8 +26,33 @@ use Illuminate\Support\Carbon;
  */
 class DemoInvitationSeeder extends Seeder
 {
+    /**
+     * Satu berkas audio dipakai bersama ketiga demo. Berkas ini tidak ikut
+     * di repo — audio tidak bisa dibangkitkan seperti gambar placeholder
+     * (lihat GenerateDemoMediaCommand), dan menitipkan musik berlisensi di
+     * git bukan urusan seeder. Taruh sendiri berkasnya di disk publik.
+     */
+    private const MUSIC_PATH = 'demo/music.mp3';
+
+    /** Disk yang sama dengan baris media demo lain di seeder ini. */
+    private const MUSIC_DISK = 'public';
+
     public function run(): void
     {
+        if (! Storage::disk(self::MUSIC_DISK)->exists(self::MUSIC_PATH)) {
+            /*
+             * Sengaja hanya peringatan: demo tetap sah tanpa musik, dan
+             * section musik dilewati diam-diam oleh ThemeResolver karena
+             * `requires` -> settings.music.media_id tidak terpenuhi.
+             */
+            $this->command?->warn(sprintf(
+                'Musik demo dilewati: %s belum ada di disk "%s". '
+                .'Taruh satu berkas MP3 di sana lalu jalankan seeder ini lagi.',
+                self::MUSIC_PATH,
+                self::MUSIC_DISK,
+            ));
+        }
+
         $themes = Theme::with('publishedVersion')->get();
 
         foreach ($themes as $theme) {
@@ -120,6 +146,8 @@ class DemoInvitationSeeder extends Seeder
                 'processed_at' => null,
             ]);
         }
+
+        $this->seedMusic($invitation);
 
         foreach ($persons as $index => $person) {
             $invitation->persons()->create([
@@ -221,5 +249,46 @@ class DemoInvitationSeeder extends Seeder
         ])->saveQuietly();
 
         unset($cover);
+    }
+
+    /**
+     * Baris media musik + penunjuknya di settings. Keduanya wajib: blade
+     * membaca berkasnya lewat $ctx->music, sedangkan ThemeResolver menilai
+     * kelayakan section dari settings.music.media_id (SectionVariantSeeder).
+     * Mengisi salah satu saja membuat section muncul tanpa suara, atau
+     * berkas ada tapi section tetap tersembunyi.
+     */
+    private function seedMusic(Invitation $invitation): void
+    {
+        $disk = Storage::disk(self::MUSIC_DISK);
+
+        // Tanpa berkas, baris media hanya akan menghasilkan <audio> yang
+        // gagal dimuat — lebih baik section tetap tersembunyi.
+        if (! $disk->exists(self::MUSIC_PATH)) {
+            return;
+        }
+
+        $music = $invitation->media()->create([
+            'type' => MediaType::Audio,
+            'collection' => MediaCollection::Music,
+            'disk' => self::MUSIC_DISK,
+            'path' => self::MUSIC_PATH,
+            'variants' => [],
+            'width' => null,
+            'height' => null,
+            'bytes' => $disk->size(self::MUSIC_PATH),
+            'sort_order' => 0,
+            'processed_at' => null,
+        ]);
+
+        /*
+         * Media demo dihapus dan dibuat ulang tiap kali seeder jalan, jadi
+         * id-nya berubah. Penunjuk di settings harus ditulis ulang setiap
+         * kali, bukan hanya saat belum ada.
+         */
+        $settings = $invitation->settings ?? [];
+        $settings['music'] = ['media_id' => $music->id];
+
+        $invitation->forceFill(['settings' => $settings])->saveQuietly();
     }
 }
