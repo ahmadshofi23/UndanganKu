@@ -12,6 +12,7 @@ use App\Jobs\ProcessInvitationMedia;
 use App\Models\Invitation;
 use App\Models\InvitationMedia;
 use App\Services\Media\Crop;
+use App\Services\Media\MediaDimensions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -26,10 +27,19 @@ class InvitationMediaController extends Controller
         $validated = $request->validate([
             'collection' => ['required', Rule::enum(MediaCollection::class)],
             'files' => ['required', 'array', 'max:20'],
-            'files.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
+            /*
+             * Batas sisi menyusul batas byte: memori saat dekode mengikuti
+             * jumlah piksel, dan berkas 8000x6000 yang hanya 1,9 MB lolos
+             * max:12288 tanpa hambatan. Lihat MediaDimensions.
+             *
+             * Tanpa batas bawah, tidak seperti unggahan customer. Admin
+             * memasang juga berkas yang memang kecil, seperti QRIS.
+             */
+            'files.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:12288', MediaDimensions::ruleMaksSaja()],
         ], [
             'files.*.mimes' => 'Jenis berkas tidak didukung. Gunakan JPG, PNG, atau WebP.',
             'files.*.max' => 'Ukuran berkas melebihi 12 MB. Perkecil dulu, lalu unggah lagi.',
+            'files.*.dimensions' => MediaDimensions::PESAN_MAKS,
         ]);
 
         $collection = MediaCollection::from($validated['collection']);

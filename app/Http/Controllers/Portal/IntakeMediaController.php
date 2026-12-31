@@ -13,6 +13,7 @@ use App\Models\Invitation;
 use App\Models\InvitationLink;
 use App\Models\InvitationMedia;
 use App\Services\Media\Crop;
+use App\Services\Media\MediaDimensions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -31,14 +32,24 @@ class IntakeMediaController extends Controller
                 MediaCollection::Qris->value,
             ])],
             'files' => ['required', 'array', 'max:20'],
-            'files.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:min_width=800'],
+            /*
+             * Batas sisi, bukan hanya batas byte. Memori yang dipakai
+             * ProcessInvitationMedia mengikuti jumlah piksel, bukan ukuran
+             * berkas: foto 8000x6000 hanya 1,9 MB di disk — lolos max:10240
+             * dengan mudah — tapi butuh ~193 MB saat didekode GD, dan itu
+             * di luar jangkauan memory_limit PHP maupun penjaga memori
+             * Horizon karena buffer GD tidak dialokasikan lewat manajer
+             * memori PHP. 6000 piksel masih memuat berkas kamera
+             * full-frame 24 MP yang biasa diserahkan fotografer.
+             */
+            'files.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240', MediaDimensions::rule()],
             // Sejajar dengan files: crop.3 adalah potongan untuk files.3.
             'crop' => ['nullable', 'array'],
             ...Crop::rules('crop.*'),
         ], [
             'files.*.mimes' => 'Gunakan foto JPG, PNG, atau WebP.',
             'files.*.max' => 'Ukuran foto melebihi 10 MB. Perkecil dulu, lalu unggah lagi.',
-            'files.*.dimensions' => 'Foto terlalu kecil. Sisi terpendek minimal 800 piksel agar tidak pecah.',
+            'files.*.dimensions' => MediaDimensions::PESAN,
         ]);
 
         $collection = MediaCollection::from($validated['collection']);
