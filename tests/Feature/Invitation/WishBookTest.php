@@ -8,6 +8,7 @@ use App\Models\Rsvp;
 use App\Models\User;
 use App\Services\Invitation\WishBook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -15,6 +16,11 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->seed();
+
+    // Buku yang dirender tersimpan ke disk; tanpa ini pengujian
+    // meninggalkan PDF di storage/app/private.
+    Storage::fake(WishBook::DISK);
+
     $this->undangan = Invitation::where('slug', 'sage-arch')->firstOrFail();
     $this->pesanan = Order::factory()->create();
     $this->pesanan->client->forceFill(['phone' => '6281234567890'])->save();

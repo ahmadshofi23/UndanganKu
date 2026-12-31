@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Services\Invitation\WishBook;
+
 return [
     /*
     |---------------------------------------------------------------------
@@ -104,6 +106,21 @@ return [
      */
     'og_image_size' => [1200, 630],
     'og_image_quality' => env('OG_IMAGE_QUALITY', 86),
+
+    /*
+     * Di atas berapa ucapan buku ucapan dirender di antrean, bukan di
+     * dalam permintaan. Angka dan alasannya ada di
+     * WishBook::AMBANG_ANTREAN, yang juga jadi nilai bawaannya.
+     *
+     * Bisa diatur karena yang menentukan bukan kodenya melainkan mesinnya:
+     * ambang 150 pas untuk VPS 2 vCPU, tapi di satu inti bersama render
+     * yang sama butuh beberapa kali lebih lama dan ambangnya perlu lebih
+     * rendah.
+     */
+    'wish_book_queue_threshold' => env(
+        'WISH_BOOK_QUEUE_THRESHOLD',
+        WishBook::AMBANG_ANTREAN,
+    ),
 
     /*
      * Peta lokasi. Gambar diambil di server lalu disimpan, TIDAK ditautkan

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Services\Invitation\WishBook;
+use App\Services\Invitation\WishBookDelivery;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,12 +20,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class WishBookDownloadController extends Controller
 {
-    public function __invoke(Order $order, WishBook $book): Response
+    public function __invoke(Order $order, WishBookDelivery $delivery): Response
     {
         $invitation = $order->invitation;
 
         abort_if($invitation === null || $invitation->published_at === null, 404);
 
-        return $book->render($invitation)->download($book->filename($invitation));
+        return $delivery($invitation);
     }
 }
