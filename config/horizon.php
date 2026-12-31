@@ -220,9 +220,32 @@ return [
     ],
 
     'environments' => [
+        /*
+         * Tiga, bukan sepuluh.
+         *
+         * Batasnya memori, bukan CPU. Satu worker memegang ~50 MB hanya
+         * untuk memuat Laravel, dan ProcessInvitationMedia menambahkan
+         * sebesar gambar yang didekode: 12 MP butuh ~65 MB, dan 24 MP
+         * — berkas kamera full-frame yang lazim diserahkan fotografer,
+         * dan yang masih diizinkan MediaDimensions — butuh ~114 MB.
+         * Sepuluh worker yang kebetulan sama-sama memegang foto besar
+         * meminta sekitar 1,6 GB, sebelum Postgres, Redis dan PHP-FPM
+         * mendapat bagiannya.
+         *
+         * Yang membuat angka itu berbahaya: buffer piksel libgd
+         * dialokasikan di luar manajer memori Zend, jadi `memory` => 128
+         * di bawah tidak pernah melihatnya dan tidak akan pernah
+         * menghentikan worker yang membengkak. Yang menghentikannya
+         * adalah OOM killer kernel, dan ia tidak memilih korban dengan
+         * sopan — Postgres sama mungkinnya ikut mati.
+         *
+         * Tiga worker muat dengan nyaman di VPS 4 GB. Kalau nanti
+         * servernya dinaikkan, naikkan angka ini bersamaan, bukan
+         * sendiri-sendiri.
+         */
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                'maxProcesses' => 3,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
