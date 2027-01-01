@@ -69,10 +69,46 @@ if ! command -v caddy >/dev/null; then
 	apt-get install -y -qq caddy
 fi
 
+info "Swap"
+# VPS 4 GB tanpa swap tidak punya apa pun di antara "memori menipis" dan
+# "OOM killer memilih korban", dan korbannya tidak selalu yang bersalah —
+# Postgres sama mungkinnya dimatikan daripada worker yang membengkak.
+# Swap tidak membuat sistem cepat; ia membuat lonjakan sesaat berakhir
+# dengan lambat, bukan dengan proses yang hilang.
+if ! swapon --show --noheadings | grep -q .; then
+	fallocate -l 2G /swapfile
+	chmod 600 /swapfile
+	mkswap /swapfile >/dev/null
+	swapon /swapfile
+	grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+	# Pakai swap hanya saat benar-benar mendesak, bukan sebagai kebiasaan.
+	sysctl -qw vm.swappiness=10
+	grep -q '^vm.swappiness' /etc/sysctl.conf || echo 'vm.swappiness=10' >> /etc/sysctl.conf
+fi
+
 info "Pengguna dan direktori"
 id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --shell /bin/bash --home "$APP_DIR" "$APP_USER"
-mkdir -p "$APP_DIR"/{releases,shared/storage,shared/cadangan}
+mkdir -p "$APP_DIR"/{releases,shared/cadangan}
+
+# Kerangka storage, bukan sekadar direktori kosongnya.
+#
+# deploy.sh membuang storage milik rilis lalu menautkannya ke sini, jadi
+# yang ada di sini persis yang dilihat Laravel. `mkdir -p shared/storage`
+# saja membuat deploy pertama mati di `php artisan view:cache`, karena
+# framework/views tidak ada dan Laravel tidak membuatnya sendiri.
+#
+# app/private memuat buku ucapan PDF (WishBook::DISK): isinya nama dan
+# ucapan para tamu, jadi ia sengaja di luar app/public yang disajikan
+# langsung Caddy.
+mkdir -p "$APP_DIR"/shared/storage/{app/{private,public},framework/{cache/data,sessions,testing,views},logs}
+
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
+# Izin dibiarkan pada bawaan (u=rwx,go=rx), tidak diperketat. Caddy
+# menyajikan app/public langsung lewat symlink public/storage yang dibuat
+# `artisan storage:link`, jadi menutup akses go= di sini akan membuat
+# setiap foto undangan menjadi 403. app/private tetap tidak terjangkau
+# HTTP karena root web adalah current/public, dan hanya app/public yang
+# ditautkan ke sana.
 mkdir -p /var/log/caddy && chown caddy:caddy /var/log/caddy
 
 info "PHP-FPM"
@@ -87,10 +123,28 @@ listen = /run/php/php${PHP_V}-fpm.sock
 listen.owner = caddy
 listen.group = caddy
 pm = dynamic
-pm.max_children = 20
-pm.start_servers = 4
+; 8, bukan 20. Angkanya dibatasi memori, bukan CPU: 20 anak dikali
+; memory_limit 256M di bawah adalah 5 GB pada kasus terburuk, di server
+; 4 GB yang juga menjalankan Postgres, Redis, dan empat worker Horizon.
+; Di dua inti, 20 proses PHP juga tidak melayani lebih banyak orang
+; daripada 8 — mereka hanya saling berebut inti yang sama dan membuat
+; setiap permintaan lebih lambat.
+;
+;   php-fpm   8 x ~80 MB  = 640 MB   (khas; batas kerasnya 256M/anak)
+;   horizon   4 worker    = 365 MB   (lihat config/horizon.php)
+;   postgres               ~300 MB
+;   redis                  ~100 MB
+;   sistem                 ~200 MB
+;                          --------
+;                          ~1,6 GB dari 4 GB
+;
+; Sisanya sengaja: page cache Postgres hidup di situ, dan lonjakan hari
+; H butuh ruang. Kalau servernya dinaikkan, naikkan ini bersama
+; maxProcesses di config/horizon.php, bukan sendiri-sendiri.
+pm.max_children = 8
+pm.start_servers = 3
 pm.min_spare_servers = 2
-pm.max_spare_servers = 8
+pm.max_spare_servers = 5
 ; Hari H undangan dibuka serentak; biarkan proses didaur ulang.
 pm.max_requests = 500
 php_admin_value[upload_max_filesize] = 12M
