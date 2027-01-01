@@ -58,6 +58,25 @@ class Package extends Model
     /** @use HasFactory<PackageFactory> */
     use HasFactory;
 
+    /**
+     * Fitur yang boleh ada di jsonb `features`.
+     *
+     * Satu-satunya daftar resminya. Kuncinya dibaca oleh hasFeature() dan
+     * diterjemahkan lewat `lang/id/package.php`; kunci di luar daftar ini
+     * tidak pernah mengunci apa pun, tapi tetap akan tampil di halaman harga
+     * — jadi admin tidak boleh bisa mengarangnya lewat form.
+     *
+     * @var list<string>
+     */
+    public const FEATURE_KEYS = [
+        'qr_checkin',
+        'custom_music',
+        'video',
+        'custom_domain',
+        'remove_watermark',
+        'guest_tracking',
+    ];
+
     protected $fillable = [
         'name',
         'slug',

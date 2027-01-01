@@ -23,6 +23,8 @@ use App\Http\Controllers\Admin\OrderBoardController;
 use App\Http\Controllers\Admin\OrderDetailController;
 use App\Http\Controllers\Admin\OrderNotesController;
 use App\Http\Controllers\Admin\OrderStatusController;
+use App\Http\Controllers\Admin\PackageListController;
+use App\Http\Controllers\Admin\PackageSettingsController;
 use App\Http\Controllers\Admin\PaymentRecordController;
 use App\Http\Controllers\Admin\ThemeBuilderController;
 use App\Http\Controllers\Admin\ThemeController;
@@ -261,6 +263,16 @@ Route::middleware(['auth', 'active', '2fa'])
         Route::post('tema/{theme}/versi/{version}/terbitkan', [ThemePublishController::class, 'store'])
             ->whereNumber('version')
             ->name('themes.publish');
+
+        /*
+         * Paket & tier (dokumen 09 §10). Di sinilah tier yang dipilih saat
+         * membuat tema mendapat artinya: paket tier X membuka tema tier <= X.
+         * Tidak ada route hapus — paket lama dinonaktifkan, karena pesanan
+         * menunjuk ke sini.
+         */
+        Route::get('paket', PackageListController::class)->name('packages.index');
+        Route::post('paket', [PackageSettingsController::class, 'store'])->name('packages.store');
+        Route::put('paket/{package}', [PackageSettingsController::class, 'update'])->name('packages.update');
 
         Route::get('pesanan', OrderBoardController::class)->name('orders.index');
         Route::get('pesanan/{order}', OrderDetailController::class)->name('orders.show');

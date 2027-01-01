@@ -9,6 +9,7 @@ import {
     Palette,
     ShieldCheck,
     ShoppingBag,
+    Tags,
     X,
 } from 'lucide-vue-next';
 import UiToast from '../Components/Ui/UiToast.vue';
@@ -36,6 +37,7 @@ const NAV = [
     { label: 'Ringkasan', route: 'admin.dashboard', icon: LayoutDashboard, exact: true },
     { label: 'Pesanan', route: 'admin.orders.index', icon: ShoppingBag, match: 'admin.orders.*' },
     { label: 'Tema', route: 'admin.themes.index', icon: Palette, match: 'admin.themes.*' },
+    { label: 'Paket', route: 'admin.packages.index', icon: Tags, match: 'admin.packages.*' },
 ];
 
 const user = computed(() => page.props.auth?.user ?? null);
