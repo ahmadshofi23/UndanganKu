@@ -16,7 +16,7 @@ class PackageListController extends Controller
     {
         $packages = Package::query()
             // Paket nonaktif IKUT tampil, tidak seperti tema pensiun di
-            // dokumen 09 §9: paket nonaktif hanya hilang dari etalase, dan
+            // dokumen 09 §8: paket nonaktif hanya hilang dari etalase, dan
             // satu-satunya cara mengaktifkannya lagi adalah dari halaman ini.
             // Menyembunyikannya berarti menguburnya untuk selamanya.
             ->withCount('orders')

@@ -430,6 +430,9 @@ kosong), jadi sub-fase ini termasuk scaffold-nya.
 Menutup item 1.18–1.21. Di luar cakupan sesuai dokumen 09 §7–12: moderasi
 ucapan, admin tema, admin paket/promo, laporan, manajemen user.
 
+Dari daftar itu, `/admin/paket` → **selesai** (2 Januari 2027), lihat bagian
+di bawah. `/admin/promo` masih belum ada.
+
 **Auth (1.18)**
 
 - `/masuk` dan `/keluar`; tidak ada pendaftaran mandiri, akun dibuat lewat
@@ -2653,3 +2656,70 @@ digelapkan — terang di atas gelap. Menggelapkannya justru merusak.
 Aksen di sampul juga tidak terbantu: ia duduk di atas foto pelanggan
 yang berbeda-beda, bukan latar tema, jadi tidak bisa diandalkan dengan
 nilai mana pun. Itu persoalan desain tersendiri.
+
+
+## Halaman paket: tier yang tidak pernah bisa disetel
+
+Ditemukan dari pertanyaan yang kedengarannya sepele: saat membuat tema baru
+ada pilihan tier, tapi tidak ada pengaturan tiernya di mana pun.
+
+Dropdown "Tier" di form tema baru memang berfungsi — daftarnya datang dari
+enum `ThemeTier`, divalidasi dengan `Rule::enum`, tersimpan di `themes.tier`.
+Yang tidak ada adalah sisi satunya. Arti sebuah tier tinggal di
+`packages.theme_tier`: paket tier X membuka tema tier <= X, lewat
+`Package::allowsTheme` dan `ThemeTier::allows`. Dan satu-satunya yang pernah
+mengisi kolom itu adalah `PackageSeeder`.
+
+Jadi adminnya memilih tier untuk temanya, lalu tidak menemukan tempat mana
+pun untuk mengatur tier itu membuka apa. Bukan kerusakan: dokumen 09 §10
+sudah merancang `/admin/paket`, dokumen ini menaruhnya di luar cakupan Fase
+1E, dan ia tidak pernah kembali.
+
+### Yang dibangun
+
+`PackageListController` (daftar) dan `PackageSettingsController`
+(`store`/`update`), halaman `Admin/Packages/Index`, tautan di sidebar admin,
+dan `PackageAdminTest` berisi 14 test. Dinamai `PackageSettingsController`
+karena `Public\PackageController` sudah ada dan `routes/web.php` mengimpor
+keduanya; repo ini tidak memakai alias `use ... as`.
+
+Dropdown tier di halaman ini berbunyi "Premium (Basic, Premium)". Tanpa
+kurungnya, "Premium" hanyalah sebuah kata — tidak ada di layar yang memberi
+tahu bahwa paket Premium juga memuat tema Basic, dan aturan itu selebihnya
+hanya hidup di `ThemeTier::allows`.
+
+Penyuntingan lewat dialog, bukan form inline seperti bunyi dokumen 09 §10
+(dokumennya sudah disesuaikan). Sebelas kolom yang bisa disunting, enam di
+antaranya centang fitur; dijejalkan ke dalam sel tabel, tidak ada satu pun
+yang masih terbaca di ponsel.
+
+### Yang sengaja tidak bisa dilakukan dari sana
+
+- **Menghapus paket.** `orders.package_id` menunjuk ke sini dan laporan
+  pendapatan per paket membacanya, jadi paket yang tidak dijual lagi
+  dinonaktifkan. Karena itu pula paket nonaktif tetap tampil di daftar,
+  tidak seperti tema pensiun di §8: kalau ia ikut disembunyikan, tidak ada
+  lagi cara mengaktifkannya tanpa menyentuh kode.
+- **Mengganti slug.** Dipakai di `/paket` dan di form pesanan, jadi nama
+  boleh berubah tapi slugnya tetap — mengubahnya mematikan setiap tautan
+  paket yang sudah pernah dibagikan.
+
+Harga boleh diubah karena `orders.amount` menyimpan harga saat pemesanan dan
+tidak pernah dibaca ulang lewat relasi. Sifat itu tidak kelihatan dari
+halaman ini, jadi ada test yang menahannya.
+
+### Kunci fitur yang tidak punya daftar resmi
+
+Temuan sampingan. Enam kunci di jsonb `features` hanya hidup di
+`PackageSeeder` dan `lang/id/package.php`; tidak ada satu pun daftar yang
+bisa dirujuk. Kunci asing tidak pernah mengunci apa pun — `hasFeature` akan
+selalu `false` — tapi `Public\PackageController::features()` tetap
+menampilkannya di halaman harga, jadi satu salah ketik di form akan menjual
+fitur yang tidak ada. Sekarang daftarnya ada di `Package::FEATURE_KEYS`, dan
+jsonb yang masuk disusun ulang dari daftar itu, bukan dari apa pun yang
+dikirim form.
+
+Urutan kunci di dalam jsonb tidak dijanjikan: Postgres menyimpannya menurut
+urutannya sendiri (panjang dulu, baru abjad). Urutan tampil di layar datang
+dari `FEATURE_KEYS`, dan testnya membandingkan himpunan, bukan urutan —
+versi pertamanya membandingkan urutan dan jatuh.

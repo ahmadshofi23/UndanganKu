@@ -183,8 +183,28 @@ changelog) · Bandingkan dengan Versi Terbit.
 
 ## 10. `/admin/paket` · `/admin/promo`
 
-Tabel sederhana dengan form inline. Mengubah harga paket **tidak** mengubah
-pesanan yang sudah ada — `orders.amount` menyimpan harga saat pemesanan.
+Tabel paket dengan **dialog sunting**, bukan form inline di dalam sel: satu
+paket punya sebelas kolom yang bisa disunting, enam di antaranya centang
+fitur, dan dijejalkan ke dalam baris tabel tidak ada satu pun yang masih
+terbaca di ponsel. Di bawah tabelnya, matriks fitur per paket.
+
+`theme_tier` diatur di sini, dan di sinilah tier yang dipilih saat membuat
+tema (§8) mendapat artinya: paket tier X membuka tema tier <= X. Dropdown
+tiernya menyebutkan isinya — "Premium (Basic, Premium)" — karena aturan itu
+selain di situ hanya hidup di `ThemeTier::allows`.
+
+Mengubah harga paket **tidak** mengubah pesanan yang sudah ada —
+`orders.amount` menyimpan harga saat pemesanan.
+
+Paket **tidak pernah dihapus**, hanya dinonaktifkan: `orders.package_id`
+menunjuk ke sini dan laporan §11 membacanya. Karena itu paket nonaktif tetap
+tampil di daftar, tidak seperti tema pensiun di §8 — kalau ia ikut
+disembunyikan, tidak ada lagi cara mengaktifkannya tanpa menyentuh kode.
+Slugnya juga tetap meski namanya berubah; ia dipakai di `/paket` dan di form
+pesanan.
+
+`/admin/promo` belum ada. Tabel `promo_codes` sudah terpakai saat memesan,
+tapi isinya hanya bisa diubah langsung di basis data — tidak ada seedernya.
 
 ## 11. `/admin/laporan`
 
