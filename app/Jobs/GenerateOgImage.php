@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\Antrean;
 use App\Enums\MediaCollection;
 use App\Models\Invitation;
 use App\Services\Media\OgImageRenderer;
@@ -31,7 +32,10 @@ class GenerateOgImage implements ShouldBeUnique, ShouldQueue
 
     public function __construct(
         public readonly int $invitationId,
-    ) {}
+    ) {
+        // Menggambar kartu 1200x630 di atas sampul yang didekode penuh. Lihat App\Enums\Antrean.
+        $this->onQueue(Antrean::Media->value);
+    }
 
     public function uniqueId(): string
     {

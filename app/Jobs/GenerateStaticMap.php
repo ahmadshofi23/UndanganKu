@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\Antrean;
 use App\Models\InvitationEvent;
 use App\Services\Map\StaticMapFetcher;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -31,7 +32,10 @@ class GenerateStaticMap implements ShouldBeUnique, ShouldQueue
     public function __construct(
         public readonly int $eventId,
         public readonly bool $force = false,
-    ) {}
+    ) {
+        // Mengambil lalu memproses ulang gambar peta. Lihat App\Enums\Antrean.
+        $this->onQueue(Antrean::Media->value);
+    }
 
     public function uniqueId(): string
     {

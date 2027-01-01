@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\Antrean;
 use App\Enums\MediaCollection;
 use App\Models\InvitationMedia;
 use App\Services\Media\ImageProcessor;
@@ -42,7 +43,10 @@ class ProcessInvitationMedia implements ShouldBeUniqueUntilProcessing, ShouldQue
     public function __construct(
         public readonly int $mediaId,
         public readonly bool $force = false,
-    ) {}
+    ) {
+        // Dekode gambar: berat memori, sengaja satu per satu. Lihat App\Enums\Antrean.
+        $this->onQueue(Antrean::Media->value);
+    }
 
     public function uniqueId(): string
     {

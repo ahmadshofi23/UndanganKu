@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\Antrean;
 use App\Enums\GuestImportStatus;
 use App\Models\GuestImport;
 use App\Services\Guest\GuestImporter;
@@ -28,7 +29,10 @@ class ImportGuests implements ShouldQueue
 
     public function __construct(
         public readonly int $importId,
-    ) {}
+    ) {
+        // Borongan dan lama; tidak boleh menahan notifikasi. Lihat App\Enums\Antrean.
+        $this->onQueue(Antrean::Berkas->value);
+    }
 
     public function handle(GuestImporter $importer): void
     {

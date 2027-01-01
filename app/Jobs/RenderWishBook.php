@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\Antrean;
 use App\Models\Invitation;
 use App\Services\Invitation\WishBook;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
@@ -45,7 +46,10 @@ class RenderWishBook implements ShouldBeUniqueUntilProcessing, ShouldQueue
     public function __construct(
         public readonly int $invitationId,
         public readonly string $fingerprint,
-    ) {}
+    ) {
+        // Render dompdf bisa semenit lebih untuk buku besar. Lihat App\Enums\Antrean.
+        $this->onQueue(Antrean::Berkas->value);
+    }
 
     /** Satu isi buku, satu job — bukan satu undangan, satu job. */
     public function uniqueId(): string

@@ -82,14 +82,49 @@ peringatan "Ada 3 acara dalam 48 jam ke depan" di halaman rilis.
 
 ## 6. Queue
 
-| Queue | Isi | Worker |
-|---|---|---|
-| `default` | Notifikasi, pencatatan kunjungan | 2 |
-| `media` | Varian gambar, og:image | 1 (CPU-bound) |
-| `import` | Impor tamu | 1 |
+| Queue | Isi | Worker | Timeout |
+|---|---|---|---|
+| `default` | Notifikasi pesanan, surel pelanggan, pencatatan kunjungan | 2 | 60 s |
+| `media` | Varian gambar, og:image, peta statis | 1 | 180 s |
+| `berkas` | Impor tamu, render buku ucapan PDF | 1 | 960 s |
 
-Supervisor menjaga worker. Horizon dipasang di Fase 2 untuk pemantauan.
-Job gagal masuk `failed_jobs` dan memicu notifikasi admin.
+Nama antreannya hidup di `App\Enums\Antrean`, bukan sebagai string di
+dua tempat. Alasannya bukan kerapian: kalau ejaan di job dan di
+`config/horizon.php` berbeda satu huruf, job masuk Redis dan tidak
+pernah diambil siapa pun — tanpa galat, tanpa entri di `failed_jobs`,
+hanya foto yang selamanya tidak punya varian.
+
+Pemisahan ini soal kepala antrean dan soal memori sekaligus.
+
+Kepala antrean: satu impor 500 tamu atau satu PDF 2000 ucapan yang
+sedang dikerjakan akan menahan setiap notifikasi di belakangnya sampai
+selesai. Itulah sebabnya pekerjaan borongan punya antreannya sendiri.
+
+Memori: dekode foto 24 MP butuh ~114 MB di luar manajer memori PHP, dan
+`memory` milik Horizon tidak bisa melihatnya karena buffer piksel libgd
+tidak dialokasikan lewat manajer memori Zend. Yang menahan puncaknya
+adalah batas sisi di `MediaDimensions` pada sisi unggahan, ditambah
+`maxProcesses => 1` pada supervisor `media` di sini. Satu kolam berisi
+empat worker tidak aman dengan cara yang sama: keempatnya bisa
+kebetulan sama-sama memegang foto besar.
+
+Anggaran memori keseluruhan, dipasangkan dengan `pm.max_children` di
+`ops/provision.sh`:
+
+| Antrean | Worker | Puncak per worker | Total |
+|---|---|---|---|
+| `default` | 2 | ~55 MB | 110 MB |
+| `media` | 1 | ~165 MB | 165 MB |
+| `berkas` | 1 | ~90 MB | 90 MB |
+| | | | **~365 MB** |
+
+Worker harus lebih sabar daripada job terlama yang dilayaninya; kalau
+tidak, batas waktu yang dinyatakan job itu tidak pernah berlaku.
+`RenderWishBook` menyatakan 900 s dan `ImportGuests` 600 s, jadi
+supervisor `berkas` diberi 960 s.
+
+Horizon menjaga worker dan dipasang di Fase 2 untuk pemantauan. Job
+gagal masuk `failed_jobs` dan memicu notifikasi admin.
 
 ## 7. Backup
 

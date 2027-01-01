@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Antrean;
 use Illuminate\Support\Str;
 
 return [
@@ -203,10 +204,35 @@ return [
     |
     */
 
+    /*
+     * Tiga supervisor, bukan satu.
+     *
+     * Satu antrean berarti satu kepala antrean: impor 500 tamu atau PDF
+     * 2000 ucapan yang sedang dikerjakan menahan setiap notifikasi di
+     * belakangnya sampai selesai. Nama antreannya ada di App\Enums\Antrean
+     * supaya ejaan di sini dan di job tidak bisa berbeda — kalau berbeda,
+     * job masuk Redis dan tidak pernah diambil siapa pun, tanpa galat.
+     *
+     * Anggaran memorinya dihitung, bukan ditebak. Satu worker memegang
+     * ~50 MB hanya untuk memuat Laravel; yang menambah di atas itu hanya
+     * pekerjaan gambar, yang butuh ~114 MB untuk foto 24 MP — batas atas
+     * yang ditegakkan MediaDimensions. Karena hanya supervisor `media`
+     * yang menjalankannya dan prosesnya satu, puncaknya terkunci di
+     * sekitar 165 MB betapa pun banyaknya foto diunggah serentak:
+     *
+     *   umum    2 x  ~55 MB  = 110 MB
+     *   media   1 x ~165 MB  = 165 MB
+     *   berkas  1 x  ~90 MB  =  90 MB   (dompdf, bukan gambar)
+     *                          -------
+     *                          ~365 MB
+     *
+     * Inilah alasan pemisahan ini lebih aman daripada satu kolam berisi
+     * tiga worker: di satu kolam, ketiganya bisa sama-sama memegang foto.
+     */
     'defaults' => [
-        'supervisor-1' => [
+        'umum' => [
             'connection' => 'redis',
-            'queue' => ['default'],
+            'queue' => [Antrean::Umum->value],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,
@@ -217,44 +243,82 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+
+        'media' => [
+            'connection' => 'redis',
+            'queue' => [Antrean::Media->value],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            /*
+             * 128 seperti yang lain, dan memang tidak akan pernah
+             * menyala untuk pekerjaan gambar: buffer piksel libgd
+             * dialokasikan di luar manajer memori Zend, jadi
+             * memory_get_usage() yang dibaca Horizon tidak melihatnya.
+             * Yang benar-benar menahan puncaknya adalah MediaDimensions
+             * di sisi unggahan dan maxProcesses 1 di sini.
+             */
+            'memory' => 128,
+            'tries' => 1,
+            // ProcessInvitationMedia menyatakan timeout 120; worker yang
+            // lebih pendek akan memotongnya di tengah jalan.
+            'timeout' => 180,
+            'nice' => 0,
+        ],
+
+        'berkas' => [
+            'connection' => 'redis',
+            'queue' => [Antrean::Berkas->value],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 192,
+            'tries' => 1,
+            /*
+             * Paling longgar: RenderWishBook menyatakan timeout 900 untuk
+             * buku 2000 ucapan (terukur 101 detik di mesin pengembangan,
+             * beberapa kali itu di vCPU bersama), dan ImportGuests 600.
+             * Worker harus lebih sabar daripada job terlama yang
+             * dilayaninya, kalau tidak batas waktu job itu tidak pernah
+             * berlaku.
+             */
+            'timeout' => 960,
+            'nice' => 10,
+        ],
     ],
 
     'environments' => [
         /*
-         * Tiga, bukan sepuluh.
+         * Empat worker seluruhnya, bukan sepuluh di satu kolam.
          *
-         * Batasnya memori, bukan CPU. Satu worker memegang ~50 MB hanya
-         * untuk memuat Laravel, dan ProcessInvitationMedia menambahkan
-         * sebesar gambar yang didekode: 12 MP butuh ~65 MB, dan 24 MP
-         * — berkas kamera full-frame yang lazim diserahkan fotografer,
-         * dan yang masih diizinkan MediaDimensions — butuh ~114 MB.
-         * Sepuluh worker yang kebetulan sama-sama memegang foto besar
-         * meminta sekitar 1,6 GB, sebelum Postgres, Redis dan PHP-FPM
-         * mendapat bagiannya.
+         * `umum` mendapat dua karena isinya pendek dan orang menunggu
+         * hasilnya; `media` dan `berkas` masing-masing satu karena
+         * keduanya berat dan menjalankannya berbarengan tidak
+         * mempercepat apa pun di mesin dua inti — hanya memperbesar
+         * puncak memori dan membuat keduanya sama-sama lambat.
          *
-         * Yang membuat angka itu berbahaya: buffer piksel libgd
-         * dialokasikan di luar manajer memori Zend, jadi `memory` => 128
-         * di bawah tidak pernah melihatnya dan tidak akan pernah
-         * menghentikan worker yang membengkak. Yang menghentikannya
-         * adalah OOM killer kernel, dan ia tidak memilih korban dengan
-         * sopan — Postgres sama mungkinnya ikut mati.
-         *
-         * Tiga worker muat dengan nyaman di VPS 4 GB. Kalau nanti
-         * servernya dinaikkan, naikkan angka ini bersamaan, bukan
-         * sendiri-sendiri.
+         * Angka ini berpasangan dengan pm.max_children di
+         * ops/provision.sh dan dengan RAM servernya. Kalau servernya
+         * dinaikkan, naikkan keduanya bersamaan, bukan sendiri-sendiri.
          */
         'production' => [
-            'supervisor-1' => [
-                'maxProcesses' => 3,
+            'umum' => [
+                'maxProcesses' => 2,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            'media' => ['maxProcesses' => 1],
+            'berkas' => ['maxProcesses' => 1],
         ],
 
         'local' => [
-            'supervisor-1' => [
-                'maxProcesses' => 3,
-            ],
+            'umum' => ['maxProcesses' => 2],
+            'media' => ['maxProcesses' => 1],
+            'berkas' => ['maxProcesses' => 1],
         ],
     ],
 
