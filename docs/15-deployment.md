@@ -128,14 +128,72 @@ gagal masuk `failed_jobs` dan memicu notifikasi admin.
 
 ## 7. Backup
 
+Dua lapis, dan keduanya perlu: yang di server menyelamatkan dari
+kesalahan, yang di luar server menyelamatkan dari kehilangan server.
+
 | Apa | Frekuensi | Retensi | Lokasi |
 |---|---|---|---|
-| Database | Tiap 6 jam | 30 hari harian, 6 bulan mingguan | Off-site (R2/B2) |
-| Media | Harian inkremental | 90 hari | Off-site |
+| Database | Tiap 6 jam | 30 hari | `storage/app/backup` di server |
+| Database + media | Harian, ditarik | mengikuti server | Laptop, lewat `ops/tarik-cadangan.sh` |
 | Konfigurasi `.env` | Manual saat berubah | — | Password manager |
 
-**Pemulihan diuji sebulan sekali** ke staging. Backup yang belum pernah
-dipulihkan bukan backup.
+### Lapis pertama: di server
+
+`undanganku:cadangkan` berjalan tiap 6 jam lewat penjadwal dan menulis
+dump terkompresi ke `storage/app/backup`, membuang yang lebih tua dari
+`BACKUP_KEEP_DAYS`. Ini yang menolong untuk kejadian yang paling sering:
+migrasi yang salah, penghapusan tidak sengaja, tabel yang rusak. Tinggal
+pulihkan dump enam jam terakhir.
+
+Ini **tidak** menolong saat servernya sendiri yang hilang — tagihan telat
+dan instance dihapus, disk gagal, akun ditangguhkan. Salinannya ada di
+mesin yang sama dengan aslinya.
+
+### Lapis kedua: ditarik ke luar
+
+```bash
+bash ops/tarik-cadangan.sh
+```
+
+Dijalankan **di laptop**, bukan di server. Arahnya sengaja menarik, bukan
+mendorong: kalau servernya diretas, kredensial yang ada di server untuk
+menulis ke penyimpanan luar juga bisa dipakai penyerang untuk menghapus
+cadangannya. Dengan menarik, kuncinya tidak pernah ada di server.
+
+Satu rsync itu membawa dump basis data **dan** foto pelanggan sekaligus,
+karena keduanya ada di bawah `shared/storage/app`. `app/private` dilewati:
+buku ucapan PDF selalu bisa dibuat ulang dari basis data.
+
+Jadwalkan harian lewat cron di laptop:
+
+```
+0 20 * * * /bin/bash ~/Documents/WEBSITE/UndanganKu/ops/tarik-cadangan.sh >> ~/cadangan-undanganku/tarik.log 2>&1
+```
+
+Skripnya keluar dengan status gagal kalau dump terbaru berumur lebih dari
+12 jam — dua siklus terlewat berarti penjadwal di server mati, dan itu
+harus ketahuan sekarang, bukan saat cadangannya dibutuhkan.
+
+**Batasnya harus jujur disebut:** cadangan ini hanya sebaik kedisiplinan
+menyalakan laptopnya. Begitu pesanan berbayar mulai masuk, pindahkan
+penariknya ke VPS kedua atau arahkan `BACKUP_DISK` ke R2/B2 — keduanya
+berjalan tanpa perlu diingat. R2 lewat disk `s3` butuh
+`league/flysystem-aws-s3-v3`, yang belum terpasang.
+
+### Uji pemulihan
+
+```bash
+bash ops/uji-pemulihan.sh
+```
+
+**Sebulan sekali.** Skrip ini memulihkan dump terbaru ke basis data sekali
+pakai, menghitung pesanan, pelanggan, tamu, dan ucapan di dalamnya, lalu
+menghapus basis data ujinya.
+
+Backup yang belum pernah dipulihkan bukan backup. Dan prosedur pemulihan
+yang hanya tertulis akan dibaca pertama kali justru saat keadaan sedang
+genting, oleh orang yang sedang panik — itulah sebabnya ini skrip yang
+dijalankan rutin, bukan catatan yang disimpan.
 
 ## 8. Monitoring
 
@@ -237,5 +295,5 @@ jendela deploy di §4, kecuali diketik `darurat`.
 3. Mengarahkan DNS.
 4. Akun Resend + SPF/DKIM di DNS.
 5. Monitoring eksternal (§8) — tetap butuh layanan di luar server ini.
-6. Uji pemulihan cadangan (§7). Cadangan yang belum pernah dipulihkan
+6. Uji pemulihan cadangan (§7) — `ops/uji-pemulihan.sh`. Cadangan yang
    bukan cadangan, dan ini belum pernah dilakukan.
