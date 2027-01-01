@@ -18,6 +18,16 @@
         </include>
     </source>
     <php>
+        <!-- Suite berjalan dalam satu proses PHP, jadi memorinya menumpuk
+             lintas berkas test. Dengan memory_limit bawaan 128M, berkas
+             yang merender PDF (WishBookTest, WishBookQueueTest) membuat
+             proses mati di tengah jalan — "Premature end of PHP process",
+             tanpa pesan kehabisan memori, dan tidak selalu pada test yang
+             sama. Diukur: 128M gagal, 160M cukup. 512M memberi ruang
+             supaya suite yang tumbuh tidak menabrak batas ini lagi diam-
+             diam. Tidak ada kaitannya dengan produksi, yang pool FPM-nya
+             disetel 256M di ops/provision.sh. -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
